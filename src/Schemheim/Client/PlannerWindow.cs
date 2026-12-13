@@ -26,6 +26,8 @@ namespace PlanBuild.Client
         private Button rangeShrink, rangeGrow;
         private Slider layerHeight;
         private ScrollRect library;
+        // A parked placement is deleted on the second click, so one stray click cannot lose it.
+        private string armedDelete;
         private MaterialsPanel materials;
         private CapturePanel capture;
         private string listedFiles;
@@ -265,18 +267,43 @@ namespace PlanBuild.Client
 
         private void RefreshLibrary()
         {
-            string signature = string.Join("\n", planner.Files);
+            string signature = string.Join("\n", planner.Files) + "\n|" +
+                string.Join("\n", planner.Parked.Select(parked => parked.Path)) + "\n|" + armedDelete;
             if (signature == listedFiles) return;
             listedFiles = signature;
             PlannerWidgets.Clear(library.content);
+            float y = 4;
+            if (planner.Parked.Count > 0)
+            {
+                PlannerWidgets.Label(library.content, "Parked placements: resume one to build it again", 8, y, 600, 30, 17, true);
+                y += 36;
+                var feet = Player.m_localPlayer ? Player.m_localPlayer.transform.position : (Vector3?)null;
+                foreach (var parked in planner.Parked)
+                {
+                    string where = parked.Position.HasValue && feet.HasValue
+                        ? $"  ({Vector3.Distance(feet.Value, parked.Position.Value):0} m away)" : "";
+                    var resume = PlannerWidgets.Button(library.content, "Resume " + parked.Name + where, 4, y, 500,
+                        () => { armedDelete = null; planner.Resume(parked); if (planner.Projection != null) Select(Tab.Build); });
+                    resume.interactable = parked.Position.HasValue;
+                    bool armed = armedDelete == parked.Path;
+                    PlannerWidgets.Button(library.content, armed ? "Confirm" : "Delete", 512, y, 104, () =>
+                    {
+                        if (armedDelete == parked.Path) { armedDelete = null; planner.DeleteParked(parked); }
+                        else armedDelete = parked.Path;
+                    });
+                    y += 44;
+                }
+                PlannerWidgets.Label(library.content, "Blueprints", 8, y + 4, 600, 30, 17, true);
+                y += 40;
+            }
             int row = 0;
             foreach (string file in planner.Files)
             {
-                PlannerWidgets.Button(library.content, Path.GetFileNameWithoutExtension(file), 4, row++ * 44 + 4, 612,
-                    () => { if (planner.Load(file)) Select(Tab.Build); });
+                PlannerWidgets.Button(library.content, Path.GetFileNameWithoutExtension(file), 4, y + row++ * 44, 612,
+                    () => { armedDelete = null; if (planner.Load(file)) Select(Tab.Build); });
             }
-            if (row == 0) PlannerWidgets.Label(library.content, "No blueprints yet. Choose New blueprint to capture a building, or add files to your blueprint folder and refresh.", 8, 8, 592, 90);
-            library.content.sizeDelta = new Vector2(0, Math.Max(100, row * 44 + 8));
+            if (row == 0) PlannerWidgets.Label(library.content, "No blueprints yet. Choose New blueprint to capture a building, or add files to your blueprint folder and refresh.", 8, y + 4, 592, 90);
+            library.content.sizeDelta = new Vector2(0, Math.Max(100, y + Math.Max(row * 44, 94) + 4));
         }
 
         public void Hide() { presentation?.Hide(); if (hud) hud.SetActive(false); }
