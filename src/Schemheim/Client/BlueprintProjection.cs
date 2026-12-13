@@ -113,7 +113,8 @@ namespace PlanBuild.Client
         public IReadOnlyList<ExtraPiece> Extras => extras;
         public IReadOnlyList<Vector3> SnapPoints { get; }
         public BlueprintLayers Layers { get; }
-        public int MissingPrefabs { get; }
+        public int MissingPrefabs => MissingNames.Count;
+        public IReadOnlyList<string> MissingNames { get; }
         // Lowest piece origin height above corner A, for dropping the hologram at the player's feet.
         public float LowestOrigin { get; }
         // Bounding-sphere radius around the blueprint's origin, for AssistanceRange.
@@ -150,7 +151,7 @@ namespace PlanBuild.Client
         private readonly Material extraMaterial;
         private static readonly Matrix4x4 ExtraInflation = Matrix4x4.Scale(Vector3.one * 1.01f);
 
-        private BlueprintProjection(BlueprintDocument document, List<ProjectedPiece> pieces, int missing, Material material, PartLibrary library)
+        private BlueprintProjection(BlueprintDocument document, List<ProjectedPiece> pieces, List<string> missing, Material material, PartLibrary library)
         {
             Name = document.Name;
             Pieces = pieces;
@@ -163,7 +164,7 @@ namespace PlanBuild.Client
                         piece.Entry.GetScale(), piece.Prefab.transform.InverseTransformPoint(point.position))))
                     .ToArray();
             Layers = new BlueprintLayers(pieces.Select(piece => piece.Entry.posY));
-            MissingPrefabs = missing;
+            MissingNames = missing;
             LowestOrigin = BlueprintDrop.LowestOrigin(pieces.Select(piece => piece.Entry.posY));
             foreach (var piece in pieces)
                 Radius = Mathf.Max(Radius, AssistanceRange.PieceRadius(
@@ -187,19 +188,21 @@ namespace PlanBuild.Client
                 return false;
             }
             var pieces = new List<ProjectedPiece>();
-            int missing = 0;
+            var missing = new List<string>();
             var library = new PartLibrary();
             foreach (var entry in document.Pieces)
             {
                 var prefab = ZNetScene.instance.GetPrefab(entry.name);
-                if (!prefab) { missing++; continue; }
+                if (!prefab) { missing.Add(entry.name); continue; }
                 var parts = library.For(prefab);
-                if (parts.Count == 0) { missing++; continue; }
+                if (parts.Count == 0) { missing.Add(entry.name); continue; }
                 pieces.Add(new ProjectedPiece(entry, prefab, parts));
             }
             if (pieces.Count == 0)
             {
-                error = "No pieces in this blueprint can be displayed. Check its required piece mods.";
+                MissingPieces.Log(document.Name, missing);
+                error = "No pieces in this blueprint can be displayed. Missing: " + MissingPieces.Summary(missing) +
+                    ". Install the mods that add them.";
                 return false;
             }
             var material = new Material(shader) { color = new Color(0.15f, 0.8f, 1f, 0.3f), renderQueue = 3000 };
