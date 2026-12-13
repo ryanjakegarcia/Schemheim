@@ -3,6 +3,8 @@
 - Drop a loaded blueprint, and **Move to my feet**, with its lowest piece at your feet instead of corner A, so captures do not land underground (#3).
 - Add layer modes to the Build tab: Single, Above, Below and Range. Range has its own top layer, moves as a block, and is saved with the placement. Older placements restore as Single.
 - Make the positioning keys configurable in a new `Positioning` config section (move, height, sideways, large step). They drive hologram positioning and capture corners, and the hints show the chosen keys. Invalid combinations fall back to Ctrl, Alt, X and Shift.
+- Add **Mirror left/right** to the Build tab: flips the blueprint across its own left-right axis in place, keeping position, rotation and layers. The mirrored copy is what gets saved with the placement; mirror again to undo.
+- Name the pieces a blueprint needs but the game cannot show (missing piece mods) when it loads or restores, most frequent first, and log the full list.
 - Add `Hologram opacity` (0.05 to 0.9, default 0.3) for unbuilt hologram pieces.
 - Export the Materials tab as a CSV file to the `exports` folder, for the whole blueprint or the shown layers.
 - Verify the loaded world against the blueprint: tint wrong pieces red, wrong rotations orange, and player-built pieces inside the blueprint that it does not contain magenta. Pieces that share an origin by design are matched individually. Counts appear in the Build tab; the `Verify overlay` toggle hides the tints.
