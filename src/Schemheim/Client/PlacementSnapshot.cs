@@ -32,7 +32,7 @@ namespace PlanBuild.Client
         public static string Signature(PlacementSave save) =>
             string.Join("/", new[] { save.X, save.Y, save.Z, save.Yaw, save.LayerHeight }
                 .Select(number => number.ToString("R", CultureInfo.InvariantCulture))) +
-            $"/{save.Layer}/{save.LayerMode}/{save.LayerEnd}/{save.PreviewOnly}/{save.Disabled}/{save.Locked}/" +
+            $"/{save.Layer}/{save.LayerMode}/{save.LayerEnd}/{save.PreviewOnly}/{save.Disabled}/{save.Locked}/{save.Mirrored}/" +
             SimpleJson.SimpleJson.SerializeObject(save.CheckedMaterials);
     }
 }

@@ -114,19 +114,22 @@ namespace PlanBuildTest
             Assert.IsTrue(PlacementStore.TryRead(path, out var read, out var error), error);
             Assert.IsFalse(read.Disabled);
             Assert.IsFalse(read.Locked, "older saves stay movable");
+            Assert.IsFalse(read.Mirrored, "older saves are not mirrored");
             Assert.AreEqual(123.25f, read.X);
             Assert.IsTrue(read.PreviewOnly);
         }
 
         [TestMethod]
-        public void LockSurvivesASaveRoundTrip()
+        public void LockAndMirrorSurviveASaveRoundTrip()
         {
             string path = PlacementStore.PathFor(directory, 111, 222);
             var save = Sample();
             save.Locked = true;
+            save.Mirrored = true;
             Assert.IsTrue(PlacementStore.TryWrite(path, save, out var error), error);
             Assert.IsTrue(PlacementStore.TryRead(path, out var read, out error), error);
             Assert.IsTrue(read.Locked);
+            Assert.IsTrue(read.Mirrored);
         }
 
         [TestMethod]

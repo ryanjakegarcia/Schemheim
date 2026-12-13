@@ -57,6 +57,9 @@ namespace PlanBuildTest
             Assert.AreNotEqual(before, PlacementSnapshot.Signature(Snap(layers, checks: new[] { "$item_wood" })), "checklist");
             var locked = PlacementSnapshot.Build("House", Blueprint, 1, 2, 3, 0, layers, false, true, new string[0], locked: true);
             Assert.AreNotEqual(before, PlacementSnapshot.Signature(locked), "lock");
+            var mirrored = Snap(layers);
+            mirrored.Mirrored = true;
+            Assert.AreNotEqual(before, PlacementSnapshot.Signature(mirrored), "mirrored");
 
             var signatures = new System.Collections.Generic.HashSet<string> { before };
             layers.Bottom();

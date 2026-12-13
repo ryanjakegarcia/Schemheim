@@ -296,11 +296,11 @@ namespace PlanBuild.Client
         }
 
         // Set the current placement aside so loading or resuming another one does not discard it.
-        private bool ParkCurrent(out bool parked)
+        private bool ParkCurrent(out bool parked, int freeing = 0)
         {
             parked = false;
             if (Projection == null || !session.Active) return true;
-            if (!session.Park(Projection, Mode, Materials, out var error)) { Status = error; return false; }
+            if (!session.Park(Projection, Mode, Materials, mirrored, out var error, freeing)) { Status = error; return false; }
             parked = true;
             return true;
         }
@@ -315,7 +315,7 @@ namespace PlanBuild.Client
                 RefreshParked();
                 return;
             }
-            if (!ParkCurrent(out bool parked)) { projection.Dispose(); return; }
+            if (!ParkCurrent(out bool parked, freeing: 1)) { projection.Dispose(); return; }
             ResetProjection();
             Apply(save, document, projection, out bool restoredLayer);
             session.SetDocument(document);
@@ -564,6 +564,7 @@ namespace PlanBuild.Client
             Projection.Yaw = save.Yaw;
             Projection.Enabled = !save.Disabled;
             Projection.Locked = save.Locked;
+            mirrored = save.Mirrored;
             Projection.Layers.SetHeight(save.LayerHeight);
             restoredLayer = Projection.Layers.Restore(save.Layer, (LayerMode)save.LayerMode, save.LayerEnd);
             Mode = save.PreviewOnly ? BuildMode.Guide : BuildMode.Assisted;
@@ -574,7 +575,7 @@ namespace PlanBuild.Client
 
         private void SaveSession()
         {
-            if (session.Save(Projection, Mode, Materials, out var error)) return;
+            if (session.Save(Projection, Mode, Materials, mirrored, out var error)) return;
             if (Status != error) Jotunn.Logger.LogError(error);
             Status = error;
         }
