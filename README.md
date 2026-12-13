@@ -190,7 +190,7 @@ Schemheim reads `.blueprint` and `.vbuild` files, up to **10,000 pieces** and **
 
 - Terrain edits and container contents are not applied. Custom snap markers are preserved and used by **Snap to target**.
 - Pieces with nonstandard scales can be displayed but cannot be placed by hammer assistance.
-- Modded pieces require their original piece mods, including on the server when those mods require it.
+- Modded pieces require their original piece mods, including on the server when those mods require it. When some are missing, loading names them, most frequent first, and `BepInEx/LogOutput.log` lists them all.
 - Assisted building requires resource costs. Disable the world's free-build setting to use it.
 
 When switching from the original PlanBuild, finish or remove its shared plans with the original mod first and back up affected worlds and characters. This version does not migrate its plan objects, runes, Plan Hammer, or totems. Existing local blueprint files can still be imported.
