@@ -128,6 +128,19 @@ namespace PlanBuild.Client
         // Tint mismatches and draw extras. Off, the hologram shows only what is left to build.
         public bool ShowVerification { get; set; } = true;
         public Quaternion Rotation => Quaternion.Euler(0, Yaw, 0);
+        // Alpha of the plain cyan hologram. Read every frame, so only a change touches the material.
+        public float Opacity
+        {
+            get => material.color.a;
+            set
+            {
+                float alpha = Mathf.Clamp(value, 0.05f, 0.9f);
+                if (Mathf.Approximately(alpha, material.color.a)) return;
+                var color = material.color;
+                color.a = alpha;
+                material.color = color;
+            }
+        }
         private readonly PartLibrary library;
         private readonly List<ExtraPiece> extras = new List<ExtraPiece>();
         private readonly Material material;

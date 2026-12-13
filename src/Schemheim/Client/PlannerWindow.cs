@@ -22,7 +22,8 @@ namespace PlanBuild.Client
         private Button[] modes;
         private GameObject buildControls;
         private Text buildTitle, modeDescription, layerLabel, positionLabel, status;
-        private Text placementToggle, hudToggle, verifyToggle, restrictToggle;
+        private Text placementToggle, hudToggle, verifyToggle, restrictToggle, layerModeToggle;
+        private Button rangeShrink, rangeGrow;
         private Slider layerHeight;
         private ScrollRect library;
         private MaterialsPanel materials;
@@ -57,8 +58,7 @@ namespace PlanBuild.Client
                 else
                 {
                     string mode = ModeName(planner.Mode);
-                    string layer = planner.Projection.Layers.Selected.HasValue
-                        ? $"Layer {planner.Projection.Layers.Ordinal}/{planner.Projection.Layers.Count}" : "All layers";
+                    string layer = planner.Projection.Layers.Describe();
                     string detail = planner.HoverDescription ?? (planner.Mode == BuildMode.Guide ? "Hologram only. Select and place pieces yourself." : planner.BuildStatus);
                     string restricted = planner.PlacementRestricted ? " | restricted" : "";
                     hudText.text = $"{detail}\n{mode}{restricted} | {layer} | {planner.Config.ToggleKey.Value}: planner";
@@ -196,9 +196,12 @@ namespace PlanBuild.Client
             PlannerWidgets.Button(body, "Previous", 130, 138, 120, () => planner.Projection.Layers.Move(-1));
             PlannerWidgets.Button(body, "Next", 260, 138, 120, () => planner.Projection.Layers.Move(1));
             PlannerWidgets.Button(body, "All layers", 390, 138, 120, () => planner.Projection.Layers.All());
+            layerModeToggle = PlannerWidgets.Button(body, "Single", 520, 138, 124, () => planner.Projection.Layers.NextMode()).GetComponentInChildren<Text>();
             PlannerWidgets.Label(body, "Layer height", 0, 184, 130, 30);
-            layerHeight = PlannerWidgets.Slider(body, 140, 184, 350, 0.5f, 4, 2,
+            layerHeight = PlannerWidgets.Slider(body, 140, 184, 340, 0.5f, 4, 2,
                 value => planner.Projection?.Layers.SetHeight(Mathf.Round(value * 2) / 2));
+            rangeShrink = PlannerWidgets.Button(body, "Top -", 490, 184, 74, () => planner.Projection.Layers.MoveEnd(-1));
+            rangeGrow = PlannerWidgets.Button(body, "Top +", 570, 184, 74, () => planner.Projection.Layers.MoveEnd(1));
             positionLabel = PlannerWidgets.Label(body, "", 0, 224, 644, 30, 18, true);
             PlannerWidgets.Label(body, ProjectionControls.Hints, 0, 254, 644, 44, 16);
             placementToggle = PlannerWidgets.Button(body, "Disable placement", 0, 300, 210,
@@ -239,11 +242,13 @@ namespace PlanBuild.Client
                     ? $"Autobuild ON: walk with your hammer to place nearby pieces. {planner.Config.AutoBuildKey.Value} pauses it."
                     : "Click to build: aim at a hologram piece and click. Its recipe and position are selected for you.";
             var layers = projection.Layers;
-            string layer = layers.Selected.HasValue ? $"Layer {layers.Ordinal}/{layers.Count}" : "All layers";
+            string layer = layers.Describe();
             int total = projection.Pieces.Count(piece => layers.Contains(piece.Entry.posY));
             int built = projection.Pieces.Count(piece => layers.Contains(piece.Entry.posY) && piece.Completed);
             layerLabel.text = $"{layer} | {built}/{total} built | {layers.Height:0.0} m per layer";
             layerHeight.SetValueWithoutNotify(layers.Height);
+            layerModeToggle.text = $"Mode: {BlueprintLayers.ModeName(layers.Mode)}";
+            rangeShrink.interactable = rangeGrow.interactable = layers.Mode == LayerMode.Range && layers.Selected.HasValue;
             positionLabel.text = $"Position hologram | height {projection.Position.y:0.0} m | rotation {projection.Yaw:0.#}°";
         }
 

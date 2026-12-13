@@ -17,6 +17,9 @@ namespace PlanBuild.Client
         public float Yaw { get; set; }
         public float LayerHeight { get; set; }
         public int? Layer { get; set; }
+        // Absent in older saves, which read as Single with no range end.
+        public int LayerMode { get; set; }
+        public int? LayerEnd { get; set; }
         public bool PreviewOnly { get; set; }
         // Absent in older saves, which must stay enabled.
         public bool Disabled { get; set; }
@@ -26,7 +29,7 @@ namespace PlanBuild.Client
             Blueprint != null && Blueprint.Length > 0 &&
             Blueprint.Length <= BlueprintDocument.MaxPieces + BlueprintDocument.MaxSnapPoints + 3 &&
             Blueprint.All(line => line != null) && new[] { X, Y, Z, Yaw, LayerHeight }.All(Finite) &&
-            LayerHeight >= 0.5f && LayerHeight <= 4f && CheckedMaterials != null && CheckedMaterials.Length <= 10000 &&
+            LayerHeight >= 0.5f && LayerHeight <= 4f && LayerMode >= 0 && LayerMode <= 3 && CheckedMaterials != null && CheckedMaterials.Length <= 10000 &&
             CheckedMaterials.All(name => !string.IsNullOrWhiteSpace(name) && name.Length <= 512);
 
         private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);

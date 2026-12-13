@@ -29,6 +29,43 @@ namespace PlanBuildTest
         };
 
         [TestMethod]
+        public void LayerModeAndRangeEndRoundTrip()
+        {
+            string path = PlacementStore.PathFor(directory, 111, 222);
+            var save = Sample();
+            save.LayerMode = 3;
+            save.LayerEnd = 2;
+            Assert.IsTrue(PlacementStore.TryWrite(path, save, out var error), error);
+            Assert.IsTrue(PlacementStore.TryRead(path, out var read, out error), error);
+            Assert.AreEqual(3, read.LayerMode);
+            Assert.AreEqual(2, read.LayerEnd);
+        }
+
+        [TestMethod]
+        public void SavesWithoutLayerModeReadAsSingle()
+        {
+            string path = PlacementStore.PathFor(directory, 111, 222);
+            Assert.IsTrue(PlacementStore.TryWrite(path, Sample(), out var error), error);
+            string json = File.ReadAllText(path);
+            json = System.Text.RegularExpressions.Regex.Replace(json, "\"LayerMode\":\\d+,?|,?\"LayerEnd\":null", "");
+            Assert.IsFalse(json.Contains("LayerMode"));
+            File.WriteAllText(path, json);
+            Assert.IsTrue(PlacementStore.TryRead(path, out var read, out error), error);
+            Assert.AreEqual(0, read.LayerMode);
+            Assert.IsNull(read.LayerEnd);
+        }
+
+        [TestMethod]
+        public void UnknownLayerModeIsInvalid()
+        {
+            var save = Sample();
+            save.LayerMode = 4;
+            Assert.IsFalse(save.IsValid());
+            save.LayerMode = -1;
+            Assert.IsFalse(save.IsValid());
+        }
+
+        [TestMethod]
         public void PlacementAndGatheringNotesRoundTripAndCanBeUpdated()
         {
             string path = PlacementStore.PathFor(directory, 111, 222);
