@@ -1,30 +1,50 @@
 ## 0.1.0
 
-- Drop a loaded blueprint, and **Move to my feet**, with its lowest piece at your feet instead of corner A, so captures do not land underground (#3).
-- Add layer modes to the Build tab: Single, Above, Below and Range. Range has its own top layer, moves as a block, and is saved with the placement. Older placements restore as Single.
-- Add `Support estimate` (on by default) to turn the support estimate, its tint and the support-first autobuild order off.
-- Autobuild prefers pieces that would hold if built now, so it builds supports before what they carry. It never stalls: when only unsupported pieces are left it takes them anyway.
-- Count real pieces within 1 m of the blueprint, such as an existing house, as supports in the estimate, using the support the game reports.
-- Tint missing pieces that would lack support violet in the verify overlay.
-- Estimate structural support before building with Valheim's support rule over the blueprint's pieces, the terrain and already-built pieces. The Build tab counts the pieces that would lack support, and the crosshair info names them.
-- Compare the hologram's bottom layer with the terrain under it and show how many pieces float or are buried, and by how much, in the Build tab title.
-- Name the pieces a blueprint needs but the game cannot show (missing piece mods) when it loads or restores, most frequent first, and log the full list.
-- Add a position lock to the Build tab. A locked hologram ignores the positioning keys, Move to my feet, Snap to target and Mirror. It is saved with the placement; older saves load unlocked.
-- Add **Save as blueprint** to the Build tab: writes the loaded (for example mirrored) blueprint to the blueprint folder as a new, numbered file, never overwriting.
-- Add a **Filter by name** box to the Blueprints tab. Every typed word must appear in the name, in any order, ignoring case. It filters parked placements too.
-- Loading another blueprint parks the current placement instead of discarding it. The Blueprints tab lists parked placements (up to 20 per character and world) with Resume and two-click Delete.
-- Add **Mirror left/right** to the Build tab: flips the blueprint across its own left-right axis in place, keeping position, rotation and layers. The mirrored copy is what gets saved with the placement; mirror again to undo.
-- Make the positioning keys configurable in a new `Positioning` config section (move, height, sideways, large step). They drive hologram positioning and capture corners, and the hints show the chosen keys. Invalid combinations fall back to Ctrl, Alt, X and Shift.
-- Add `Hologram opacity` (0.05 to 0.9, default 0.3) for unbuilt hologram pieces.
-- Export the Materials tab as a CSV file to the `exports` folder, for the whole blueprint or the shown layers.
-- Verify the loaded world against the blueprint: tint wrong pieces red, wrong rotations orange, and player-built pieces inside the blueprint that it does not contain magenta. Pieces that share an origin by design are matched individually. Counts appear in the Build tab; the `Verify overlay` toggle hides the tints.
-- Name the hologram piece under the crosshair in the HUD, with its state and layer, whether or not a hammer is equipped.
-- Add `Restrict placement`, off by default: inside the blueprint the hammer only places a piece where the blueprint wants that piece, and says what it wants instead.
-- Hammer assistance skips spots occupied by a wrong piece or rotation and explains why.
+### Fork
+
 - Fork [Buildheim](https://github.com/AugusDogus/Buildheim) 1.2.1 as Schemheim. New plugin GUID `fenari.Schemheim`, config file `fenari.Schemheim.cfg`, and data folder `BepInEx/config/Schemheim`.
 - Reuse existing Buildheim or PlanBuild data folders and copy `augusdogus.Buildheim.cfg` or `marcopogo.PlanBuild.cfg` settings on first launch, newest first.
 - Mark Buildheim and PlanBuild as incompatible so only one hammer-assist mod hooks placement.
+
+### Placing the hologram
+
+- Drop a loaded blueprint, and **Move to my feet**, with its lowest piece at your feet instead of corner A, so captures do not land underground (#3).
+- Make the positioning keys configurable in a new `Positioning` config section (move, height, sideways, large step). They drive hologram positioning and capture corners, and the hints show the chosen keys. Invalid combinations fall back to Ctrl, Alt, X and Shift.
+- Add a position lock to the Build tab. A locked hologram ignores the positioning keys, Move to my feet, Snap to target and Mirror. It is saved with the placement; older saves load unlocked.
 - Preserve blueprint snap points and add a Build-tab action to align a blueprint with an aimed building snap point. (Unreleased Buildheim change carried over.)
+- Add **Mirror left/right** to the Build tab: flips the blueprint across its own left-right axis in place, keeping position, rotation and layers. The mirrored copy is what gets saved with the placement; mirror again to undo.
+- Add `Hologram opacity` (0.05 to 0.9, default 0.3) for unbuilt hologram pieces.
+
+### Blueprints and placements
+
+- Loading another blueprint parks the current placement instead of discarding it. The Blueprints tab lists parked placements (up to 20 per character and world) with Resume and two-click Delete.
+- Add a **Filter by name** box to the Blueprints tab. Every typed word must appear in the name, in any order, ignoring case. It filters parked placements too.
+- Add **Save as blueprint** to the Build tab: writes the loaded (for example mirrored) blueprint to the blueprint folder as a new, numbered file, never overwriting.
+- Name the pieces a blueprint needs but the game cannot show (missing piece mods) when it loads or restores, most frequent first, and log the full list.
+
+### Layers
+
+- Add layer modes to the Build tab: Single, Above, Below and Range. Range has its own top layer, moves as a block, and is saved with the placement. Older placements restore as Single.
+
+### Checking the site and the build
+
+- Verify the loaded world against the blueprint: tint wrong pieces red, wrong rotations orange, and player-built pieces inside the blueprint that it does not contain magenta. Pieces that share an origin by design are matched individually. Counts appear in the Build tab; the `Verify overlay` toggle hides the tints.
+- Name the hologram piece under the crosshair in the HUD, with its state and layer, whether or not a hammer is equipped.
+- Compare the hologram's bottom layer with the terrain under it and show how many pieces float or are buried, and by how much, in the Build tab title.
+- Estimate structural support before building with Valheim's support rule over the blueprint's pieces, the terrain and already-built pieces. The Build tab counts the pieces that would lack support, and the crosshair info names them.
+- Count real pieces within 1 m of the blueprint, such as an existing house, as supports in the estimate, using the support the game reports.
+- Tint missing pieces that would lack support violet in the verify overlay.
+- Add `Support estimate` (on by default) to turn the support estimate, its tint and the support-first autobuild order off.
+
+### Building
+
+- Autobuild prefers pieces that would hold if built now, so it builds supports before what they carry. It never stalls: when only unsupported pieces are left it takes them anyway.
+- Add `Restrict placement`, off by default: inside the blueprint the hammer only places a piece where the blueprint wants that piece, and says what it wants instead.
+- Hammer assistance skips spots occupied by a wrong piece or rotation and explains why.
+
+### Materials
+
+- Export the Materials tab as a CSV file to the `exports` folder, for the whole blueprint or the shown layers.
 
 ## Buildheim history
 
