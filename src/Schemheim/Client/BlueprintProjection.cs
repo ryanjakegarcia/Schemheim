@@ -126,6 +126,8 @@ namespace PlanBuild.Client
         public Vector3 Position { get; set; }
         public float Yaw { get; set; }
         public bool Enabled { get; set; } = true;
+        // A locked hologram ignores the positioning keys, Move to my feet, Snap to target and Mirror.
+        public bool Locked { get; set; }
         // Tint mismatches and draw extras. Off, the hologram shows only what is left to build.
         public bool ShowVerification { get; set; } = true;
         public Quaternion Rotation => Quaternion.Euler(0, Yaw, 0);
