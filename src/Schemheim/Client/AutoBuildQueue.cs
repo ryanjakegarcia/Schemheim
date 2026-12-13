@@ -24,8 +24,13 @@ namespace PlanBuild.Client
             for (int scanned = 0; scanned < count; scanned++)
             {
                 int index = (start + scanned) % count;
+                // The preference is cheap and eligibility is not: test non-preferred pieces only until a fallback is found.
+                if (preferred != null && !preferred(index))
+                {
+                    if (!fallback.HasValue && eligible(index)) fallback = index;
+                    continue;
+                }
                 if (!eligible(index)) continue;
-                if (preferred != null && !preferred(index)) { fallback ??= index; continue; }
                 return Select(index, count, now);
             }
             if (fallback.HasValue) return Select(fallback.Value, count, now);
