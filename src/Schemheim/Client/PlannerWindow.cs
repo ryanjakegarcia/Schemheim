@@ -28,6 +28,7 @@ namespace PlanBuild.Client
         private ScrollRect library;
         // A parked placement is deleted on the second click, so one stray click cannot lose it.
         private string armedDelete;
+        private InputField filter;
         private MaterialsPanel materials;
         private CapturePanel capture;
         private string listedFiles;
@@ -261,24 +262,28 @@ namespace PlanBuild.Client
             PlannerWidgets.Button(parent, "New blueprint", 350, 0, 162, SelectCapture);
             PlannerWidgets.Button(parent, "Refresh", 524, 0, 120, planner.Refresh);
             PlannerWidgets.Button(parent, "Open folder", 0, 48, 162, planner.OpenBlueprintFolder);
-            PlannerWidgets.Label(parent, "Add .blueprint or .vbuild files, then refresh.", 174, 48, 470, 36);
+            filter = PlannerWidgets.Input(parent, "Filter by name", 174, 48, 470);
+            filter.onValueChanged.AddListener(_ => listedFiles = null);
             library = PlannerWidgets.Scroll(parent, 0, 96, 644, 342);
         }
 
         private void RefreshLibrary()
         {
-            string signature = string.Join("\n", planner.Files) + "\n|" +
-                string.Join("\n", planner.Parked.Select(parked => parked.Path)) + "\n|" + armedDelete;
+            string query = filter ? filter.text : "";
+            var files = BlueprintFilter.Apply(planner.Files, file => Path.GetFileNameWithoutExtension(file), query).ToList();
+            var parkedShown = BlueprintFilter.Apply(planner.Parked, parked => parked.Name, query).ToList();
+            string signature = string.Join("\n", files) + "\n|" +
+                string.Join("\n", parkedShown.Select(parked => parked.Path)) + "\n|" + armedDelete;
             if (signature == listedFiles) return;
             listedFiles = signature;
             PlannerWidgets.Clear(library.content);
             float y = 4;
-            if (planner.Parked.Count > 0)
+            if (parkedShown.Count > 0)
             {
                 PlannerWidgets.Label(library.content, "Parked placements: resume one to build it again", 8, y, 600, 30, 17, true);
                 y += 36;
                 var feet = Player.m_localPlayer ? Player.m_localPlayer.transform.position : (Vector3?)null;
-                foreach (var parked in planner.Parked)
+                foreach (var parked in parkedShown)
                 {
                     string where = parked.Position.HasValue && feet.HasValue
                         ? $"  ({Vector3.Distance(feet.Value, parked.Position.Value):0} m away)" : "";
@@ -297,12 +302,14 @@ namespace PlanBuild.Client
                 y += 40;
             }
             int row = 0;
-            foreach (string file in planner.Files)
+            foreach (string file in files)
             {
                 PlannerWidgets.Button(library.content, Path.GetFileNameWithoutExtension(file), 4, y + row++ * 44, 612,
                     () => { armedDelete = null; if (planner.Load(file)) Select(Tab.Build); });
             }
-            if (row == 0) PlannerWidgets.Label(library.content, "No blueprints yet. Choose New blueprint to capture a building, or add files to your blueprint folder and refresh.", 8, y + 4, 592, 90);
+            if (row == 0) PlannerWidgets.Label(library.content, planner.Files.Length > 0
+                ? $"No blueprints match \"{query.Trim()}\". Clear the filter to see all {planner.Files.Length}."
+                : "No blueprints yet. Choose New blueprint to capture a building, or add .blueprint or .vbuild files to your blueprint folder and refresh.", 8, y + 4, 592, 90);
             library.content.sizeDelta = new Vector2(0, Math.Max(100, y + Math.Max(row * 44, 94) + 4));
         }
 
