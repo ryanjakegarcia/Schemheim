@@ -133,7 +133,7 @@ namespace PlanBuild.Client
             Projection.GroundSummary = GroundCheck.Describe(ProjectionProgress.Ground(Projection));
             // The estimate costs far more than the ground probe, so rerun it only when something it reads changed.
             string signature = $"{Projection.GetHashCode()}|{Projection.Position.x:R}|{Projection.Position.y:R}|{Projection.Position.z:R}|{Projection.Yaw:R}|{Projection.Count(PieceState.Built)}|" +
-                $"{Projection.Extras.Count}|{Projection.GroundSummary}|{Piece.s_allPieces.Count}";
+                $"{Projection.Extras.Count}|{Projection.GroundSummary}|{Piece.s_allPieces.Count}|{Config.EstimateSupport.Value}";
             if (signature == supportSignature) return;
             supportSignature = signature;
             supportPending = true;
@@ -144,7 +144,8 @@ namespace PlanBuild.Client
         {
             if (!supportPending || controls.Held) return;
             supportPending = false;
-            ProjectionProgress.EstimateSupport(Projection);
+            if (Config.EstimateSupport.Value) ProjectionProgress.EstimateSupport(Projection);
+            else ProjectionProgress.ClearSupport(Projection);
         }
 
         private void UpdateHover()

@@ -17,6 +17,7 @@ namespace PlanBuild.Client
         public ConfigEntry<bool> ShowVerification { get; }
         public ConfigEntry<bool> RestrictPlacement { get; }
         public ConfigEntry<float> HologramOpacity { get; }
+        public ConfigEntry<bool> EstimateSupport { get; }
         public ConfigEntry<KeyCode> MoveModifier { get; }
         public ConfigEntry<KeyCode> HeightModifier { get; }
         public ConfigEntry<KeyCode> SidewaysKey { get; }
@@ -54,6 +55,8 @@ namespace PlanBuild.Client
             HologramOpacity = config.Bind("Client", "Hologram opacity", 0.3f,
                 new ConfigDescription("Opacity of unbuilt hologram pieces. Lower values show more of the world behind them. Verifier tints keep their own opacity.",
                     new AcceptableValueRange<float>(0.05f, 0.9f)));
+            EstimateSupport = config.Bind("Client", "Support estimate", true,
+                "Estimate which hologram pieces would lack structural support once built: count them in the Build tab, tint them violet, and let autobuild build supports first. Turn off if it slows very large blueprints.");
             const string twins = " Ctrl, Alt, Shift and Cmd work from either side of the keyboard.";
             MoveModifier = config.Bind("Positioning", "Move modifier", KeyCode.LeftControl,
                 "Hold with the mouse wheel to move the hologram forward and back. Hold with the height modifier to rotate it." + twins);

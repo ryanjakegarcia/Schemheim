@@ -110,6 +110,17 @@ namespace PlanBuild.Client
             projection.UnsupportedCount = unsupported;
         }
 
+        public static void ClearSupport(BlueprintProjection projection)
+        {
+            foreach (var piece in projection.Pieces)
+            {
+                piece.Support = float.NaN;
+                piece.Unsupported = false;
+                piece.ReadyNow = true;
+            }
+            projection.UnsupportedCount = 0;
+        }
+
         private const float WorldMargin = 1f;
 
         // Real pieces around the blueprint that no planned piece stands for, such as the house an
