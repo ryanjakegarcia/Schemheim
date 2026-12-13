@@ -18,7 +18,7 @@ namespace PlanBuild.Client
                     !candidate.RequirementsMet) return false;
                 selected = candidate;
                 return true;
-            });
+            }, index => projection.Pieces[index].ReadyNow);
             return selected;
         }
 

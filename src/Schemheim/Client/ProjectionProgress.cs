@@ -87,13 +87,24 @@ namespace PlanBuild.Client
                 nodes.Add(new SupportEstimate.Node(com, position, SupportEstimate.For((int)wear.m_materialType), grounded, wear.m_supports, known));
             }
             AddWorldSupports(projection, nodes, boxes);
-            var support = SupportEstimate.Solve(nodes, SupportEstimate.Neighbours(boxes));
+            var neighbours = SupportEstimate.Neighbours(boxes);
+            var support = SupportEstimate.Solve(nodes, neighbours);
+            // Again with unbuilt pieces carrying nothing: would each missing piece hold if built right now?
+            var now = new List<SupportEstimate.Node>(nodes.Count);
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                var node = nodes[i];
+                bool unbuilt = i < count && !projection.Pieces[i].Completed;
+                now.Add(unbuilt ? new SupportEstimate.Node(node.Com, node.Position, node.Strength, node.Grounded, false, node.Known) : node);
+            }
+            var supportNow = SupportEstimate.Solve(now, neighbours);
             int unsupported = 0;
             for (int i = 0; i < count; i++)
             {
                 var piece = projection.Pieces[i];
                 piece.Support = structural[i] ? support[i] : float.NaN;
                 piece.Unsupported = structural[i] && !SupportEstimate.Holds(nodes[i], support[i]);
+                piece.ReadyNow = !structural[i] || piece.Completed || SupportEstimate.Holds(now[i], supportNow[i]);
                 if (piece.Unsupported && !piece.Completed) unsupported++;
             }
             projection.UnsupportedCount = unsupported;
