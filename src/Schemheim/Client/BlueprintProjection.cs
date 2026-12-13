@@ -114,6 +114,8 @@ namespace PlanBuild.Client
         public IReadOnlyList<Vector3> SnapPoints { get; }
         public BlueprintLayers Layers { get; }
         public int MissingPrefabs { get; }
+        // Lowest piece origin height above corner A, for dropping the hologram at the player's feet.
+        public float LowestOrigin { get; }
         // Bounding-sphere radius around the blueprint's origin, for AssistanceRange.
         public float Radius { get; }
         // True while any piece in an active layer is still unbuilt. The delegate is held rather than
@@ -149,6 +151,7 @@ namespace PlanBuild.Client
                     .ToArray();
             Layers = new BlueprintLayers(pieces.Select(piece => piece.Entry.posY));
             MissingPrefabs = missing;
+            LowestOrigin = BlueprintDrop.LowestOrigin(pieces.Select(piece => piece.Entry.posY));
             foreach (var piece in pieces)
                 Radius = Mathf.Max(Radius, AssistanceRange.PieceRadius(
                     piece.Entry.GetPosition(), piece.LocalBounds, piece.Entry.GetScale()));
@@ -196,6 +199,7 @@ namespace PlanBuild.Client
             return true;
         }
 
+        public void DropAt(Vector3 feet) => Position = BlueprintDrop.OriginAtFeet(feet, LowestOrigin);
         public Vector3 PiecePosition(ProjectedPiece piece) => Position + Rotation * piece.Entry.GetPosition();
         public Quaternion PieceRotation(ProjectedPiece piece) => Rotation * piece.Entry.GetRotation();
         public Matrix4x4 PieceMatrix(ProjectedPiece piece) => Matrix4x4.TRS(PiecePosition(piece), PieceRotation(piece), piece.Entry.GetScale());
