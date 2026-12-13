@@ -31,31 +31,35 @@ namespace PlanBuild.Client
         public string[] ParkedPaths() => Active ? PlacementStore.ParkedPaths(directory, world, player) : new string[0];
 
         // Write the current placement to a new parked file, leaving the active save untouched.
-        public bool Park(BlueprintProjection projection, BuildMode mode, MaterialChecklist checklist, out string error)
+        // freeing: parked files about to be removed, such as the one being resumed.
+        public bool Park(BlueprintProjection projection, BuildMode mode, MaterialChecklist checklist, bool mirrored,
+            out string error, int freeing = 0)
         {
             error = string.Empty;
             if (!Active || projection == null || blueprint == null) return true;
-            if (ParkedPaths().Length >= PlacementStore.MaxParked)
+            if (ParkedPaths().Length - freeing >= PlacementStore.MaxParked)
             {
                 error = $"{PlacementStore.MaxParked} placements are already parked in this world. Resume or delete one in Blueprints first.";
                 return false;
             }
             return PlacementStore.TryWrite(PlacementStore.NextParkedPath(directory, world, player),
-                Snapshot(projection, mode, checklist), out error);
+                Snapshot(projection, mode, checklist, mirrored), out error);
         }
 
-        private PlacementSave Snapshot(BlueprintProjection projection, BuildMode mode, MaterialChecklist checklist)
+        private PlacementSave Snapshot(BlueprintProjection projection, BuildMode mode, MaterialChecklist checklist, bool mirrored)
         {
             var position = projection.Position;
-            return PlacementSnapshot.Build(name, blueprint, position.x, position.y, position.z, projection.Yaw,
+            var save = PlacementSnapshot.Build(name, blueprint, position.x, position.y, position.z, projection.Yaw,
                 projection.Layers, mode == BuildMode.Guide, projection.Enabled, checklist.CheckedNames, projection.Locked);
+            save.Mirrored = mirrored;
+            return save;
         }
 
-        public bool Save(BlueprintProjection projection, BuildMode mode, MaterialChecklist checklist, out string error)
+        public bool Save(BlueprintProjection projection, BuildMode mode, MaterialChecklist checklist, bool mirrored, out string error)
         {
             error = string.Empty;
             if (!Active || projection == null || blueprint == null) return true;
-            var save = Snapshot(projection, mode, checklist);
+            var save = Snapshot(projection, mode, checklist, mirrored);
             string signature = PlacementSnapshot.Signature(save);
             if (signature == savedSignature) return true;
             if (!PlacementStore.TryWrite(path, save, out error)) return false;

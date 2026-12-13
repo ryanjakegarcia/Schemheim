@@ -184,7 +184,7 @@ namespace PlanBuild.Client
 
         private void CreateBuild(Transform parent)
         {
-            buildTitle = PlannerWidgets.Label(parent, "", 0, 0, 644, 48, 20, true);
+            buildTitle = PlannerWidgets.Label(parent, "", 0, 0, 644, 48, 18, true);
             buildControls = PlannerWidgets.Group(parent, 0, 58, 644, 426);
             var body = buildControls.transform;
             modes = new Button[3];
@@ -208,7 +208,7 @@ namespace PlanBuild.Client
             rangeGrow = PlannerWidgets.Button(body, "Top +", 570, 184, 74, () => planner.Projection.Layers.MoveEnd(1));
             positionLabel = PlannerWidgets.Label(body, "", 0, 224, 520, 30, 18, true);
             lockToggle = PlannerWidgets.Button(body, "Unlocked", 530, 220, 114, planner.ToggleLock).GetComponentInChildren<Text>();
-            positionHints = PlannerWidgets.Label(body, ProjectionControls.Hints, 0, 254, 644, 44, 16);
+            positionHints = PlannerWidgets.Label(body, ProjectionControls.Hints, 0, 256, 644, 42, 16);
             placementToggle = PlannerWidgets.Button(body, "Disable placement", 0, 300, 210,
                 () => planner.SetPlacementEnabled(!planner.PlacementEnabled)).GetComponentInChildren<Text>();
             PlannerWidgets.Button(body, "Move to my feet", 218, 300, 210, planner.MoveToFeet);
@@ -231,11 +231,13 @@ namespace PlanBuild.Client
                 return;
             }
             int wrongPiece = projection.Count(PieceState.WrongPiece), wrongRotation = projection.Count(PieceState.WrongRotation);
+            // Two lines in a 48 px title: list only the counts that are not zero.
+            string Count(int value, string label) => value > 0 ? $" | {value} {label}" : "";
             string verification = projection.ShowVerification
-                ? $" | {wrongPiece} wrong piece | {wrongRotation} wrong rotation | {projection.Extras.Count} extra" : "";
+                ? Count(wrongPiece, "wrong piece") + Count(wrongRotation, "wrong rotation") + Count(projection.Extras.Count, "extra") : "";
             string ground = projection.GroundSummary.Length > 0 ? " | " + projection.GroundSummary : "";
-            buildTitle.text = $"{projection.Name}{ground}\n{projection.Count(PieceState.Built)}/{projection.Pieces.Count} built{verification} | {projection.MissingPrefabs} unavailable" +
-                (projection.UnsupportedCount > 0 ? $" | {projection.UnsupportedCount} unsupported" : "");
+            buildTitle.text = $"{projection.Name}{ground}\n{projection.Count(PieceState.Built)}/{projection.Pieces.Count} built{verification}" +
+                Count(projection.MissingPrefabs, "unavailable") + Count(projection.UnsupportedCount, "unsupported");
             placementToggle.text = planner.PlacementEnabled ? "Disable placement" : "Enable placement";
             verifyToggle.text = planner.VerificationShown ? "Verify overlay: on" : "Verify overlay: off";
             restrictToggle.text = planner.PlacementRestricted ? "Restrict placement: on" : "Restrict placement: off";

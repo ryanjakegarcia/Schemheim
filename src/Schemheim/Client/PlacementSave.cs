@@ -25,6 +25,8 @@ namespace PlanBuild.Client
         public bool Disabled { get; set; }
         // Absent in older saves, which stay movable.
         public bool Locked { get; set; }
+        // Absent in older saves. Only names copies: the saved blueprint is already the mirrored one.
+        public bool Mirrored { get; set; }
         public string[] CheckedMaterials { get; set; }
 
         public bool IsValid() => Version == 1 && !string.IsNullOrWhiteSpace(Name) && Name.Length <= 512 &&
