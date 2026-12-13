@@ -136,6 +136,12 @@ For hologram drop height (issue #3):
 
 - Capture a building with corner A clicked above its floor, load it, and check that the lowest piece is at your feet rather than underground. **Move to my feet** must do the same.
 - Reconnect: a restored placement must stay where it was saved.
+For the ground check:
+
+- Load a flat-bottomed blueprint on flat ground: the Build title must say `ground OK`. Move it over a slope or with Alt + wheel: the float/buried counts and depths must follow within about half a second. Dig or raise terrain under it with the hoe: the counts must update within about five seconds.
+- Check that a big blueprint (thousands of pieces) does not stutter while positioning.
+- Note whether the 0.3 m tolerance and the 0.5 m bottom band suit floors, walls and stone foundations. Pieces whose origin is not at their base may need per-piece offsets.
+
 For layer modes:
 
 - In the Build tab, cycle **Mode** through Single, Above, Below and Range. The hologram, hover HUD, click-to-build and autobuild must all use the shown layers only. The layer label must read, for example, `Layers 3-5 (above)`.

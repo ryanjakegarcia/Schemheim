@@ -75,6 +75,8 @@ Building pauses while positioning modifiers are held, and the wheel does not als
 
 The planner slides open and closed with Valheim's inventory timing and uses its opening and closing sounds. Closing releases controls immediately; toggling again during the slide reverses its direction.
 
+The Build tab title also compares the bottom layer with the terrain under it, for example `ground: 4 float ≤1.2 m, 2 buried ≤0.5 m` or `ground OK`. It counts pieces more than 0.3 m above or below the ground, so you know whether to raise the ground, dig, or move the hologram. Only loaded terrain is checked; built pieces do not count as ground.
+
 Loading a blueprint, and **Move to my feet** in the Build tab, put its lowest piece at your feet, so a capture whose corner A was above the base does not land underground. Corner A stays the file origin. A restored placement keeps its saved position. Positioning shortcuts appear while you hold a positioning modifier, unless you hide the HUD.
 
 ## Choose how to build
