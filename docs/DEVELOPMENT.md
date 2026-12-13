@@ -144,7 +144,7 @@ For layer modes:
 - Change `Hologram opacity` while the hologram is visible. Only the cyan pieces change; red, orange and magenta keep their opacity.
 For material export:
 
-- In the Materials tab, choose **Export CSV** for the whole blueprint and for the selected layer. The status must name the file in the `exports` folder, and a second export must not replace the first.
+- In the Materials tab, choose **Export CSV** for the whole blueprint and for **Shown layers**. The status must name the file in the `exports` folder, and a second export must not replace the first.
 - Open the file in a spreadsheet. Localized names, including non-ASCII ones, and the Need, Bag, Chests and Gather columns must match the tab.
 
 The client plugin does not require an asset-bundle build. Editable banner and
