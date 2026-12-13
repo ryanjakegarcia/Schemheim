@@ -33,6 +33,8 @@ namespace PlanBuild.Client
             PlannerWidgets.Button(parent, "Check all", 164, 340, 144, () => Check(rows));
             PlannerWidgets.Button(parent, "Reset checks", 318, 340, 154, () => { planner.Materials.ClearChecks(); Refresh(); });
             PlannerWidgets.Button(parent, "Forget chests", 482, 340, 162, () => { planner.ForgetChests(); Refresh(); });
+            PlannerWidgets.Button(parent, "Export CSV", 0, 444, 154, () => planner.ExportMaterials(selectedLayer));
+            PlannerWidgets.Label(parent, "Saves this view to the exports folder beside your blueprints.", 164, 444, 480, 36, 16);
             PlannerWidgets.Label(parent, "Open chests to record their contents. Counts can become stale.\nCheckmarks are gathering notes. Building uses your inventory only.", 0, 388, 644, 52, 16);
         }
 
