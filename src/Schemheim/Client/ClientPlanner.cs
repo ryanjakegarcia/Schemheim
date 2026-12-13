@@ -270,7 +270,7 @@ namespace PlanBuild.Client
         {
             if (!Selection.TryBounds(out var bounds) || !Selection.First.HasValue)
             { Status = "Select both corners before saving a blueprint."; return; }
-            if (BlueprintLibrary.TryCapture(Config.Directory.Value, name, bounds, Selection.First.Value, out var error))
+            if (BlueprintCapture.TryCapture(Config.Directory.Value, name, bounds, Selection.First.Value, out var error))
             { Refresh(); Selection.End(); Status = $"Saved {name}.blueprint. Corner A defines its origin."; }
             else Status = error;
         }
