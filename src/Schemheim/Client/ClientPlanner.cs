@@ -17,6 +17,7 @@ namespace PlanBuild.Client
         private readonly PlacementSession session = new PlacementSession();
         private ZNetScene scene;
         private float nextProgressCheck;
+        private BlueprintDocument document;
         public ClientConfig Config { get; }
         public BlueprintProjection Projection { get; private set; }
         public CaptureSelection Selection { get; }
@@ -282,6 +283,7 @@ namespace PlanBuild.Client
                 !BlueprintProjection.TryCreate(document, out var next, out error)) { Status = error; return false; }
             ResetProjection();
             session.SetDocument(document);
+            this.document = document;
             Projection = next;
             Projection.DropAt(Player.m_localPlayer.transform.position);
             ProjectionProgress.Refresh(Projection);
@@ -315,6 +317,33 @@ namespace PlanBuild.Client
             string name = MaterialExport.FileName(Projection.Name, selectedLayer, DateTime.Now);
             Status = MaterialExport.TryWrite(directory, name, MaterialExport.Csv(rows), out var path, out var error)
                 ? $"Materials exported to {path}." : error;
+        }
+
+        public void Mirror()
+        {
+            if (Projection == null || document == null) { Status = "Load a blueprint before mirroring it."; return; }
+            var mirrored = BlueprintMirror.Apply(document);
+            if (!BlueprintProjection.TryCreate(mirrored, out var next, out var error)) { Status = error; return; }
+            var old = Projection;
+            // Shift the origin so the footprint stays where it was instead of flipping across corner A.
+            next.Position = old.Position + old.Rotation * new Vector3(BlueprintMirror.OriginShift(document), 0, 0);
+            next.Yaw = old.Yaw;
+            next.Enabled = old.Enabled;
+            next.Layers.SetHeight(old.Layers.Height);
+            next.Layers.Restore(old.Layers.Selected, old.Layers.Mode, old.Layers.RangeEnd);
+            if (Mode == BuildMode.Automatic) Mode = BuildMode.Assisted;
+            assistance.SetProjection(null);
+            HoveredPlanned = null;
+            HoveredExtra = null;
+            HoverDescription = null;
+            old.Dispose();
+            Projection = next;
+            document = mirrored;
+            session.SetDocument(mirrored);
+            ProjectionProgress.Refresh(Projection);
+            UpdateAssistance();
+            Status = "Blueprint mirrored left to right. Mirror again to undo it. Corner and other one-sided pieces may need a manual turn.";
+            SaveSession();
         }
 
         public void ForgetChests() => chests.Dispose();
@@ -382,6 +411,7 @@ namespace PlanBuild.Client
             { Status = "Saved hologram could not be restored. " + error; return; }
             Projection = restored;
             session.SetDocument(document);
+            this.document = document;
             Projection.Position = new Vector3(save.X, save.Y, save.Z);
             Projection.Yaw = save.Yaw;
             Projection.Enabled = !save.Disabled;
@@ -413,6 +443,7 @@ namespace PlanBuild.Client
             assistance.SetProjection(null);
             Projection?.Dispose();
             Projection = null;
+            document = null;
             Materials.ClearChecks();
         }
         public void Dispose() { SaveSession(); ResetProjection(); SetVisible(false, false); chests.Dispose(); view.Dispose(); guard.Dispose(); assistance.Dispose(); controls.Dispose(); Selection.Dispose(); }
