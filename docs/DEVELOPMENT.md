@@ -142,6 +142,12 @@ For unavailable pieces:
 - Load a blueprint that uses pieces from a mod you do not have, or edit a piece name in a copy to something that does not exist. The status must name the missing pieces, most frequent first, cut after four, and fit in the status area. `LogOutput.log` must list every name with its count. Reconnect: the restore message must name them too.
 - A blueprint made only of missing pieces must refuse to load and name them.
 
+For positioning keys:
+
+- With default config, Ctrl/Alt/X/Shift behave as before, from either side of the keyboard. Holding Ctrl doesn't crouch and Ctrl + X doesn't sit while positioning.
+- Set `Move modifier` to `Mouse3` and `Sideways key` to `Z`. The hologram and capture corners must move with the new keys, and the Build tab and HUD hints must show them. Change keys with the game running (config manager): the hints must update.
+- Set `Height modifier` to `LeftControl` (same as move): the log must warn once and the defaults must apply.
+
 For mirroring:
 
 - Load an asymmetric capture (an L-shaped house with a door on one side), turn it to a non-grid angle, and pick Range layers. Click **Mirror left/right**: the hologram must flip left to right over the same footprint, keeping height, rotation and layer choice. Click it again: it must match the original exactly, with built pieces still green.
@@ -167,6 +173,7 @@ For layer modes:
 - In Range, **Top +** and **Top -** change only the top; **Previous** and **Next** move the whole range and stop at the edges. Both buttons are disabled outside Range.
 - Reconnect and check the mode and range return. Restore a placement saved by an older build: it must come back as Single on its saved layer.
 - Change `Hologram opacity` while the hologram is visible. Only the cyan pieces change; red, orange and magenta keep their opacity.
+
 For material export:
 
 - In the Materials tab, choose **Export CSV** for the whole blueprint and for **Shown layers**. The status must name the file in the `exports` folder, and a second export must not replace the first.

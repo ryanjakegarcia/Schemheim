@@ -17,14 +17,19 @@ namespace PlanBuild.Client
         public bool Editing { get; private set; }
         public string SelectedCorner => firstSelected ? "A" : "B";
         public string Status { get; private set; } = "Aim at the ground or a building and pick two opposite corners.";
-        public const string Hints = "Left click: corner A | Right click: corner B | Middle click: switch corner\nCtrl + wheel: forward/back | Ctrl + X + wheel: sideways | Alt + wheel: height | Shift: 1 m";
+        private readonly Func<PositioningKeys> keys;
+        public static string Hints => (instance?.keys() ?? PositioningKeys.Default).CaptureHints;
         private bool Active => Editing && canTakeInput();
-        private static bool Control => Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-        private static bool Alt => Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+        private static bool Control => instance != null && Pressed(instance.keys().Move);
+        private static bool Alt => instance != null && Pressed(instance.keys().Height);
+        private static bool Sideways => instance != null && Pressed(instance.keys().Sideways);
+        private static bool Coarse => instance != null && Pressed(instance.keys().Coarse);
+        private static bool Pressed(KeyCode key) => PositioningKeys.Held(key, Input.GetKey);
 
-        public CaptureSelection(Func<bool> canTakeInput)
+        public CaptureSelection(Func<bool> canTakeInput, Func<PositioningKeys> keys)
         {
             this.canTakeInput = canTakeInput;
+            this.keys = keys;
             instance = this;
             harmony.PatchAll(typeof(CaptureSelection));
         }
@@ -90,9 +95,9 @@ namespace PlanBuild.Client
             if (!Alt && GameCamera.instance)
             {
                 var rotation = Quaternion.Euler(0, GameCamera.instance.transform.eulerAngles.y, 0);
-                axis = rotation * (Input.GetKey(KeyCode.X) ? Vector3.right : Vector3.forward);
+                axis = rotation * (Sideways ? Vector3.right : Vector3.forward);
             }
-            bool coarse = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            bool coarse = Coarse;
             var position = selected.Value + axis * Mathf.Sign(wheel) * (coarse ? 1f : 0.1f);
             if (instance.firstSelected) instance.First = position; else instance.Second = position;
         }
@@ -119,7 +124,7 @@ namespace PlanBuild.Client
         [HarmonyPrefix, HarmonyPatch(typeof(ZInput), nameof(ZInput.GetButtonDown))]
         private static bool SuppressSit(string name, ref bool __result)
         {
-            if (instance == null || !instance.Active || !Control || name != "Sit" || !Input.GetKey(KeyCode.X)) return true;
+            if (instance == null || !instance.Active || !Control || name != "Sit" || !Sideways) return true;
             __result = false;
             return false;
         }
