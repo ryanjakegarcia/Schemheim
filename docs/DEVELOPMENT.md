@@ -136,6 +136,12 @@ For hologram drop height (issue #3):
 
 - Capture a building with corner A clicked above its floor, load it, and check that the lowest piece is at your feet rather than underground. **Move to my feet** must do the same.
 - Reconnect: a restored placement must stay where it was saved.
+For positioning keys:
+
+- With default config, Ctrl/Alt/X/Shift behave as before, from either side of the keyboard. Holding Ctrl doesn't crouch and Ctrl + X doesn't sit while positioning.
+- Set `Move modifier` to `Mouse3` and `Sideways key` to `Z`. The hologram and capture corners must move with the new keys, and the Build tab and HUD hints must show them. Change keys with the game running (config manager): the hints must update.
+- Set `Height modifier` to `LeftControl` (same as move): the log must warn once and the defaults must apply.
+
 For layer modes:
 
 - In the Build tab, cycle **Mode** through Single, Above, Below and Range. The hologram, hover HUD, click-to-build and autobuild must all use the shown layers only. The layer label must read, for example, `Layers 3-5 (above)`.
