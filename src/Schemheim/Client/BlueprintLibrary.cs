@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using PlanBuild.Blueprints;
-using UnityEngine;
 
 namespace PlanBuild.Client
 {
@@ -50,29 +49,12 @@ namespace PlanBuild.Client
             }
         }
 
-        public static List<PieceEntry> CapturePieces(CaptureBounds bounds, Vector3 origin)
-        {
-            var pieces = new List<PieceEntry>();
-            foreach (var piece in Piece.s_allPieces)
-            {
-                if (!piece || !piece.IsPlacedByPlayer()) continue;
-                var position = piece.transform.position;
-                if (!bounds.Contains(position.x, position.y, position.z)) continue;
-                var view = piece.GetComponent<ZNetView>();
-                if (!view || !view.IsValid()) continue;
-                var prefab = ZNetScene.instance.GetPrefab(view.GetZDO().GetPrefab());
-                if (!prefab || !prefab.GetComponent<Piece>()) continue;
-                pieces.Add(new PieceEntry(prefab.name, "Building", position - origin,
-                    piece.transform.rotation, string.Empty, piece.transform.lossyScale));
-            }
-            return pieces;
-        }
-
-        public static bool TryCapture(string directory, string name, CaptureBounds bounds, Vector3 origin, out string error)
+        // Checks a capture request before the world is scanned, so a bad name or box writes nothing.
+        public static bool TryValidateCapture(string name, CaptureBounds bounds, out string trimmed, out string error)
         {
             error = string.Empty;
-            name = name.Trim();
-            if (name.Length == 0 || name.Length > 80 || name.Any(c => !char.IsLetterOrDigit(c) && c != ' ' && c != '_' && c != '-'))
+            trimmed = (name ?? string.Empty).Trim();
+            if (trimmed.Length == 0 || trimmed.Length > 80 || trimmed.Any(c => !char.IsLetterOrDigit(c) && c != ' ' && c != '_' && c != '-'))
             {
                 error = "Use a name of 1 to 80 letters, numbers, spaces, underscores or hyphens.";
                 return false;
@@ -82,7 +64,12 @@ namespace PlanBuild.Client
                 error = "Select two corners with width, height and depth. Use Alt + wheel to raise the upper corner.";
                 return false;
             }
-            var pieces = CapturePieces(bounds, origin);
+            return true;
+        }
+
+        public static bool TryWriteCapture(string directory, string name, IReadOnlyList<PieceEntry> pieces, out string error)
+        {
+            error = string.Empty;
             if (pieces.Count == 0 || pieces.Count > BlueprintDocument.MaxPieces)
             {
                 error = $"Found {pieces.Count} pieces. Adjust the box to contain 1 to {BlueprintDocument.MaxPieces} loaded, player-built pieces.";

@@ -30,7 +30,7 @@ namespace PlanBuild.Client
             var selection = planner.Selection;
             corners.text = $"A (cyan): {Position(selection.First)}\nB (orange): {Position(selection.Second)}";
             bool ready = selection.TryBounds(out var box) && box.HasVolume;
-            int count = ready ? BlueprintLibrary.CapturePieces(box, selection.First.Value).Count : 0;
+            int count = ready ? BlueprintCapture.Pieces(box, selection.First.Value).Count : 0;
             dimensions.text = box == null ? "Select two opposite corners to start." :
                 $"{box.Width:0.0} × {box.Height:0.0} × {box.Depth:0.0} m | {count} pieces";
             if (box != null && !ready) dimensions.text += "\nGive the box width, height and depth.";
