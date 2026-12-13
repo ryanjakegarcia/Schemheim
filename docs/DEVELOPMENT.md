@@ -136,11 +136,11 @@ For hologram drop height (issue #3):
 
 - Capture a building with corner A clicked above its floor, load it, and check that the lowest piece is at your feet rather than underground. **Move to my feet** must do the same.
 - Reconnect: a restored placement must stay where it was saved.
+
 For unavailable pieces:
 
 - Load a blueprint that uses pieces from a mod you do not have, or edit a piece name in a copy to something that does not exist. The status must name the missing pieces, most frequent first, cut after four, and fit in the status area. `LogOutput.log` must list every name with its count. Reconnect: the restore message must name them too.
 - A blueprint made only of missing pieces must refuse to load and name them.
-
 
 For mirroring:
 
@@ -148,6 +148,15 @@ For mirroring:
 - Build a few mirrored pieces, then reconnect: the restored hologram must still be mirrored and those pieces must count as built.
 - Check stairs, a door, a 26° roof and a roof corner in a mirrored copy, and note which pieces need a manual turn so the README list can be precise.
 - With autobuild running, mirroring must switch back to Assisted.
+
+For parked placements:
+
+- Load blueprint A, move it, pick Range layers and check two materials. Load blueprint B: the status must say A was parked, and the Blueprints tab must list A with its distance. Resume A: position, layers and checks must come back, and B must now be parked.
+- Reconnect: the active placement restores as before and the parked list is still there.
+- Delete: the first click shows Confirm, the second removes it. Clicking another row cancels the armed delete.
+- Park 20, then load another: the load must be refused with a message, and the active placement must be unchanged.
+- **Clear hologram** must not create a parked entry.
+
 For layer modes:
 
 - In the Build tab, cycle **Mode** through Single, Above, Below and Range. The hologram, hover HUD, click-to-build and autobuild must all use the shown layers only. The layer label must read, for example, `Layers 3-5 (above)`.

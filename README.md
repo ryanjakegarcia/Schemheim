@@ -169,7 +169,7 @@ Your active hologram is saved automatically for each character and world, includ
 
 Reconnect with the same character to the same world to restore it. Moving the original blueprint file does not lose the saved plan. **Autobuild is always off after reconnecting.** Chest observations last only for the current world session.
 
-There is one active hologram per character and world. Loading another blueprint replaces it. **Clear hologram** also removes its saved placement. If a save cannot be read, the planner reports the problem and preserves the file.
+There is one active hologram per character and world. Loading another blueprint **parks** the current one with its position, layers and checklist: it appears at the top of the Blueprints tab under *Parked placements*, with its distance from you. **Resume** swaps it back in, parking whatever was active. **Delete** asks for a second click. Up to 20 placements can be parked per character and world. **Clear hologram** discards the active placement without parking it. If a save cannot be read, the planner reports the problem and preserves the file.
 
 ## Files and settings
 
