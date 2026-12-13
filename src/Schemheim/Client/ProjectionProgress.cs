@@ -58,6 +58,57 @@ namespace PlanBuild.Client
             projection.SetExtras(extras);
         }
 
+        // Estimate whether each planned piece would stand once built, from the blueprint's own pieces,
+        // the terrain, and the support the game reports for pieces already built.
+        public static void EstimateSupport(BlueprintProjection projection)
+        {
+            int count = projection.Pieces.Count;
+            var nodes = new List<SupportEstimate.Node>(count);
+            var boxes = new List<Bounds>(count);
+            var structural = new bool[count];
+            for (int i = 0; i < count; i++)
+            {
+                var piece = projection.Pieces[i];
+                var position = projection.PiecePosition(piece);
+                var box = WorldBox(piece.LocalBounds, projection.PieceMatrix(piece));
+                boxes.Add(box);
+                var wear = piece.Prefab.GetComponent<WearNTear>();
+                if (!wear)
+                {
+                    nodes.Add(new SupportEstimate.Node(box.center, position, SupportEstimate.For(-1), false, false));
+                    continue;
+                }
+                structural[i] = true;
+                var com = position + projection.PieceRotation(piece) * wear.m_comOffset;
+                bool grounded = ZoneSystem.instance && ZoneSystem.instance.GetGroundHeight(box.center, out float ground) &&
+                    box.min.y <= ground + 0.05f;
+                float? known = null;
+                if (piece.Completed && piece.Actual && piece.Actual.GetComponent<WearNTear>() is WearNTear real) known = real.GetSupport();
+                nodes.Add(new SupportEstimate.Node(com, position, SupportEstimate.For((int)wear.m_materialType), grounded, wear.m_supports, known));
+            }
+            var support = SupportEstimate.Solve(nodes, SupportEstimate.Neighbours(boxes));
+            int unsupported = 0;
+            for (int i = 0; i < count; i++)
+            {
+                var piece = projection.Pieces[i];
+                piece.Support = structural[i] ? support[i] : float.NaN;
+                piece.Unsupported = structural[i] && !SupportEstimate.Holds(nodes[i], support[i]);
+                if (piece.Unsupported && !piece.Completed) unsupported++;
+            }
+            projection.UnsupportedCount = unsupported;
+        }
+
+        private static Bounds WorldBox(Bounds local, Matrix4x4 matrix)
+        {
+            var box = new Bounds(matrix.MultiplyPoint3x4(local.center), Vector3.zero);
+            for (int corner = 0; corner < 8; corner++)
+            {
+                var offset = new Vector3((corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1);
+                box.Encapsulate(matrix.MultiplyPoint3x4(local.center + Vector3.Scale(local.extents, offset)));
+            }
+            return box;
+        }
+
         // Terrain under the bottom layer, from loaded terrain only. Ignores pieces, so foundations
         // already built do not hide a slope.
         public static GroundCheck.Result Ground(BlueprintProjection projection)
