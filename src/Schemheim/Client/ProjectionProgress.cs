@@ -123,6 +123,10 @@ namespace PlanBuild.Client
             foreach (var piece in Piece.s_allPieces)
             {
                 if (!piece || claimed.Contains(piece) || !area.Contains(piece.transform.position)) continue;
+                // The hammer's placement ghost is a Piece too, but its view is invalid and it would
+                // report full support wherever the player aims.
+                var view = piece.GetComponent<ZNetView>();
+                if (!view || !view.IsValid()) continue;
                 var wear = piece.GetComponent<WearNTear>();
                 if (!wear || !wear.m_supports) continue;
                 if (!TryColliderBox(piece, out var box)) continue;
