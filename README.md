@@ -77,6 +77,8 @@ The planner slides open and closed with Valheim's inventory timing and uses its 
 
 The Build tab title also compares the bottom layer with the terrain under it, for example `ground: 4 float ≤1.2 m, 2 buried ≤0.5 m` or `ground OK`. It counts pieces more than 0.3 m above or below the ground, so you know whether to raise the ground, dig, or move the hologram. Only loaded terrain is checked; built pieces do not count as ground.
 
+Schemheim also estimates structural support before you build. It runs Valheim's support rule over the blueprint's own pieces: pieces touching terrain hold full support, support falls off with distance, faster sideways than downward, and each material has its own limits. Pieces that are already built use the support the game reports. The Build tab counts the pieces that would lack support (`| 3 unsupported`), and the crosshair info names them (`would lack support (7/10)`). It is an estimate: pieces resting on rocks, or on buildings outside the blueprint, show as unsupported even when they would hold.
+
 Loading a blueprint, and **Move to my feet** in the Build tab, put its lowest piece at your feet, so a capture whose corner A was above the base does not land underground. Corner A stays the file origin. A restored placement keeps its saved position. Positioning shortcuts appear while you hold a positioning modifier, unless you hide the HUD.
 
 ## Choose how to build

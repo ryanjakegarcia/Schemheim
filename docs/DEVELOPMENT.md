@@ -142,6 +142,13 @@ For the ground check:
 - Check that a big blueprint (thousands of pieces) does not stutter while positioning.
 - Note whether the 0.3 m tolerance and the 0.5 m bottom band suit floors, walls and stone foundations. Pieces whose origin is not at their base may need per-piece offsets.
 
+For the support estimate:
+
+- Load a wooden tower 10 levels high on flat ground. The Build title must report about 3 unsupported (levels 8 and up), and hovering an upper piece must say `would lack support`. Build it and compare: the real tower must start breaking at about the same level.
+- A long wooden beam sticking out from a post: about four 2 m beams must hold. Stone must barely cantilever at all.
+- While holding positioning keys the estimate must pause, then update after release with no stutter on a large blueprint.
+- An extension that rests on an existing building outside the blueprint will show false unsupported pieces. Note how often that happens in practice.
+
 For layer modes:
 
 - In the Build tab, cycle **Mode** through Single, Above, Below and Range. The hologram, hover HUD, click-to-build and autobuild must all use the shown layers only. The layer label must read, for example, `Layers 3-5 (above)`.
