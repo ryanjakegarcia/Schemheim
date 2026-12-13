@@ -4,6 +4,10 @@
 
 <p align="center">Plan it. Gather it. Build it.</p>
 
+<p align="center">
+  <img src="package/build.gif" alt="A longhouse hologram turning into a finished wooden building" width="600">
+</p>
+
 A client-only blueprint mod for Valheim, inspired by Litematica. Load or capture a building, position a private hologram, and build it with your normal hammer.
 
 Schemheim is a fork of [Buildheim](https://github.com/AugusDogus/Buildheim) by AugusDogus, which itself grew out of [PlanBuild](https://github.com/sirskunkalot/PlanBuild). See [Acknowledgments and license](#acknowledgments-and-license).
