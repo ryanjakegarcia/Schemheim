@@ -1,5 +1,6 @@
 ## 0.1.0
 
+- Drop a loaded blueprint, and **Move to my feet**, with its lowest piece at your feet instead of corner A, so captures do not land underground (#3).
 - Verify the loaded world against the blueprint: tint wrong pieces red, wrong rotations orange, and player-built pieces inside the blueprint that it does not contain magenta. Pieces that share an origin by design are matched individually. Counts appear in the Build tab; the `Verify overlay` toggle hides the tints.
 - Name the hologram piece under the crosshair in the HUD, with its state and layer, whether or not a hammer is equipped.
 - Add `Restrict placement`, off by default: inside the blueprint the hammer only places a piece where the blueprint wants that piece, and says what it wants instead.

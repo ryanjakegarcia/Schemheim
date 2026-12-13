@@ -39,6 +39,7 @@
     <Compile Include="../../src/Schemheim/Client/PlacementRestriction.cs" Link="PlacementRestriction.cs" />
     <!-- The world scan for captures lives in BlueprintCapture.cs, which needs a running game. -->
     <Compile Include="../../src/Schemheim/Client/BlueprintLibrary.cs" Link="BlueprintLibrary.cs" />
+    <Compile Include="../../src/Schemheim/Client/BlueprintDrop.cs" Link="BlueprintDrop.cs" />
     <None Update="resources/*.blueprint" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

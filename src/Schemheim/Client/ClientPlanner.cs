@@ -282,7 +282,7 @@ namespace PlanBuild.Client
             ResetProjection();
             session.SetDocument(document);
             Projection = next;
-            Projection.Position = Player.m_localPlayer.transform.position;
+            Projection.DropAt(Player.m_localPlayer.transform.position);
             ProjectionProgress.Refresh(Projection);
             Status = "Blueprint loaded. Close the planner to position it with modifier keys and the wheel.";
             SaveSession();
@@ -308,7 +308,7 @@ namespace PlanBuild.Client
         public void MoveToFeet()
         {
             if (Projection == null) return;
-            Projection.Position = Player.m_localPlayer.transform.position;
+            Projection.DropAt(Player.m_localPlayer.transform.position);
             ProjectionProgress.Refresh(Projection);
         }
 
