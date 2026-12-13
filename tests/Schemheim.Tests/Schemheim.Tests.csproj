@@ -40,6 +40,7 @@
     <!-- The world scan for captures lives in BlueprintCapture.cs, which needs a running game. -->
     <Compile Include="../../src/Schemheim/Client/BlueprintLibrary.cs" Link="BlueprintLibrary.cs" />
     <Compile Include="../../src/Schemheim/Client/BlueprintDrop.cs" Link="BlueprintDrop.cs" />
+    <Compile Include="../../src/Schemheim/Client/PlacementSnapshot.cs" Link="PlacementSnapshot.cs" />
     <None Update="resources/*.blueprint" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

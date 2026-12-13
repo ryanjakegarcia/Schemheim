@@ -97,7 +97,7 @@ The selected blueprint piece uses Valheim's normal hammer preview and invalid-pl
 
 Build status appears for the current target and hides when there is no target or you put the hammer away. Capture and positioning keep their own instructions visible while active. The compact status panel avoids the native building UI and stamina bar.
 
-In click-to-build mode, aim at the piece's visible shape. In autobuild mode, the hammer preview shows the next candidate for half a second before its attempt. Autobuild skips pieces whose materials or recipe requirements are missing and rechecks the selected layer as you move. An unsuccessful attempt advances to another candidate.
+In click-to-build mode, aim at the piece's visible shape. In autobuild mode, the hammer preview shows the next candidate for half a second before its attempt. Autobuild skips pieces whose materials or recipe requirements are missing and rechecks the shown layers as you move. An unsuccessful attempt advances to another candidate.
 
 ## Build from the bottom up
 
@@ -137,7 +137,7 @@ Aim at any hologram piece, with or without a hammer, and the HUD names it, its s
 
 ## Materials and gathering
 
-The Materials tab lists costs for unfinished pieces. Switch between the whole blueprint and the selected layer.
+The Materials tab lists costs for unfinished pieces. Switch between the whole blueprint and the layers the hologram shows (**Shown layers**).
 
 | Column | Meaning |
 | --- | --- |
