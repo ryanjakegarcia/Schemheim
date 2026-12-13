@@ -33,7 +33,7 @@ namespace PlanBuild.Client
             var checks = checklist.CheckedNames;
             string signature = string.Join("/", new[] { position.x, position.y, position.z, projection.Yaw, projection.Layers.Height }
                 .Select(number => number.ToString("R", CultureInfo.InvariantCulture))) +
-                $"/{projection.Layers.Selected}/{mode == BuildMode.Guide}/{projection.Enabled}/" + SimpleJson.SimpleJson.SerializeObject(checks);
+                $"/{projection.Layers.Selected}/{projection.Layers.Mode}/{projection.Layers.RangeEnd}/{mode == BuildMode.Guide}/{projection.Enabled}/" + SimpleJson.SimpleJson.SerializeObject(checks);
             if (signature == savedSignature) return true;
             var save = new PlacementSave
             {
@@ -46,6 +46,8 @@ namespace PlanBuild.Client
                 Yaw = projection.Yaw,
                 LayerHeight = projection.Layers.Height,
                 Layer = projection.Layers.Selected,
+                LayerMode = (int)projection.Layers.Mode,
+                LayerEnd = projection.Layers.RangeEnd,
                 PreviewOnly = mode == BuildMode.Guide,
                 Disabled = !projection.Enabled,
                 CheckedMaterials = checks

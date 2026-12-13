@@ -74,7 +74,7 @@ namespace PlanBuild.Client
                 return "Out of range. Move closer to use hammer assistance.";
             if (!placement.HasWork)
                 return placement.Layers.Selected.HasValue
-                    ? "Selected layer is built. Choose Next or All layers to continue."
+                    ? "Selected layers are built. Choose Next or All layers to continue."
                     : "Blueprint is built. Hammer assistance is off; disable the placement when done.";
             return null;
         }

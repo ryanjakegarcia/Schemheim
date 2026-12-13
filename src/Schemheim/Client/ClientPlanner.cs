@@ -78,6 +78,7 @@ namespace PlanBuild.Client
             if (Projection != null)
             {
                 Projection.ShowVerification = Config.ShowVerification.Value;
+                Projection.Opacity = Config.HologramOpacity.Value;
                 chests.Update();
                 if (Time.time >= nextProgressCheck)
                 {
@@ -151,7 +152,7 @@ namespace PlanBuild.Client
         {
             var piece = planned.Prefab.GetComponent<Piece>();
             string name = piece ? Localization.instance.Localize(piece.m_name) : planned.Entry.name;
-            string layer = projection.Layers.Selected.HasValue ? "" : $" | layer {projection.Layers.OrdinalOf(planned.Entry.posY)}";
+            string layer = projection.Layers.ShowsOneLayer ? "" : $" | layer {projection.Layers.OrdinalOf(planned.Entry.posY)}";
             switch (planned.State)
             {
                 case PieceState.WrongPiece:
@@ -373,7 +374,7 @@ namespace PlanBuild.Client
             Projection.Yaw = save.Yaw;
             Projection.Enabled = !save.Disabled;
             Projection.Layers.SetHeight(save.LayerHeight);
-            bool restoredLayer = Projection.Layers.Select(save.Layer);
+            bool restoredLayer = Projection.Layers.Restore(save.Layer, (LayerMode)save.LayerMode, save.LayerEnd);
             Mode = save.PreviewOnly ? BuildMode.Guide : BuildMode.Assisted;
             foreach (string material in save.CheckedMaterials) Materials.Check(material, true);
             ProjectionProgress.Refresh(Projection);

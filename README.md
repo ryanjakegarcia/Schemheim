@@ -103,7 +103,16 @@ In click-to-build mode, aim at the piece's visible shape. In autobuild mode, the
 
 In the Build tab, choose **Bottom** to show the lowest occupied layer. Finish it, then use **Next** to move upward. **Previous** moves down, and **All layers** shows the whole blueprint again. Empty layers are skipped.
 
-Only pieces in the selected layer are shown and eligible for assisted building. Autobuild does not advance layers automatically.
+The **Mode** button cycles how the selected layer limits the hologram, after Litematica's layer modes:
+
+| Mode | Shows |
+| --- | --- |
+| **Single** | Only the selected layer |
+| **Above** | The selected layer and every layer above it |
+| **Below** | The selected layer and every layer below it |
+| **Range** | From the selected layer up to a top layer. **Top +** and **Top -** grow or shrink it; **Previous** and **Next** move the whole range |
+
+Only pieces in the shown layers are drawn and eligible for assisted building. Autobuild does not advance layers automatically. **All layers** shows everything in any mode; choosing a layer again resumes the mode.
 
 **Layer height** ranges from **0.5 to 4 m**, with a **2 m** default. A piece belongs to the layer containing its origin, so a tall wall can extend beyond that layer. Changing the layer height returns a selected layer to the bottom.
 
@@ -148,7 +157,7 @@ Check off individual materials, use **Check stocked** to mark rows with nothing 
 Your active hologram is saved automatically for each character and world, including:
 
 - A copy of the blueprint and its position and rotation.
-- Layer height and selected layer.
+- Layer height, selected layer, layer mode and range.
 - Gathering checkmarks and whether you chose Preview only.
 - Whether the placement is enabled or disabled.
 
@@ -164,7 +173,7 @@ These paths are relative to your r2modman profile:
 | --- | --- |
 | `BepInEx/config/Schemheim/blueprints` | Imported and captured blueprints |
 | `BepInEx/config/Schemheim/placements` | Saved holograms and gathering notes |
-| `BepInEx/config/fenari.Schemheim.cfg` | Planner, autobuild, placement and HUD keys; HUD visibility; verify overlay; restrict placement; blueprint directory |
+| `BepInEx/config/fenari.Schemheim.cfg` | Planner, autobuild, placement and HUD keys; HUD visibility; verify overlay; restrict placement; hologram opacity; blueprint directory |
 | `BepInEx/LogOutput.log` | Mod loading messages and errors |
 
 The configuration file is created on first launch. The positioning modifier combinations are currently fixed.
