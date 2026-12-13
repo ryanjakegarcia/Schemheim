@@ -41,7 +41,7 @@ namespace PlanBuild.Client
         public void Refresh()
         {
             rows = planner.MaterialRows(selectedLayer);
-            scope.GetComponentInChildren<Text>().text = selectedLayer ? "Selected layer" : "Whole blueprint";
+            scope.GetComponentInChildren<Text>().text = selectedLayer ? "Shown layers" : "Whole blueprint";
             int unavailable = planner.Projection?.MissingPrefabs ?? 0;
             summary.text = $"{planner.Materials.ChestCount} chests observed this session" +
                 (unavailable > 0 ? $"\n{unavailable} unavailable pieces excluded" : "\nBag is live. Chests show last known contents.");
