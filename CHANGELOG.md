@@ -2,6 +2,7 @@
 
 - Drop a loaded blueprint, and **Move to my feet**, with its lowest piece at your feet instead of corner A, so captures do not land underground (#3).
 - Add layer modes to the Build tab: Single, Above, Below and Range. Range has its own top layer, moves as a block, and is saved with the placement. Older placements restore as Single.
+- Add `Support estimate` (on by default) to turn the support estimate, its tint and the support-first autobuild order off.
 - Autobuild prefers pieces that would hold if built now, so it builds supports before what they carry. It never stalls: when only unsupported pieces are left it takes them anyway.
 - Count real pieces within 1 m of the blueprint, such as an existing house, as supports in the estimate, using the support the game reports.
 - Tint missing pieces that would lack support violet in the verify overlay.

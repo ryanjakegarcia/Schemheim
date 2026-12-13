@@ -91,7 +91,7 @@ Loading a blueprint, and **Move to my feet** in the Build tab, put its lowest pi
 
 The Build tab title compares the bottom layer with the terrain under it, for example `ground: 4 float ≤1.2 m, 2 buried ≤0.5 m` or `ground OK`. It counts pieces more than 0.3 m above or below the ground, so you know whether to raise the ground, dig, or move the hologram. Only loaded terrain is checked; built pieces do not count as ground.
 
-Schemheim also estimates structural support before you build. It runs Valheim's support rule over the blueprint's own pieces: pieces touching terrain hold full support, support falls off with distance, faster sideways than downward, and each material has its own limits. Pieces that are already built, in the blueprint or within 1 m around it (such as the house an extension attaches to), use the support the game reports. The Build tab counts the pieces that would lack support (`| 3 unsupported`), and the crosshair info names them (`would lack support (7/10)`). It is an estimate: pieces resting on rocks or other non-building objects show as unsupported even when they would hold.
+Schemheim also estimates structural support before you build. It runs Valheim's support rule over the blueprint's own pieces: pieces touching terrain hold full support, support falls off with distance, faster sideways than downward, and each material has its own limits. Pieces that are already built, in the blueprint or within 1 m around it (such as the house an extension attaches to), use the support the game reports. The Build tab counts the pieces that would lack support (`| 3 unsupported`), and the crosshair info names them (`would lack support (7/10)`). It is an estimate: pieces resting on rocks or other non-building objects show as unsupported even when they would hold. Set `Support estimate` to false to turn it off, for example if it slows a very large blueprint.
 
 ## Choose how to build
 
@@ -196,7 +196,7 @@ These paths are relative to your r2modman profile:
 | --- | --- |
 | `BepInEx/config/Schemheim/blueprints` | Imported and captured blueprints |
 | `BepInEx/config/Schemheim/placements` | Saved holograms and gathering notes |
-| `BepInEx/config/fenari.Schemheim.cfg` | Planner, autobuild, placement and HUD keys; HUD visibility; verify overlay; restrict placement; hologram opacity; positioning keys; blueprint directory |
+| `BepInEx/config/fenari.Schemheim.cfg` | Planner, autobuild, placement and HUD keys; HUD visibility; verify overlay; restrict placement; hologram opacity; support estimate on/off; positioning keys; blueprint directory |
 | `BepInEx/LogOutput.log` | Mod loading messages and errors |
 
 The configuration file is created on first launch. Its `Positioning` section sets the keys held with the mouse wheel: `Move modifier` (Ctrl), `Height modifier` (Alt), `Sideways key` (X) and `Large step modifier` (Shift). They apply to the hologram and to capture corners, and the on-screen hints follow them. Ctrl, Alt, Shift and Cmd work from either side of the keyboard. If two keys are the same or one is unset, the defaults are used and the log says why.
