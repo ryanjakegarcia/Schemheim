@@ -142,5 +142,54 @@ namespace PlanBuildTest
             Assert.AreEqual(1, around[0].Count);
             Assert.AreEqual(1, around[1].Count);
         }
+
+        [TestMethod]
+        public void EmptyBuildsGiveEmptyResults()
+        {
+            Assert.AreEqual(0, Neighbours(new Bounds[0]).Length);
+            Assert.AreEqual(0, Solve(new List<Node>(), new List<IReadOnlyList<int>>()).Length);
+        }
+
+        [TestMethod]
+        public void InputOrderDoesNotChangeTheResult()
+        {
+            // A wood frame: posts on the ground, a beam course and a floor held from both ends, listed top first.
+            var nodes = new List<Node>();
+            for (int y = 3; y >= 0; y--)
+                for (int x = 0; x < 6; x++)
+                    if (y > 0 || x == 0 || x == 5)
+                        nodes.Add(At(x * 2f, y * 2f, grounded: y == 0));
+            var boxes = nodes.Select(n => new Bounds(n.Com, new Vector3(2, 2, 2))).ToList();
+            var support = Solve(nodes, Neighbours(boxes));
+
+            var order = Enumerable.Range(0, nodes.Count).Reverse().ToList();
+            var shuffled = order.Select(i => nodes[i]).ToList();
+            var again = Solve(shuffled, Neighbours(order.Select(i => boxes[i]).ToList()));
+            for (int k = 0; k < order.Count; k++)
+                Assert.AreEqual(support[order[k]], again[k], 1e-3f, $"piece {order[k]}");
+        }
+
+        [TestMethod]
+        public void NeighboursWorkAcrossNegativeCoordinates()
+        {
+            // Boxes meeting at x = 0 and y = 0 fall into different grid cells but still touch.
+            var boxes = new[]
+            {
+                new Bounds(new Vector3(-1, -1, -1), new Vector3(2, 2, 2)),
+                new Bounds(new Vector3(1.05f, -1, -1), new Vector3(2, 2, 2)),
+                new Bounds(new Vector3(-1, 1.05f, -1), new Vector3(2, 2, 2)),
+                new Bounds(new Vector3(-1, -1, -3.2f), new Vector3(2, 2, 2)),
+            };
+            var around = Neighbours(boxes);
+            CollectionAssert.AreEquivalent(new[] { 1, 2 }, around[0]);
+            Assert.AreEqual(0, around[3].Count, "a gap of 0.2 m is wider than the margin");
+        }
+
+        [TestMethod]
+        public void GroundedPiecesHoldWhateverTheirMaterial()
+        {
+            var nodes = new List<Node> { new Node(Vector3.zero, Vector3.zero, For(99), true) };
+            Assert.IsTrue(Holds(nodes[0], Solve(nodes, Chain(1))[0]));
+        }
     }
 }
