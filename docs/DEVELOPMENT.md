@@ -157,6 +157,11 @@ For parked placements:
 - Park 20, then load another: the load must be refused with a message, and the active placement must be unchanged.
 - **Clear hologram** must not create a parked entry.
 
+For the position lock:
+
+- Click **Unlocked** in Build: it must read **Locked**. Ctrl/Alt + wheel must then zoom the camera and rotate the hammer piece as in vanilla, not move the hologram. Move to my feet, Snap to target and Mirror must refuse with a message.
+- Reconnect, then park and resume: the lock must persist. Unlock: positioning must work again.
+
 For saving a copy:
 
 - Load a blueprint, mirror it, and click **Save as blueprint**: `<name> mirrored.blueprint` must appear in the list, and loading it must show the mirrored layout with snap points. Click again: it must save `<name> mirrored 2` and leave the first file untouched. Without mirroring, the name ends in `copy`.

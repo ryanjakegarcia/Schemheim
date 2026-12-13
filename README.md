@@ -77,6 +77,8 @@ The planner slides open and closed with Valheim's inventory timing and uses its 
 
 **Mirror left/right** in the Build tab flips the loaded blueprint across its own left-right axis, in place: position, rotation and layer choice stay, and the mirrored copy is what the placement saves. Click it again to undo. **Save as blueprint** writes the loaded blueprint, mirrored or not, to your blueprint folder as `<name> mirrored.blueprint` or `<name> copy.blueprint`, numbered if that name is taken. It never overwrites a file. Pieces that look the same from both sides (walls, floors, beams, stairs, most roofs) land exactly. One-sided pieces such as roof corners keep their own shape, so they may need turning by hand.
 
+**Unlocked/Locked** beside the position readout in the Build tab freezes the hologram: the positioning keys, **Move to my feet**, **Snap to target** and **Mirror left/right** leave it alone until you unlock it. The lock is saved with the placement.
+
 Loading a blueprint, and **Move to my feet** in the Build tab, put its lowest piece at your feet, so a capture whose corner A was above the base does not land underground. Corner A stays the file origin. A restored placement keeps its saved position. Positioning shortcuts appear while you hold a positioning modifier, unless you hide the HUD.
 
 ## Choose how to build
