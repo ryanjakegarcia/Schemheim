@@ -105,6 +105,8 @@ Both assisted modes find real placement surfaces around the chosen piece, so you
 
 Autobuild attempts at most one piece every half-second and respects the hammer cooldown. Menus and putting away the hammer pause it. Press **Home** to turn it off. Loading another blueprint, dying, or reconnecting turns autobuild off as well.
 
+Autobuild builds in a sound order: it prefers pieces that would hold if placed right now, given what is already built and the terrain, and takes a piece that would fall only when nothing else in the shown layers is left. The crosshair info marks such a piece `build what holds it first`. Click to build leaves the choice to you.
+
 ### Take a break
 
 Press **F7**, or choose **Disable placement** in the Build tab, to hide the hologram and its HUD and stop all build assistance. Your position, layers and material checklist stay saved. Normal hammer building and camera controls work while the placement is disabled, and you can still use the Materials tab and record chest contents while gathering.

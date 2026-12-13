@@ -20,6 +20,32 @@ namespace PlanBuildTest
         }
 
         [TestMethod]
+        public void PreferredPiecesComeFirst()
+        {
+            var queue = new AutoBuildQueue();
+            // Pieces 0 and 1 would fall if built now; 2 would hold.
+            bool Ready(int index) => index == 2;
+            Assert.AreEqual(2, queue.Next(3, 0f, _ => true, Ready));
+        }
+
+        [TestMethod]
+        public void WithoutPreferredPiecesAnyEligiblePieceIsChosen()
+        {
+            var queue = new AutoBuildQueue();
+            Assert.AreEqual(1, queue.Next(3, 0f, index => index != 0, _ => false), "the estimate must never stall autobuild");
+        }
+
+        [TestMethod]
+        public void AFallbackTargetGivesWayWhenAPreferredPieceAppears()
+        {
+            var queue = new AutoBuildQueue();
+            bool ready = false;
+            Assert.AreEqual(0, queue.Next(2, 0f, _ => true, index => ready && index == 1));
+            ready = true;
+            Assert.AreEqual(1, queue.Next(2, 0.1f, _ => true, index => ready && index == 1));
+        }
+
+        [TestMethod]
         public void LosingMaterialsSelectsAnotherPieceBeforeAttempting()
         {
             var queue = new AutoBuildQueue();

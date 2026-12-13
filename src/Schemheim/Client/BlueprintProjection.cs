@@ -33,6 +33,8 @@ namespace PlanBuild.Client
             // Estimated structural support once built (NaN until estimated) and whether it falls short.
             public float Support { get; set; } = float.NaN;
             public bool Unsupported { get; set; }
+            // Would hold if built now, given only what is already built and the terrain. True until estimated.
+            public bool ReadyNow { get; set; } = true;
             public ProjectedPiece(Blueprints.PieceEntry entry, GameObject prefab, IReadOnlyList<Part> parts)
             {
                 Entry = entry; Prefab = prefab; Parts = parts;
