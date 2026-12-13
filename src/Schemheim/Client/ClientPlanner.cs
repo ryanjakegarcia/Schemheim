@@ -22,6 +22,8 @@ namespace PlanBuild.Client
         private float groundYaw, nextGroundCheck;
         private bool supportPending;
         private string supportSignature;
+        private readonly PoseHistory poses = new PoseHistory();
+        private BlueprintProjection posesFor;
         private BlueprintDocument document;
         private bool mirrored;
         public ClientConfig Config { get; }
@@ -117,6 +119,7 @@ namespace PlanBuild.Client
                 if (Visible && Input.GetKeyDown(KeyCode.Escape)) SetVisible(false);
             }
             controls.Update();
+            ObservePose();
             Selection.Update();
             UpdateAssistance();
             UpdateHover();
@@ -471,6 +474,31 @@ namespace PlanBuild.Client
                 ? "Position locked: the positioning keys, Move to my feet, Snap to target and Mirror leave the hologram alone."
                 : "Position unlocked. Hold the positioning keys and use the wheel to move it.";
             SaveSession();
+        }
+
+        public bool CanUndoMove => Projection != null && Projection == posesFor && poses.CanUndo;
+
+        // A new hologram, including a mirrored copy, starts with no earlier poses.
+        private void ObservePose()
+        {
+            if (Projection != posesFor) { poses.Reset(); posesFor = Projection; }
+            if (Projection != null) poses.Observe(new PoseHistory.Pose(Projection.Position, Projection.Yaw), Time.time);
+        }
+
+        public void UndoMove()
+        {
+            if (Projection == null || RefuseLocked()) return;
+            if (!CanUndoMove)
+            {
+                Status = "Nothing to undo: the hologram has not moved since it was loaded.";
+                return;
+            }
+            var pose = poses.Undo();
+            Projection.Position = pose.Position;
+            Projection.Yaw = pose.Yaw;
+            ProjectionProgress.Refresh(Projection);
+            SaveSession();
+            Status = poses.CanUndo ? $"Moved the hologram back. {poses.Count} earlier moves can be undone." : "Moved the hologram back to where it started.";
         }
 
         private bool RefuseLocked()
