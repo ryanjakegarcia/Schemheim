@@ -142,6 +142,10 @@ For layer modes:
 - In Range, **Top +** and **Top -** change only the top; **Previous** and **Next** move the whole range and stop at the edges. Both buttons are disabled outside Range.
 - Reconnect and check the mode and range return. Restore a placement saved by an older build: it must come back as Single on its saved layer.
 - Change `Hologram opacity` while the hologram is visible. Only the cyan pieces change; red, orange and magenta keep their opacity.
+For material export:
+
+- In the Materials tab, choose **Export CSV** for the whole blueprint and for the selected layer. The status must name the file in the `exports` folder, and a second export must not replace the first.
+- Open the file in a spreadsheet. Localized names, including non-ASCII ones, and the Need, Bag, Chests and Gather columns must match the tab.
 
 The client plugin does not require an asset-bundle build. Editable banner and
 icon sources live in `assets/artwork/`.
