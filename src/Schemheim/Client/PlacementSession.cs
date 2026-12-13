@@ -48,7 +48,7 @@ namespace PlanBuild.Client
         {
             var position = projection.Position;
             return PlacementSnapshot.Build(name, blueprint, position.x, position.y, position.z, projection.Yaw,
-                projection.Layers, mode == BuildMode.Guide, projection.Enabled, checklist.CheckedNames);
+                projection.Layers, mode == BuildMode.Guide, projection.Enabled, checklist.CheckedNames, projection.Locked);
         }
 
         public bool Save(BlueprintProjection projection, BuildMode mode, MaterialChecklist checklist, out string error)

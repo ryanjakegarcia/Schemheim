@@ -29,6 +29,7 @@ namespace PlanBuild.Client
         // A parked placement is deleted on the second click, so one stray click cannot lose it.
         private string armedDelete;
         private InputField filter;
+        private Text lockToggle;
         private MaterialsPanel materials;
         private CapturePanel capture;
         private string listedFiles;
@@ -205,7 +206,8 @@ namespace PlanBuild.Client
                 value => planner.Projection?.Layers.SetHeight(Mathf.Round(value * 2) / 2));
             rangeShrink = PlannerWidgets.Button(body, "Top -", 490, 184, 74, () => planner.Projection.Layers.MoveEnd(-1));
             rangeGrow = PlannerWidgets.Button(body, "Top +", 570, 184, 74, () => planner.Projection.Layers.MoveEnd(1));
-            positionLabel = PlannerWidgets.Label(body, "", 0, 224, 644, 30, 18, true);
+            positionLabel = PlannerWidgets.Label(body, "", 0, 224, 520, 30, 18, true);
+            lockToggle = PlannerWidgets.Button(body, "Unlocked", 530, 220, 114, planner.ToggleLock).GetComponentInChildren<Text>();
             positionHints = PlannerWidgets.Label(body, ProjectionControls.Hints, 0, 254, 644, 44, 16);
             placementToggle = PlannerWidgets.Button(body, "Disable placement", 0, 300, 210,
                 () => planner.SetPlacementEnabled(!planner.PlacementEnabled)).GetComponentInChildren<Text>();
@@ -253,7 +255,8 @@ namespace PlanBuild.Client
             layerHeight.SetValueWithoutNotify(layers.Height);
             layerModeToggle.text = $"Mode: {BlueprintLayers.ModeName(layers.Mode)}";
             rangeShrink.interactable = rangeGrow.interactable = layers.Mode == LayerMode.Range && layers.Selected.HasValue;
-            positionHints.text = ProjectionControls.Hints;
+            lockToggle.text = projection.Locked ? "Locked" : "Unlocked";
+            positionHints.text = projection.Locked ? "Position locked. Click Locked to move the hologram again." : ProjectionControls.Hints;
             positionLabel.text = $"Position hologram | height {projection.Position.y:0.0} m | rotation {projection.Yaw:0.#}°";
         }
 

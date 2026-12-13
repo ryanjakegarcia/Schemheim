@@ -14,7 +14,7 @@ namespace PlanBuild.Client
         private int lastFrame = -1;
         public static string Hints => (instance?.keys() ?? PositioningKeys.Default).Hints;
         public static bool Adjusting => instance != null && instance.Held;
-        public bool Held => activeProjection() != null && (Control || Alt);
+        public bool Held => activeProjection() is BlueprintProjection projection && !projection.Locked && (Control || Alt);
         private bool Control => Pressed(keys().Move);
         private bool Alt => Pressed(keys().Height);
         private static bool Pressed(KeyCode key) => PositioningKeys.Held(key, Input.GetKey);

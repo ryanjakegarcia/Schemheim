@@ -384,6 +384,7 @@ namespace PlanBuild.Client
         public void Mirror()
         {
             if (Projection == null || document == null) { Status = "Load a blueprint before mirroring it."; return; }
+            if (RefuseLocked()) return;
             var flipped = BlueprintMirror.Apply(document);
             if (!BlueprintProjection.TryCreate(flipped, out var next, out var error)) { Status = error; return; }
             var old = Projection;
@@ -419,16 +420,33 @@ namespace PlanBuild.Client
         }
 
         public void ForgetChests() => chests.Dispose();
-        public void MoveToFeet()
+        public void ToggleLock()
         {
             if (Projection == null) return;
+            Projection.Locked = !Projection.Locked;
+            Status = Projection.Locked
+                ? "Position locked: the positioning keys, Move to my feet, Snap to target and Mirror leave the hologram alone."
+                : "Position unlocked. Hold the positioning keys and use the wheel to move it.";
+            SaveSession();
+        }
+
+        private bool RefuseLocked()
+        {
+            if (Projection == null || !Projection.Locked) return false;
+            Status = "The hologram's position is locked. Click Locked in Build to unlock it first.";
+            return true;
+        }
+
+        public void MoveToFeet()
+        {
+            if (Projection == null || RefuseLocked()) return;
             Projection.DropAt(Player.m_localPlayer.transform.position);
             ProjectionProgress.Refresh(Projection);
         }
 
         public void SnapToTarget()
         {
-            if (Projection == null) return;
+            if (Projection == null || RefuseLocked()) return;
             if (Projection.SnapPoints.Count == 0)
             {
                 Status = "This blueprint has no snap points. Its position is unchanged; use manual positioning.";
@@ -509,6 +527,7 @@ namespace PlanBuild.Client
             Projection.Position = new Vector3(save.X, save.Y, save.Z);
             Projection.Yaw = save.Yaw;
             Projection.Enabled = !save.Disabled;
+            Projection.Locked = save.Locked;
             Projection.Layers.SetHeight(save.LayerHeight);
             restoredLayer = Projection.Layers.Restore(save.Layer, (LayerMode)save.LayerMode, save.LayerEnd);
             Mode = save.PreviewOnly ? BuildMode.Guide : BuildMode.Assisted;
