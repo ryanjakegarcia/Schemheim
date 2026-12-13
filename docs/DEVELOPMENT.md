@@ -149,7 +149,7 @@ For the support estimate:
 - A long wooden beam sticking out from a post: about four 2 m beams must hold. Stone must barely cantilever at all.
 - While holding positioning keys the estimate must pause, then update after release with no stutter on a large blueprint.
 - With the verify overlay on, the unsupported upper levels must be violet and the rest cyan. Turning the overlay off must turn them cyan. Check that violet reads clearly against cyan and the aimed yellow.
-- An extension that rests on an existing building outside the blueprint will show false unsupported pieces. Note how often that happens in practice.
+- Place an extension blueprint against an existing building that is not part of it: pieces resting on that building must not show as unsupported. A blueprint floating 2 m away from it must still show as unsupported. Rocks still count as nothing; note how often that matters.
 
 For unavailable pieces:
 

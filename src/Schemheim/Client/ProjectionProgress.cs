@@ -86,6 +86,7 @@ namespace PlanBuild.Client
                 if (piece.Completed && piece.Actual && piece.Actual.GetComponent<WearNTear>() is WearNTear real) known = real.GetSupport();
                 nodes.Add(new SupportEstimate.Node(com, position, SupportEstimate.For((int)wear.m_materialType), grounded, wear.m_supports, known));
             }
+            AddWorldSupports(projection, nodes, boxes);
             var support = SupportEstimate.Solve(nodes, SupportEstimate.Neighbours(boxes));
             int unsupported = 0;
             for (int i = 0; i < count; i++)
@@ -96,6 +97,42 @@ namespace PlanBuild.Client
                 if (piece.Unsupported && !piece.Completed) unsupported++;
             }
             projection.UnsupportedCount = unsupported;
+        }
+
+        private const float WorldMargin = 1f;
+
+        // Real pieces around the blueprint that no planned piece stands for, such as the house an
+        // extension attaches to. They carry the support the game reports, so they act as fixed supports.
+        private static void AddWorldSupports(BlueprintProjection projection, List<SupportEstimate.Node> nodes, List<Bounds> boxes)
+        {
+            var area = projection.WorldBounds();
+            area.Expand(WorldMargin * 2);
+            var claimed = new HashSet<Piece>();
+            foreach (var planned in projection.Pieces) if (planned.Actual) claimed.Add(planned.Actual);
+            foreach (var piece in Piece.s_allPieces)
+            {
+                if (!piece || claimed.Contains(piece) || !area.Contains(piece.transform.position)) continue;
+                var wear = piece.GetComponent<WearNTear>();
+                if (!wear || !wear.m_supports) continue;
+                if (!TryColliderBox(piece, out var box)) continue;
+                var position = piece.transform.position;
+                var com = position + piece.transform.rotation * wear.m_comOffset;
+                nodes.Add(new SupportEstimate.Node(com, position, SupportEstimate.For((int)wear.m_materialType), false, true, wear.GetSupport()));
+                boxes.Add(box);
+            }
+        }
+
+        private static bool TryColliderBox(Piece piece, out Bounds box)
+        {
+            box = default;
+            bool any = false;
+            foreach (var collider in piece.GetComponentsInChildren<Collider>())
+            {
+                if (!collider.enabled || collider.isTrigger) continue;
+                if (any) box.Encapsulate(collider.bounds);
+                else { box = collider.bounds; any = true; }
+            }
+            return any;
         }
 
         private static Bounds WorldBox(Bounds local, Matrix4x4 matrix)

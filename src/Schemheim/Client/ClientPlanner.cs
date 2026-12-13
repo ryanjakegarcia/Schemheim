@@ -21,6 +21,7 @@ namespace PlanBuild.Client
         private Vector3 groundPosition;
         private float groundYaw, nextGroundCheck;
         private bool supportPending;
+        private string supportSignature;
         private BlueprintDocument document;
         private bool mirrored;
         public ClientConfig Config { get; }
@@ -130,6 +131,11 @@ namespace PlanBuild.Client
             groundYaw = Projection.Yaw;
             nextGroundCheck = Time.time + 5f;
             Projection.GroundSummary = GroundCheck.Describe(ProjectionProgress.Ground(Projection));
+            // The estimate costs far more than the ground probe, so rerun it only when something it reads changed.
+            string signature = $"{Projection.GetHashCode()}|{Projection.Position.x:R}|{Projection.Position.y:R}|{Projection.Position.z:R}|{Projection.Yaw:R}|{Projection.Count(PieceState.Built)}|" +
+                $"{Projection.Extras.Count}|{Projection.GroundSummary}|{Piece.s_allPieces.Count}";
+            if (signature == supportSignature) return;
+            supportSignature = signature;
             supportPending = true;
         }
 
