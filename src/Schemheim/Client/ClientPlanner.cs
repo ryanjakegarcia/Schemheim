@@ -305,6 +305,18 @@ namespace PlanBuild.Client
             return Materials.Rows(costs, ChestObservation.Items(Player.m_localPlayer.GetInventory()));
         }
 
+        public void ExportMaterials(bool selectedLayer)
+        {
+            if (Projection == null) { Status = "Load a blueprint before exporting its materials."; return; }
+            var rows = MaterialRows(selectedLayer)
+                .Select(row => new KeyValuePair<string, MaterialChecklist.Row>(Localization.instance.Localize(row.Name), row))
+                .OrderBy(pair => pair.Key, StringComparer.CurrentCultureIgnoreCase);
+            string directory = Path.Combine(Config.DataDirectory, "exports");
+            string name = MaterialExport.FileName(Projection.Name, selectedLayer, DateTime.Now);
+            Status = MaterialExport.TryWrite(directory, name, MaterialExport.Csv(rows), out var path, out var error)
+                ? $"Materials exported to {path}." : error;
+        }
+
         public void ForgetChests() => chests.Dispose();
         public void MoveToFeet()
         {
