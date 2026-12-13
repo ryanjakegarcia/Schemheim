@@ -157,6 +157,7 @@ namespace PlanBuild.Client
         private readonly Material wrongPieceMaterial;
         private readonly Material wrongRotationMaterial;
         private readonly Material extraMaterial;
+        private readonly Material unsupportedMaterial;
         private static readonly Matrix4x4 ExtraInflation = Matrix4x4.Scale(Vector3.one * 1.01f);
 
         private BlueprintProjection(BlueprintDocument document, List<ProjectedPiece> pieces, List<string> missing, Material material, PartLibrary library)
@@ -183,6 +184,7 @@ namespace PlanBuild.Client
             wrongPieceMaterial = new Material(material) { color = new Color(1f, 0.15f, 0.15f, 0.4f) };
             wrongRotationMaterial = new Material(material) { color = new Color(1f, 0.55f, 0.1f, 0.4f) };
             extraMaterial = new Material(material) { color = new Color(0.95f, 0.2f, 0.9f, 0.4f) };
+            unsupportedMaterial = new Material(material) { color = new Color(0.55f, 0.4f, 1f, 0.4f) };
         }
 
         public static bool TryCreate(BlueprintDocument document, out BlueprintProjection projection, out string error)
@@ -307,7 +309,7 @@ namespace PlanBuild.Client
             {
                 if (piece.Completed || !Layers.Contains(piece.Entry.posY) || piece == selected) continue;
                 var matrix = PieceMatrix(piece);
-                var tint = piece == aimed ? aimedMaterial : MaterialFor(piece.State);
+                var tint = piece == aimed ? aimedMaterial : MaterialFor(piece);
                 foreach (var part in piece.Parts)
                 {
                     for (int submesh = 0; submesh < part.Mesh.subMeshCount; submesh++)
@@ -330,14 +332,14 @@ namespace PlanBuild.Client
             }
         }
 
-        private Material MaterialFor(PieceState state)
+        private Material MaterialFor(ProjectedPiece piece)
         {
             if (!ShowVerification) return material;
-            return state switch
+            return piece.State switch
             {
                 PieceState.WrongPiece => wrongPieceMaterial,
                 PieceState.WrongRotation => wrongRotationMaterial,
-                _ => material
+                _ => piece.Unsupported ? unsupportedMaterial : material
             };
         }
 
@@ -348,6 +350,7 @@ namespace PlanBuild.Client
             UnityEngine.Object.Destroy(wrongPieceMaterial);
             UnityEngine.Object.Destroy(wrongRotationMaterial);
             UnityEngine.Object.Destroy(extraMaterial);
+            UnityEngine.Object.Destroy(unsupportedMaterial);
         }
     }
 }

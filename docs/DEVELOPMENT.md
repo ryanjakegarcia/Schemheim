@@ -148,6 +148,7 @@ For the support estimate:
 - Load a wooden tower 10 levels high on flat ground. The Build title must report about 3 unsupported (levels 8 and up), and hovering an upper piece must say `would lack support`. Build it and compare: the real tower must start breaking at about the same level.
 - A long wooden beam sticking out from a post: about four 2 m beams must hold. Stone must barely cantilever at all.
 - While holding positioning keys the estimate must pause, then update after release with no stutter on a large blueprint.
+- With the verify overlay on, the unsupported upper levels must be violet and the rest cyan. Turning the overlay off must turn them cyan. Check that violet reads clearly against cyan and the aimed yellow.
 - An extension that rests on an existing building outside the blueprint will show false unsupported pieces. Note how often that happens in practice.
 
 For unavailable pieces:

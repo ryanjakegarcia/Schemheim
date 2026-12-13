@@ -146,6 +146,7 @@ The hologram doubles as a verifier, like Litematica's. Every half second Schemhe
 | **Red** | Wrong piece: a different piece is built at this spot |
 | **Orange** | Wrong rotation: the right piece, turned the wrong way |
 | **Magenta** | Not in the blueprint: a player-built piece inside the blueprint that it does not contain |
+| **Violet** | Missing, and would lack support once built (see [Check the site before building](#check-the-site-before-building)) |
 
 Pieces that share an origin on purpose, such as a wall and a beam or two crossing beams, are matched individually and never flagged against each other. The Build tab shows the counts next to the built total.
 
