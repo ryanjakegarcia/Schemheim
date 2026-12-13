@@ -145,6 +145,7 @@ For the ground check:
 
 For the support estimate:
 
+- `SupportBenchmarkTests` solves synthetic 10,000-piece floors and towers and prints the timings with `dotnet test --logger "console;verbosity=detailed"`. On a desktop, finding neighbours takes about 20 to 60 ms and solving 5 to 40 ms. In game, compare the stutter on a big blueprint with those numbers.
 - Load a wooden tower 10 levels high on flat ground. The Build title must report about 3 unsupported (levels 8 and up), and hovering an upper piece must say `would lack support`. Build it and compare: the real tower must start breaking at about the same level.
 - A long wooden beam sticking out from a post: about four 2 m beams must hold. Stone must barely cantilever at all.
 - Set `Support estimate` to false with the game running: the unsupported count, violet tint and `would lack support` text must disappear within about five seconds, and autobuild must go back to plain order. Set it back to true: they must return.

@@ -65,16 +65,22 @@ namespace PlanBuild.Client
             var order = new int[nodes.Count];
             for (int i = 0; i < order.Length; i++) order[i] = i;
             Array.Sort(order, (a, b) => nodes[a].Com.y.CompareTo(nodes[b].Com.y));
-            for (int pass = 0; pass < MaxPasses; pass++)
+            // Re-evaluate only pieces whose neighbours changed, so settled parts of a big build cost nothing.
+            var queue = new Queue<int>();
+            var queued = new bool[nodes.Count];
+            foreach (int i in order)
+                if (!nodes[i].Fixed) { queue.Enqueue(i); queued[i] = true; }
+            long budget = (long)MaxPasses * nodes.Count;
+            while (queue.Count > 0 && budget-- > 0)
             {
-                bool changed = false;
-                foreach (int i in order)
-                {
-                    if (nodes[i].Fixed) continue;
-                    float next = Evaluate(i, nodes, neighbours[i], support, points);
-                    if (Math.Abs(next - support[i]) > 1e-4f) { support[i] = next; changed = true; }
-                }
-                if (!changed) break;
+                int i = queue.Dequeue();
+                queued[i] = false;
+                float next = Evaluate(i, nodes, neighbours[i], support, points);
+                if (Math.Abs(next - support[i]) <= 1e-4f) continue;
+                support[i] = next;
+                if (!nodes[i].Supports) continue;
+                foreach (int j in neighbours[i])
+                    if (!queued[j] && !nodes[j].Fixed) { queue.Enqueue(j); queued[j] = true; }
             }
             return support;
         }
