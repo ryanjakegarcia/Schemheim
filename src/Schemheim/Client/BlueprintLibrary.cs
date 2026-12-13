@@ -94,6 +94,17 @@ namespace PlanBuild.Client
             }
         }
 
+        // A listed file as the player knows it: its path under the blueprint folder, without the extension,
+        // with "/" between folders, so files of the same name in different subfolders stay apart.
+        public static string DisplayName(string directory, string file)
+        {
+            string name = Path.Combine(Path.GetDirectoryName(file) ?? string.Empty, Path.GetFileNameWithoutExtension(file));
+            string root = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            string full = Path.GetFullPath(name);
+            if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return Path.GetFileNameWithoutExtension(file);
+            return full.Substring(root.Length).Replace(Path.DirectorySeparatorChar, '/').Replace(Path.AltDirectorySeparatorChar, '/');
+        }
+
         public const int MaxCopies = 99;
 
         // A file name built from a blueprint's own name: letters, digits, spaces, underscores and hyphens.

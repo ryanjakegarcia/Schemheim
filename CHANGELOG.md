@@ -19,6 +19,7 @@
 
 - Loading another blueprint parks the current placement instead of discarding it. The Blueprints tab lists parked placements (up to 20 per character and world) with Resume and two-click Delete.
 - Add a **Filter by name** box to the Blueprints tab. Every typed word must appear in the name, in any order, ignoring case. It filters parked placements too.
+- List blueprints in subfolders as `folder/name`, so files with the same name stay apart, and let the filter match folder names.
 - Add **Save as blueprint** to the Build tab: writes the loaded (for example mirrored) blueprint to the blueprint folder as a new, numbered file, never overwriting.
 - Name the pieces a blueprint needs but the game cannot show (missing piece mods) when it loads or restores, most frequent first, and log the full list.
 
