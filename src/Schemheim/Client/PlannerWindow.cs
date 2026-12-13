@@ -234,7 +234,8 @@ namespace PlanBuild.Client
             string verification = projection.ShowVerification
                 ? $" | {wrongPiece} wrong piece | {wrongRotation} wrong rotation | {projection.Extras.Count} extra" : "";
             string ground = projection.GroundSummary.Length > 0 ? " | " + projection.GroundSummary : "";
-            buildTitle.text = $"{projection.Name}{ground}\n{projection.Count(PieceState.Built)}/{projection.Pieces.Count} built{verification} | {projection.MissingPrefabs} unavailable";
+            buildTitle.text = $"{projection.Name}{ground}\n{projection.Count(PieceState.Built)}/{projection.Pieces.Count} built{verification} | {projection.MissingPrefabs} unavailable" +
+                (projection.UnsupportedCount > 0 ? $" | {projection.UnsupportedCount} unsupported" : "");
             placementToggle.text = planner.PlacementEnabled ? "Disable placement" : "Enable placement";
             verifyToggle.text = planner.VerificationShown ? "Verify overlay: on" : "Verify overlay: off";
             restrictToggle.text = planner.PlacementRestricted ? "Restrict placement: on" : "Restrict placement: off";

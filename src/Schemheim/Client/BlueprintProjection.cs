@@ -30,6 +30,9 @@ namespace PlanBuild.Client
             public bool Completed => State == PieceState.Built;
             // The real piece that satisfies or conflicts with this one, for the verifier overlay.
             public Piece Actual { get; set; }
+            // Estimated structural support once built (NaN until estimated) and whether it falls short.
+            public float Support { get; set; } = float.NaN;
+            public bool Unsupported { get; set; }
             public ProjectedPiece(Blueprints.PieceEntry entry, GameObject prefab, IReadOnlyList<Part> parts)
             {
                 Entry = entry; Prefab = prefab; Parts = parts;
@@ -128,6 +131,7 @@ namespace PlanBuild.Client
         public bool Enabled { get; set; } = true;
         // Short terrain summary for the bottom layer, refreshed by the planner.
         public string GroundSummary { get; set; } = string.Empty;
+        public int UnsupportedCount { get; set; }
         // A locked hologram ignores the positioning keys, Move to my feet, Snap to target and Mirror.
         public bool Locked { get; set; }
         // Tint mismatches and draw extras. Off, the hologram shows only what is left to build.

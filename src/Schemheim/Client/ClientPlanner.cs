@@ -20,6 +20,7 @@ namespace PlanBuild.Client
         private BlueprintProjection groundFor;
         private Vector3 groundPosition;
         private float groundYaw, nextGroundCheck;
+        private bool supportPending;
         private BlueprintDocument document;
         private bool mirrored;
         public ClientConfig Config { get; }
@@ -89,7 +90,7 @@ namespace PlanBuild.Client
                 chests.Update();
                 if (Time.time >= nextProgressCheck)
                 {
-                    if (PlacementEnabled) { ProjectionProgress.Refresh(Projection); UpdateGround(); }
+                    if (PlacementEnabled) { ProjectionProgress.Refresh(Projection); UpdateGround(); UpdateSupport(); }
                     nextProgressCheck = Time.time + 0.5f;
                     SaveSession();
                 }
@@ -129,6 +130,15 @@ namespace PlanBuild.Client
             groundYaw = Projection.Yaw;
             nextGroundCheck = Time.time + 5f;
             Projection.GroundSummary = GroundCheck.Describe(ProjectionProgress.Ground(Projection));
+            supportPending = true;
+        }
+
+        // The support estimate walks every piece, so it waits until the player stops positioning.
+        private void UpdateSupport()
+        {
+            if (!supportPending || controls.Held) return;
+            supportPending = false;
+            ProjectionProgress.EstimateSupport(Projection);
         }
 
         private void UpdateHover()
@@ -182,7 +192,10 @@ namespace PlanBuild.Client
                     return $"{name}: built with the wrong rotation ({off:0}° off). Remove it and rebuild.{layer}";
                 default:
                     // Assistance already names a buildable missing piece in its own status line.
-                    return assistance.AimedPiece == planned ? null : $"{name}: missing{layer}";
+                    if (assistance.AimedPiece == planned) return null;
+                    string weak = planned.Unsupported
+                        ? $" | would lack support ({planned.Support:0}/{SupportEstimate.For((int)planned.Prefab.GetComponent<WearNTear>().m_materialType).Min:0})" : "";
+                    return $"{name}: missing{weak}{layer}";
             }
         }
 
