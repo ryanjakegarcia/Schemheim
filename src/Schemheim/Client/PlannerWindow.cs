@@ -21,7 +21,7 @@ namespace PlanBuild.Client
         private Button[] tabs;
         private Button[] modes;
         private GameObject buildControls;
-        private Text buildTitle, modeDescription, layerLabel, positionLabel, status;
+        private Text buildTitle, modeDescription, layerLabel, positionLabel, positionHints, status;
         private Text placementToggle, hudToggle, verifyToggle, restrictToggle, layerModeToggle;
         private Button rangeShrink, rangeGrow;
         private Slider layerHeight;
@@ -205,7 +205,7 @@ namespace PlanBuild.Client
             rangeShrink = PlannerWidgets.Button(body, "Top -", 490, 184, 74, () => planner.Projection.Layers.MoveEnd(-1));
             rangeGrow = PlannerWidgets.Button(body, "Top +", 570, 184, 74, () => planner.Projection.Layers.MoveEnd(1));
             positionLabel = PlannerWidgets.Label(body, "", 0, 224, 644, 30, 18, true);
-            PlannerWidgets.Label(body, ProjectionControls.Hints, 0, 254, 644, 44, 16);
+            positionHints = PlannerWidgets.Label(body, ProjectionControls.Hints, 0, 254, 644, 44, 16);
             placementToggle = PlannerWidgets.Button(body, "Disable placement", 0, 300, 210,
                 () => planner.SetPlacementEnabled(!planner.PlacementEnabled)).GetComponentInChildren<Text>();
             PlannerWidgets.Button(body, "Move to my feet", 218, 300, 210, planner.MoveToFeet);
@@ -252,6 +252,7 @@ namespace PlanBuild.Client
             layerHeight.SetValueWithoutNotify(layers.Height);
             layerModeToggle.text = $"Mode: {BlueprintLayers.ModeName(layers.Mode)}";
             rangeShrink.interactable = rangeGrow.interactable = layers.Mode == LayerMode.Range && layers.Selected.HasValue;
+            positionHints.text = ProjectionControls.Hints;
             positionLabel.text = $"Position hologram | height {projection.Position.y:0.0} m | rotation {projection.Yaw:0.#}°";
         }
 

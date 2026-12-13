@@ -44,10 +44,11 @@ namespace PlanBuild.Client
         {
             Config = config;
             Selection = new CaptureSelection(() => !Visible && Player.m_localPlayer &&
-                !Player.m_localPlayer.IsDead() && Player.m_localPlayer.TakeInput() && !Hud.IsPieceSelectionVisible());
+                !Player.m_localPlayer.IsDead() && Player.m_localPlayer.TakeInput() && !Hud.IsPieceSelectionVisible(),
+                () => Config.Positioning);
             controls = new ProjectionControls(() => !Visible && Player.m_localPlayer &&
                 !Player.m_localPlayer.IsDead() && Player.m_localPlayer.TakeInput() && !Hud.IsPieceSelectionVisible()
-                ? ActiveProjection : null);
+                ? ActiveProjection : null, () => Config.Positioning);
             chests = new ChestObservation(Materials);
             guard = new PlacementGuard(() => Config.RestrictPlacement.Value ? ActiveProjection : null);
             view = new PlannerWindow(this);
