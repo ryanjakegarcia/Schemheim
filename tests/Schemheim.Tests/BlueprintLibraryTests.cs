@@ -184,5 +184,33 @@ namespace PlanBuildTest
             StringAssert.Contains(error, $"Found {BlueprintDocument.MaxPieces + 1} pieces");
             Assert.IsFalse(Directory.Exists(directory), "nothing is written for a refused capture");
         }
+
+        [TestMethod]
+        public void DisplayNamesKeepSubfoldersAndDropTheExtension()
+        {
+            Assert.AreEqual("hall", BlueprintLibrary.DisplayName(directory, Path.Combine(directory, "hall.blueprint")));
+            Assert.AreEqual("viking/hall", BlueprintLibrary.DisplayName(directory, Path.Combine(directory, "viking", "hall.vbuild")));
+            Assert.AreEqual("a/b/tower.v2", BlueprintLibrary.DisplayName(directory + Path.DirectorySeparatorChar,
+                Path.Combine(directory, "a", "b", "tower.v2.blueprint")));
+        }
+
+        [TestMethod]
+        public void DisplayNamesOutsideTheFolderAreJustTheFileName()
+        {
+            Assert.AreEqual("hall", BlueprintLibrary.DisplayName(directory, Path.Combine(Path.GetTempPath(), "elsewhere", "hall.blueprint")));
+            Assert.AreEqual("hall", BlueprintLibrary.DisplayName(directory + "-other", Path.Combine(directory, "hall.blueprint")),
+                "a folder whose name only starts the same is not the blueprint folder");
+        }
+
+        [TestMethod]
+        public void SameNamesInDifferentSubfoldersFilterApart()
+        {
+            Write("castle/gate.blueprint", Floor);
+            Write("farm/gate.blueprint", Floor);
+            Assert.IsTrue(BlueprintLibrary.TryList(directory, out var files, out var error), error);
+            var names = files.Select(file => BlueprintLibrary.DisplayName(directory, file)).ToList();
+            CollectionAssert.AreEqual(new[] { "castle/gate", "farm/gate" }, names);
+            CollectionAssert.AreEqual(new[] { "farm/gate" }, BlueprintFilter.Apply(names, name => name, "gate FARM").ToList());
+        }
     }
 }

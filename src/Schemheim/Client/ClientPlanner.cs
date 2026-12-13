@@ -32,6 +32,8 @@ namespace PlanBuild.Client
         public BuildMode Mode { get; private set; } = BuildMode.Assisted;
         public MaterialChecklist Materials { get; } = new MaterialChecklist();
         public string[] Files { get; private set; } = Array.Empty<string>();
+        // Files as listed in the Blueprints tab, path under the blueprint folder; same order as Files.
+        public string[] FileNames { get; private set; } = Array.Empty<string>();
         public IReadOnlyList<ParkedPlacement> Parked { get; private set; } = Array.Empty<ParkedPlacement>();
         public string Status { get; private set; } = "Choose a blueprint or select a box to capture a building.";
         public bool Visible { get; private set; }
@@ -272,7 +274,12 @@ namespace PlanBuild.Client
 
         public void Refresh()
         {
-            if (BlueprintLibrary.TryList(Config.Directory.Value, out var found, out var error)) Files = found;
+            string folder = Config.Directory.Value;
+            if (BlueprintLibrary.TryList(folder, out var found, out var error))
+            {
+                Files = found;
+                FileNames = Array.ConvertAll(found, file => BlueprintLibrary.DisplayName(folder, file));
+            }
             else Status = error;
             RefreshParked();
         }

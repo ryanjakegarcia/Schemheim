@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Linq;
 using Jotunn.Managers;
 using UnityEngine;
@@ -270,7 +269,7 @@ namespace PlanBuild.Client
             PlannerWidgets.Button(parent, "New blueprint", 350, 0, 162, SelectCapture);
             PlannerWidgets.Button(parent, "Refresh", 524, 0, 120, planner.Refresh);
             PlannerWidgets.Button(parent, "Open folder", 0, 48, 162, planner.OpenBlueprintFolder);
-            filter = PlannerWidgets.Input(parent, "Filter by name", 174, 48, 470);
+            filter = PlannerWidgets.Input(parent, "Filter by name or folder", 174, 48, 470);
             filter.onValueChanged.AddListener(_ => listedFiles = null);
             library = PlannerWidgets.Scroll(parent, 0, 96, 644, 342);
         }
@@ -278,9 +277,9 @@ namespace PlanBuild.Client
         private void RefreshLibrary()
         {
             string query = filter ? filter.text : "";
-            var files = BlueprintFilter.Apply(planner.Files, file => Path.GetFileNameWithoutExtension(file), query).ToList();
+            var files = BlueprintFilter.Apply(Enumerable.Range(0, planner.Files.Length), i => planner.FileNames[i], query).ToList();
             var parkedShown = BlueprintFilter.Apply(planner.Parked, parked => parked.Name, query).ToList();
-            string signature = string.Join("\n", files) + "\n|" +
+            string signature = string.Join("\n", files.Select(i => planner.Files[i])) + "\n|" +
                 string.Join("\n", parkedShown.Select(parked => parked.Path)) + "\n|" + armedDelete;
             if (signature == listedFiles) return;
             listedFiles = signature;
@@ -310,9 +309,10 @@ namespace PlanBuild.Client
                 y += 40;
             }
             int row = 0;
-            foreach (string file in files)
+            foreach (int index in files)
             {
-                PlannerWidgets.Button(library.content, Path.GetFileNameWithoutExtension(file), 4, y + row++ * 44, 612,
+                string file = planner.Files[index];
+                PlannerWidgets.Button(library.content, planner.FileNames[index], 4, y + row++ * 44, 612,
                     () => { armedDelete = null; if (planner.Load(file)) Select(Tab.Build); });
             }
             if (row == 0) PlannerWidgets.Label(library.content, planner.Files.Length > 0

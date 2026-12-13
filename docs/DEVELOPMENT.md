@@ -192,7 +192,8 @@ For saving a copy:
 
 For the blueprint filter:
 
-- With several blueprints and a parked placement, type part of a name in **Filter by name**. The list must narrow as you type, ignore case, and need every word. Typing must not move the character or trigger hotkeys. A filter with no matches must say so and give the total count. Clearing it must show everything.
+- With several blueprints and a parked placement, type part of a name in **Filter by name or folder**. The list must narrow as you type, ignore case, and need every word. Typing must not move the character or trigger hotkeys. A filter with no matches must say so and give the total count. Clearing it must show everything.
+- Put two blueprints with the same file name in two subfolders. The list must show `folder/name` for each, the filter must match a folder name, and each row must load its own file.
 
 For layer modes:
 
