@@ -21,7 +21,7 @@ namespace PlanBuild.Client
         private Button[] tabs;
         private Button[] modes;
         private GameObject buildControls;
-        private Text buildTitle, modeDescription, layerLabel, positionLabel, status;
+        private Text buildTitle, modeDescription, layerLabel, positionLabel, positionHints, status;
         private Text placementToggle, hudToggle, verifyToggle, restrictToggle, layerModeToggle;
         private Button rangeShrink, rangeGrow;
         private Slider layerHeight;
@@ -208,7 +208,7 @@ namespace PlanBuild.Client
             rangeGrow = PlannerWidgets.Button(body, "Top +", 570, 184, 74, () => planner.Projection.Layers.MoveEnd(1));
             positionLabel = PlannerWidgets.Label(body, "", 0, 224, 520, 30, 18, true);
             lockToggle = PlannerWidgets.Button(body, "Unlocked", 530, 220, 114, planner.ToggleLock).GetComponentInChildren<Text>();
-            PlannerWidgets.Label(body, ProjectionControls.Hints, 0, 254, 644, 44, 16);
+            positionHints = PlannerWidgets.Label(body, ProjectionControls.Hints, 0, 254, 644, 44, 16);
             placementToggle = PlannerWidgets.Button(body, "Disable placement", 0, 300, 210,
                 () => planner.SetPlacementEnabled(!planner.PlacementEnabled)).GetComponentInChildren<Text>();
             PlannerWidgets.Button(body, "Move to my feet", 218, 300, 210, planner.MoveToFeet);
@@ -256,6 +256,7 @@ namespace PlanBuild.Client
             layerModeToggle.text = $"Mode: {BlueprintLayers.ModeName(layers.Mode)}";
             rangeShrink.interactable = rangeGrow.interactable = layers.Mode == LayerMode.Range && layers.Selected.HasValue;
             lockToggle.text = projection.Locked ? "Locked" : "Unlocked";
+            positionHints.text = projection.Locked ? "Position locked. Click Locked to move the hologram again." : ProjectionControls.Hints;
             positionLabel.text = $"Position hologram | height {projection.Position.y:0.0} m | rotation {projection.Yaw:0.#}°";
         }
 

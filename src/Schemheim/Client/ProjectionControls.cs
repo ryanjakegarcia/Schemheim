@@ -10,16 +10,19 @@ namespace PlanBuild.Client
         private static ProjectionControls instance;
         private readonly Harmony harmony = new Harmony(PlanBuildPlugin.PluginGUID + ".positioning");
         private readonly Func<BlueprintProjection> activeProjection;
+        private readonly Func<PositioningKeys> keys;
         private int lastFrame = -1;
-        public const string Hints = "Ctrl + wheel: forward/back   |   Ctrl + X + wheel: sideways\nAlt + wheel: height   |   Ctrl + Alt + wheel: rotate   |   Shift: larger steps";
+        public static string Hints => (instance?.keys() ?? PositioningKeys.Default).Hints;
         public static bool Adjusting => instance != null && instance.Held;
         public bool Held => activeProjection() is BlueprintProjection projection && !projection.Locked && (Control || Alt);
-        private static bool Control => Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-        private static bool Alt => Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+        private bool Control => Pressed(keys().Move);
+        private bool Alt => Pressed(keys().Height);
+        private static bool Pressed(KeyCode key) => PositioningKeys.Held(key, Input.GetKey);
 
-        public ProjectionControls(Func<BlueprintProjection> activeProjection)
+        public ProjectionControls(Func<BlueprintProjection> activeProjection, Func<PositioningKeys> keys)
         {
             this.activeProjection = activeProjection;
+            this.keys = keys;
             instance = this;
             harmony.PatchAll(typeof(ProjectionControls));
         }
@@ -38,15 +41,17 @@ namespace PlanBuild.Client
             instance.lastFrame = Time.frameCount;
             var projection = instance.activeProjection();
             float direction = Mathf.Sign(wheel);
-            bool coarse = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-            if (Control && Alt) projection.Yaw = BlueprintRotation.Turn(projection.Yaw, (int)direction, coarse);
+            var keys = instance.keys();
+            bool coarse = Pressed(keys.Coarse);
+            bool control = instance.Control, alt = instance.Alt;
+            if (control && alt) projection.Yaw = BlueprintRotation.Turn(projection.Yaw, (int)direction, coarse);
             else
             {
                 var axis = Vector3.up;
-                if (!Alt && GameCamera.instance)
+                if (!alt && GameCamera.instance)
                 {
                     var forward = Quaternion.Euler(0, GameCamera.instance.transform.eulerAngles.y, 0);
-                    axis = forward * (Input.GetKey(KeyCode.X) ? Vector3.right : Vector3.forward);
+                    axis = forward * (Pressed(keys.Sideways) ? Vector3.right : Vector3.forward);
                 }
                 projection.Position += axis * direction * (coarse ? 1f : 0.1f);
             }
@@ -56,8 +61,9 @@ namespace PlanBuild.Client
         [HarmonyPrefix, HarmonyPatch(typeof(ZInput), nameof(ZInput.GetButtonDown))]
         private static bool PreventModifierActions(string name, ref bool __result)
         {
-            if (instance == null || !instance.Held || !Control) return true;
-            if (name != "Crouch" && !(name == "Sit" && Input.GetKey(KeyCode.X))) return true;
+            // Vanilla binds crouch to Ctrl and sit to X, the default move and sideways keys.
+            if (instance == null || !instance.Held || !instance.Control) return true;
+            if (name != "Crouch" && !(name == "Sit" && Pressed(instance.keys().Sideways))) return true;
             __result = false;
             return false;
         }

@@ -181,10 +181,10 @@ These paths are relative to your r2modman profile:
 | --- | --- |
 | `BepInEx/config/Schemheim/blueprints` | Imported and captured blueprints |
 | `BepInEx/config/Schemheim/placements` | Saved holograms and gathering notes |
-| `BepInEx/config/fenari.Schemheim.cfg` | Planner, autobuild, placement and HUD keys; HUD visibility; verify overlay; restrict placement; hologram opacity; blueprint directory |
+| `BepInEx/config/fenari.Schemheim.cfg` | Planner, autobuild, placement and HUD keys; HUD visibility; verify overlay; restrict placement; hologram opacity; positioning keys; blueprint directory |
 | `BepInEx/LogOutput.log` | Mod loading messages and errors |
 
-The configuration file is created on first launch. The positioning modifier combinations are currently fixed.
+The configuration file is created on first launch. Its `Positioning` section sets the keys held with the mouse wheel: `Move modifier` (Ctrl), `Height modifier` (Alt), `Sideways key` (X) and `Large step modifier` (Shift). They apply to the hologram and to capture corners, and the on-screen hints follow them. Ctrl, Alt, Shift and Cmd work from either side of the keyboard. If two keys are the same or one is unset, the defaults are used and the log says why.
 
 Switching from Buildheim or PlanBuild preserves your setup: Schemheim copies `augusdogus.Buildheim.cfg` (or, failing that, `marcopogo.PlanBuild.cfg`) into its new config file if one does not already exist, including custom keys and blueprint directories. If the profile already has `BepInEx/config/Buildheim` or `BepInEx/config/PlanBuild` and no Schemheim data folder, it continues using that existing folder for blueprints and saved placements. Fresh installs use the Schemheim paths above. Original files are preserved.
 
