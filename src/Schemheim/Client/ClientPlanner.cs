@@ -18,6 +18,7 @@ namespace PlanBuild.Client
         private ZNetScene scene;
         private float nextProgressCheck;
         private BlueprintDocument document;
+        private bool mirrored;
         public ClientConfig Config { get; }
         public BlueprintProjection Projection { get; private set; }
         public CaptureSelection Selection { get; }
@@ -383,8 +384,8 @@ namespace PlanBuild.Client
         public void Mirror()
         {
             if (Projection == null || document == null) { Status = "Load a blueprint before mirroring it."; return; }
-            var mirrored = BlueprintMirror.Apply(document);
-            if (!BlueprintProjection.TryCreate(mirrored, out var next, out var error)) { Status = error; return; }
+            var flipped = BlueprintMirror.Apply(document);
+            if (!BlueprintProjection.TryCreate(flipped, out var next, out var error)) { Status = error; return; }
             var old = Projection;
             // Shift the origin so the footprint stays where it was instead of flipping across corner A.
             next.Position = old.Position + old.Rotation * new Vector3(BlueprintMirror.OriginShift(document), 0, 0);
@@ -399,12 +400,22 @@ namespace PlanBuild.Client
             HoverDescription = null;
             old.Dispose();
             Projection = next;
-            document = mirrored;
-            session.SetDocument(mirrored);
+            document = flipped;
+            this.mirrored = !this.mirrored;
+            session.SetDocument(flipped);
             ProjectionProgress.Refresh(Projection);
             UpdateAssistance();
             Status = "Blueprint mirrored left to right. Mirror again to undo it. Corner and other one-sided pieces may need a manual turn.";
             SaveSession();
+        }
+
+        public void SaveCopy()
+        {
+            if (document == null) { Status = "Load a blueprint before saving a copy."; return; }
+            if (!BlueprintLibrary.TryWriteCopy(Config.Directory.Value, document, mirrored ? "mirrored" : "copy", out var name, out var error))
+            { Status = error; return; }
+            Refresh();
+            Status = $"Saved {name}.blueprint in your blueprint folder.";
         }
 
         public void ForgetChests() => chests.Dispose();
@@ -437,7 +448,7 @@ namespace PlanBuild.Client
         private static bool TryFindTargetSnapPoint(out Vector3 position, out string error)
         {
             position = Vector3.zero;
-            error = "Aim at a building snap point, then try again.";
+            error = "Aim at a building snap point before opening the planner, then try again.";
             if (!Player.m_localPlayer || !GameCamera.instance) return false;
             var camera = GameCamera.instance.GetComponent<Camera>();
             if (!camera) return false;
@@ -526,6 +537,7 @@ namespace PlanBuild.Client
             Projection?.Dispose();
             Projection = null;
             document = null;
+            mirrored = false;
             Materials.ClearChecks();
         }
         public void Dispose() { SaveSession(); ResetProjection(); SetVisible(false, false); chests.Dispose(); view.Dispose(); guard.Dispose(); assistance.Dispose(); controls.Dispose(); Selection.Dispose(); }

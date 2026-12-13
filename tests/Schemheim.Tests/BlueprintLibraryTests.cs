@@ -131,6 +131,42 @@ namespace PlanBuildTest
         }
 
         [TestMethod]
+        public void CopyLoadsBackWithPiecesAndSnapPoints()
+        {
+            var document = new BlueprintDocument("Hall", Pieces(2), new[] { SnapPointEntry.At(new Vector3(1, 0, -1)) });
+            Assert.IsTrue(BlueprintLibrary.TryWriteCopy(directory, document, "mirrored", out var name, out var error), error);
+            Assert.AreEqual("Hall mirrored", name);
+            Assert.IsTrue(BlueprintLibrary.TryLoad(Path.Combine(directory, "Hall mirrored.blueprint"), out var loaded, out error), error);
+            Assert.AreEqual("Hall mirrored", loaded.Name);
+            Assert.AreEqual(2, loaded.Pieces.Count);
+            Assert.AreEqual(new Vector3(1, 0, 0), loaded.Pieces[1].GetPosition());
+            Assert.AreEqual("wood_floor", loaded.Pieces[1].name);
+            Assert.AreEqual(new Vector3(1, 0, -1), loaded.SnapPoints.Single().Position);
+        }
+
+        [TestMethod]
+        public void CopiesAreNumberedAndNeverOverwrite()
+        {
+            Write("Hall copy.blueprint", "keep");
+            var document = new BlueprintDocument("Hall", Pieces(1));
+            Assert.IsTrue(BlueprintLibrary.TryWriteCopy(directory, document, "copy", out var name, out var error), error);
+            Assert.AreEqual("Hall copy 2", name);
+            Assert.IsTrue(BlueprintLibrary.TryWriteCopy(directory, document, "copy", out name, out error), error);
+            Assert.AreEqual("Hall copy 3", name);
+            Assert.AreEqual("keep", File.ReadAllText(Path.Combine(directory, "Hall copy.blueprint")).Trim());
+        }
+
+        [TestMethod]
+        public void CopyNamesAreSafeForFiles()
+        {
+            Assert.AreEqual("a b c", BlueprintLibrary.SafeName("a/b\\c"));
+            Assert.AreEqual("My_House-2", BlueprintLibrary.SafeName("  My_House-2 "));
+            Assert.AreEqual("Blueprint", BlueprintLibrary.SafeName("../.."));
+            Assert.AreEqual("Blueprint", BlueprintLibrary.SafeName(null));
+            Assert.AreEqual(64, BlueprintLibrary.SafeName(new string('x', 200)).Length);
+        }
+
+        [TestMethod]
         public void CaptureNeverOverwritesAnExistingBlueprint()
         {
             string existing = Write("House.blueprint", "#Pieces", Floor);

@@ -212,7 +212,7 @@ namespace PlanBuild.Client
             PlannerWidgets.Button(body, "Move to my feet", 218, 300, 210, planner.MoveToFeet);
             PlannerWidgets.Button(body, "Clear hologram", 436, 300, 208, planner.Clear);
             PlannerWidgets.Button(body, "Snap to target", 0, 342, 210, planner.SnapToTarget);
-            PlannerWidgets.Label(body, "Aim at a building before opening the planner.", 218, 342, 210, 40, 14);
+            PlannerWidgets.Button(body, "Save as blueprint", 218, 342, 210, planner.SaveCopy);
             PlannerWidgets.Button(body, "Mirror left/right", 436, 342, 208, planner.Mirror);
             verifyToggle = PlannerWidgets.Button(body, "Verify overlay: on", 0, 384, 210, planner.ToggleVerification).GetComponentInChildren<Text>();
             restrictToggle = PlannerWidgets.Button(body, "Restrict placement: off", 218, 384, 210, planner.ToggleRestriction).GetComponentInChildren<Text>();
