@@ -285,7 +285,8 @@ namespace PlanBuild.Client
             Projection = next;
             Projection.DropAt(Player.m_localPlayer.transform.position);
             ProjectionProgress.Refresh(Projection);
-            Status = "Blueprint loaded. Close the planner to position it with modifier keys and the wheel.";
+            Status = Projection.MissingPrefabs > 0 ? "Blueprint loaded." + Unavailable(Projection)
+                : "Blueprint loaded. Close the planner to position it with modifier keys and the wheel.";
             SaveSession();
             return true;
         }
@@ -390,8 +391,16 @@ namespace PlanBuild.Client
             Mode = save.PreviewOnly ? BuildMode.Guide : BuildMode.Assisted;
             foreach (string material in save.CheckedMaterials) Materials.Check(material, true);
             ProjectionProgress.Refresh(Projection);
-            Status = restoredLayer ? "Saved hologram restored. Autobuild is off." : "Saved hologram restored with all layers; its saved layer was invalid. Autobuild is off.";
+            Status = (restoredLayer ? "Saved hologram restored. Autobuild is off." : "Saved hologram restored with all layers; its saved layer was invalid. Autobuild is off.") +
+                Unavailable(Projection);
             if (!PlacementEnabled) Status += $" Placement is disabled. Press {Config.PlacementKey.Value} or enable it in Build.";
+        }
+
+        private static string Unavailable(BlueprintProjection projection)
+        {
+            if (projection.MissingPrefabs == 0) return string.Empty;
+            MissingPieces.Log(projection.Name, projection.MissingNames);
+            return " " + MissingPieces.Status(projection.MissingNames);
         }
 
         private void SaveSession()
