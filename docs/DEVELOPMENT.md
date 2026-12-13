@@ -137,6 +137,12 @@ For hologram drop height (issue #3):
 - Capture a building with corner A clicked above its floor, load it, and check that the lowest piece is at your feet rather than underground. **Move to my feet** must do the same.
 - Reconnect: a restored placement must stay where it was saved.
 
+For positioning keys:
+
+- With default config, Ctrl/Alt/X/Shift behave as before, from either side of the keyboard. Holding Ctrl doesn't crouch and Ctrl + X doesn't sit while positioning.
+- Set `Move modifier` to `Mouse3` and `Sideways key` to `Z`. The hologram and capture corners must move with the new keys, and the Build tab and HUD hints must show them. Change keys with the game running (config manager): the hints must update.
+- Set `Height modifier` to `LeftControl` (same as move): the log must warn once and the defaults must apply.
+
 For mirroring:
 
 - Load an asymmetric capture (an L-shaped house with a door on one side), turn it to a non-grid angle, and pick Range layers. Click **Mirror left/right**: the hologram must flip left to right over the same footprint, keeping height, rotation and layer choice. Click it again: it must match the original exactly, with built pieces still green.
