@@ -30,6 +30,15 @@ namespace PlanBuildTest
         }
 
         [TestMethod]
+        public void LockIsSavedAndOffByDefault()
+        {
+            Assert.IsFalse(Snap(Five()).Locked);
+            var save = PlacementSnapshot.Build("House", Blueprint, 1, 2, 3, 0, Five(), false, true, new string[0], locked: true);
+            Assert.IsTrue(save.Locked);
+            Assert.IsTrue(save.IsValid());
+        }
+
+        [TestMethod]
         public void UnchangedPlacementKeepsItsSignature()
         {
             var layers = Five();
@@ -46,6 +55,8 @@ namespace PlanBuildTest
             Assert.AreNotEqual(before, PlacementSnapshot.Signature(Snap(layers, preview: true)), "preview only");
             Assert.AreNotEqual(before, PlacementSnapshot.Signature(Snap(layers, enabled: false)), "disabled");
             Assert.AreNotEqual(before, PlacementSnapshot.Signature(Snap(layers, checks: new[] { "$item_wood" })), "checklist");
+            var locked = PlacementSnapshot.Build("House", Blueprint, 1, 2, 3, 0, layers, false, true, new string[0], locked: true);
+            Assert.AreNotEqual(before, PlacementSnapshot.Signature(locked), "lock");
 
             var signatures = new System.Collections.Generic.HashSet<string> { before };
             layers.Bottom();

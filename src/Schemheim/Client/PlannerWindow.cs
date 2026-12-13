@@ -21,11 +21,15 @@ namespace PlanBuild.Client
         private Button[] tabs;
         private Button[] modes;
         private GameObject buildControls;
-        private Text buildTitle, modeDescription, layerLabel, positionLabel, status;
+        private Text buildTitle, modeDescription, layerLabel, positionLabel, positionHints, status;
         private Text placementToggle, hudToggle, verifyToggle, restrictToggle, layerModeToggle;
         private Button rangeShrink, rangeGrow;
         private Slider layerHeight;
         private ScrollRect library;
+        // A parked placement is deleted on the second click, so one stray click cannot lose it.
+        private string armedDelete;
+        private InputField filter;
+        private Text lockToggle;
         private MaterialsPanel materials;
         private CapturePanel capture;
         private string listedFiles;
@@ -202,14 +206,16 @@ namespace PlanBuild.Client
                 value => planner.Projection?.Layers.SetHeight(Mathf.Round(value * 2) / 2));
             rangeShrink = PlannerWidgets.Button(body, "Top -", 490, 184, 74, () => planner.Projection.Layers.MoveEnd(-1));
             rangeGrow = PlannerWidgets.Button(body, "Top +", 570, 184, 74, () => planner.Projection.Layers.MoveEnd(1));
-            positionLabel = PlannerWidgets.Label(body, "", 0, 224, 644, 30, 18, true);
-            PlannerWidgets.Label(body, ProjectionControls.Hints, 0, 254, 644, 44, 16);
+            positionLabel = PlannerWidgets.Label(body, "", 0, 224, 520, 30, 18, true);
+            lockToggle = PlannerWidgets.Button(body, "Unlocked", 530, 220, 114, planner.ToggleLock).GetComponentInChildren<Text>();
+            positionHints = PlannerWidgets.Label(body, ProjectionControls.Hints, 0, 254, 644, 44, 16);
             placementToggle = PlannerWidgets.Button(body, "Disable placement", 0, 300, 210,
                 () => planner.SetPlacementEnabled(!planner.PlacementEnabled)).GetComponentInChildren<Text>();
             PlannerWidgets.Button(body, "Move to my feet", 218, 300, 210, planner.MoveToFeet);
             PlannerWidgets.Button(body, "Clear hologram", 436, 300, 208, planner.Clear);
             PlannerWidgets.Button(body, "Snap to target", 0, 342, 210, planner.SnapToTarget);
-            PlannerWidgets.Label(body, "Aim at a building before opening the planner.", 218, 342, 426, 36, 16);
+            PlannerWidgets.Button(body, "Save as blueprint", 218, 342, 210, planner.SaveCopy);
+            PlannerWidgets.Button(body, "Mirror left/right", 436, 342, 208, planner.Mirror);
             verifyToggle = PlannerWidgets.Button(body, "Verify overlay: on", 0, 384, 210, planner.ToggleVerification).GetComponentInChildren<Text>();
             restrictToggle = PlannerWidgets.Button(body, "Restrict placement: off", 218, 384, 210, planner.ToggleRestriction).GetComponentInChildren<Text>();
             PlannerWidgets.Label(body, "Red: wrong piece · Orange: wrong rotation · Magenta: not in blueprint", 436, 384, 208, 40, 13);
@@ -250,6 +256,8 @@ namespace PlanBuild.Client
             layerHeight.SetValueWithoutNotify(layers.Height);
             layerModeToggle.text = $"Mode: {BlueprintLayers.ModeName(layers.Mode)}";
             rangeShrink.interactable = rangeGrow.interactable = layers.Mode == LayerMode.Range && layers.Selected.HasValue;
+            lockToggle.text = projection.Locked ? "Locked" : "Unlocked";
+            positionHints.text = projection.Locked ? "Position locked. Click Locked to move the hologram again." : ProjectionControls.Hints;
             positionLabel.text = $"Position hologram | height {projection.Position.y:0.0} m | rotation {projection.Yaw:0.#}°";
         }
 
@@ -259,24 +267,55 @@ namespace PlanBuild.Client
             PlannerWidgets.Button(parent, "New blueprint", 350, 0, 162, SelectCapture);
             PlannerWidgets.Button(parent, "Refresh", 524, 0, 120, planner.Refresh);
             PlannerWidgets.Button(parent, "Open folder", 0, 48, 162, planner.OpenBlueprintFolder);
-            PlannerWidgets.Label(parent, "Add .blueprint or .vbuild files, then refresh.", 174, 48, 470, 36);
+            filter = PlannerWidgets.Input(parent, "Filter by name", 174, 48, 470);
+            filter.onValueChanged.AddListener(_ => listedFiles = null);
             library = PlannerWidgets.Scroll(parent, 0, 96, 644, 342);
         }
 
         private void RefreshLibrary()
         {
-            string signature = string.Join("\n", planner.Files);
+            string query = filter ? filter.text : "";
+            var files = BlueprintFilter.Apply(planner.Files, file => Path.GetFileNameWithoutExtension(file), query).ToList();
+            var parkedShown = BlueprintFilter.Apply(planner.Parked, parked => parked.Name, query).ToList();
+            string signature = string.Join("\n", files) + "\n|" +
+                string.Join("\n", parkedShown.Select(parked => parked.Path)) + "\n|" + armedDelete;
             if (signature == listedFiles) return;
             listedFiles = signature;
             PlannerWidgets.Clear(library.content);
-            int row = 0;
-            foreach (string file in planner.Files)
+            float y = 4;
+            if (parkedShown.Count > 0)
             {
-                PlannerWidgets.Button(library.content, Path.GetFileNameWithoutExtension(file), 4, row++ * 44 + 4, 612,
-                    () => { if (planner.Load(file)) Select(Tab.Build); });
+                PlannerWidgets.Label(library.content, "Parked placements: resume one to build it again", 8, y, 600, 30, 17, true);
+                y += 36;
+                var feet = Player.m_localPlayer ? Player.m_localPlayer.transform.position : (Vector3?)null;
+                foreach (var parked in parkedShown)
+                {
+                    string where = parked.Position.HasValue && feet.HasValue
+                        ? $"  ({Vector3.Distance(feet.Value, parked.Position.Value):0} m away)" : "";
+                    var resume = PlannerWidgets.Button(library.content, "Resume " + parked.Name + where, 4, y, 500,
+                        () => { armedDelete = null; planner.Resume(parked); if (planner.Projection != null) Select(Tab.Build); });
+                    resume.interactable = parked.Position.HasValue;
+                    bool armed = armedDelete == parked.Path;
+                    PlannerWidgets.Button(library.content, armed ? "Confirm" : "Delete", 512, y, 104, () =>
+                    {
+                        if (armedDelete == parked.Path) { armedDelete = null; planner.DeleteParked(parked); }
+                        else armedDelete = parked.Path;
+                    });
+                    y += 44;
+                }
+                PlannerWidgets.Label(library.content, "Blueprints", 8, y + 4, 600, 30, 17, true);
+                y += 40;
             }
-            if (row == 0) PlannerWidgets.Label(library.content, "No blueprints yet. Choose New blueprint to capture a building, or add files to your blueprint folder and refresh.", 8, 8, 592, 90);
-            library.content.sizeDelta = new Vector2(0, Math.Max(100, row * 44 + 8));
+            int row = 0;
+            foreach (string file in files)
+            {
+                PlannerWidgets.Button(library.content, Path.GetFileNameWithoutExtension(file), 4, y + row++ * 44, 612,
+                    () => { armedDelete = null; if (planner.Load(file)) Select(Tab.Build); });
+            }
+            if (row == 0) PlannerWidgets.Label(library.content, planner.Files.Length > 0
+                ? $"No blueprints match \"{query.Trim()}\". Clear the filter to see all {planner.Files.Length}."
+                : "No blueprints yet. Choose New blueprint to capture a building, or add .blueprint or .vbuild files to your blueprint folder and refresh.", 8, y + 4, 592, 90);
+            library.content.sizeDelta = new Vector2(0, Math.Max(100, y + Math.Max(row * 44, 94) + 4));
         }
 
         public void Hide() { presentation?.Hide(); if (hud) hud.SetActive(false); }

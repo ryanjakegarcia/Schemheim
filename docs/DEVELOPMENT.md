@@ -136,11 +136,52 @@ For hologram drop height (issue #3):
 
 - Capture a building with corner A clicked above its floor, load it, and check that the lowest piece is at your feet rather than underground. **Move to my feet** must do the same.
 - Reconnect: a restored placement must stay where it was saved.
+
 For the ground check:
 
 - Load a flat-bottomed blueprint on flat ground: the Build title must say `ground OK`. Move it over a slope or with Alt + wheel: the float/buried counts and depths must follow within about half a second. Dig or raise terrain under it with the hoe: the counts must update within about five seconds.
 - Check that a big blueprint (thousands of pieces) does not stutter while positioning.
 - Note whether the 0.3 m tolerance and the 0.5 m bottom band suit floors, walls and stone foundations. Pieces whose origin is not at their base may need per-piece offsets.
+
+For unavailable pieces:
+
+- Load a blueprint that uses pieces from a mod you do not have, or edit a piece name in a copy to something that does not exist. The status must name the missing pieces, most frequent first, cut after four, and fit in the status area. `LogOutput.log` must list every name with its count. Reconnect: the restore message must name them too.
+- A blueprint made only of missing pieces must refuse to load and name them.
+
+For positioning keys:
+
+- With default config, Ctrl/Alt/X/Shift behave as before, from either side of the keyboard. Holding Ctrl doesn't crouch and Ctrl + X doesn't sit while positioning.
+- Set `Move modifier` to `Mouse3` and `Sideways key` to `Z`. The hologram and capture corners must move with the new keys, and the Build tab and HUD hints must show them. Change keys with the game running (config manager): the hints must update.
+- Set `Height modifier` to `LeftControl` (same as move): the log must warn once and the defaults must apply.
+
+For mirroring:
+
+- Load an asymmetric capture (an L-shaped house with a door on one side), turn it to a non-grid angle, and pick Range layers. Click **Mirror left/right**: the hologram must flip left to right over the same footprint, keeping height, rotation and layer choice. Click it again: it must match the original exactly, with built pieces still green.
+- Build a few mirrored pieces, then reconnect: the restored hologram must still be mirrored and those pieces must count as built.
+- Check stairs, a door, a 26° roof and a roof corner in a mirrored copy, and note which pieces need a manual turn so the README list can be precise.
+- With autobuild running, mirroring must switch back to Assisted.
+
+For parked placements:
+
+- Load blueprint A, move it, pick Range layers and check two materials. Load blueprint B: the status must say A was parked, and the Blueprints tab must list A with its distance. Resume A: position, layers and checks must come back, and B must now be parked.
+- Reconnect: the active placement restores as before and the parked list is still there.
+- Delete: the first click shows Confirm, the second removes it. Clicking another row cancels the armed delete.
+- Park 20, then load another: the load must be refused with a message, and the active placement must be unchanged.
+- **Clear hologram** must not create a parked entry.
+
+For the position lock:
+
+- Click **Unlocked** in Build: it must read **Locked**. Ctrl/Alt + wheel must then zoom the camera and rotate the hammer piece as in vanilla, not move the hologram. Move to my feet, Snap to target and Mirror must refuse with a message.
+- Reconnect, then park and resume: the lock must persist. Unlock: positioning must work again.
+
+For saving a copy:
+
+- Load a blueprint, mirror it, and click **Save as blueprint**: `<name> mirrored.blueprint` must appear in the list, and loading it must show the mirrored layout with snap points. Click again: it must save `<name> mirrored 2` and leave the first file untouched. Without mirroring, the name ends in `copy`.
+- The Snap/Save/Mirror row must fit, and Snap to target with nothing aimed must tell you to aim before opening the planner.
+
+For the blueprint filter:
+
+- With several blueprints and a parked placement, type part of a name in **Filter by name**. The list must narrow as you type, ignore case, and need every word. Typing must not move the character or trigger hotkeys. A filter with no matches must say so and give the total count. Clearing it must show everything.
 
 For layer modes:
 
@@ -148,6 +189,7 @@ For layer modes:
 - In Range, **Top +** and **Top -** change only the top; **Previous** and **Next** move the whole range and stop at the edges. Both buttons are disabled outside Range.
 - Reconnect and check the mode and range return. Restore a placement saved by an older build: it must come back as Single on its saved layer.
 - Change `Hologram opacity` while the hologram is visible. Only the cyan pieces change; red, orange and magenta keep their opacity.
+
 For material export:
 
 - In the Materials tab, choose **Export CSV** for the whole blueprint and for **Shown layers**. The status must name the file in the `exports` folder, and a second export must not replace the first.

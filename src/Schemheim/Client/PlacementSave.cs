@@ -23,6 +23,8 @@ namespace PlanBuild.Client
         public bool PreviewOnly { get; set; }
         // Absent in older saves, which must stay enabled.
         public bool Disabled { get; set; }
+        // Absent in older saves, which stay movable.
+        public bool Locked { get; set; }
         public string[] CheckedMaterials { get; set; }
 
         public bool IsValid() => Version == 1 && !string.IsNullOrWhiteSpace(Name) && Name.Length <= 512 &&
@@ -37,8 +39,47 @@ namespace PlanBuild.Client
 
     internal static class PlacementStore
     {
+        public const int MaxParked = 20;
+
         public static string PathFor(string directory, long world, long player) =>
             Path.Combine(directory, $"{world}-{player}.json");
+
+        // Placements set aside by loading another blueprint: <world>-<player>-parked-<n>.json.
+        public static string ParkedPath(string directory, long world, long player, int number) =>
+            Path.Combine(directory, $"{world}-{player}-parked-{number}.json");
+
+        // Newest first. Files that do not follow the naming pattern are ignored.
+        public static string[] ParkedPaths(string directory, long world, long player)
+        {
+            try
+            {
+                if (!Directory.Exists(directory)) return Array.Empty<string>();
+                return Directory.GetFiles(directory, $"{world}-{player}-parked-*.json")
+                    .Select(path => (path, number: ParkedNumber(path, world, player)))
+                    .Where(entry => entry.number > 0)
+                    .OrderByDescending(entry => entry.number)
+                    .Select(entry => entry.path)
+                    .ToArray();
+            }
+            catch (Exception ex) when (Expected(ex)) { return Array.Empty<string>(); }
+        }
+
+        public static string NextParkedPath(string directory, long world, long player)
+        {
+            int highest = ParkedPaths(directory, world, player).Select(path => ParkedNumber(path, world, player))
+                .DefaultIfEmpty(0).Max();
+            return ParkedPath(directory, world, player, highest + 1);
+        }
+
+        public static int ParkedNumber(string path, long world, long player)
+        {
+            string name = Path.GetFileName(path);
+            string prefix = $"{world}-{player}-parked-";
+            if (!name.StartsWith(prefix, StringComparison.Ordinal) || !name.EndsWith(".json", StringComparison.Ordinal)) return 0;
+            string digits = name.Substring(prefix.Length, name.Length - prefix.Length - 5);
+            return digits.Length > 0 && digits.Length <= 9 && digits.All(c => c >= '0' && c <= '9') &&
+                int.TryParse(digits, out int number) ? number : 0;
+        }
 
         public static bool TryRead(string path, out PlacementSave save, out string error)
         {
