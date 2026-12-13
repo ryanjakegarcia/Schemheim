@@ -203,7 +203,7 @@ namespace PlanBuild.Client
         {
             Config.ShowVerification.Value = !Config.ShowVerification.Value;
             Status = Config.ShowVerification.Value
-                ? "Verify overlay on: red = wrong piece, orange = wrong rotation, magenta = not in blueprint."
+                ? "Verify overlay on: red = wrong piece, orange = wrong rotation, magenta = not in blueprint, violet = would lack support."
                 : "Verify overlay off: the hologram shows only pieces left to build.";
         }
 
