@@ -136,6 +136,14 @@ For hologram drop height (issue #3):
 
 - Capture a building with corner A clicked above its floor, load it, and check that the lowest piece is at your feet rather than underground. **Move to my feet** must do the same.
 - Reconnect: a restored placement must stay where it was saved.
+
+For mirroring:
+
+- Load an asymmetric capture (an L-shaped house with a door on one side), turn it to a non-grid angle, and pick Range layers. Click **Mirror left/right**: the hologram must flip left to right over the same footprint, keeping height, rotation and layer choice. Click it again: it must match the original exactly, with built pieces still green.
+- Build a few mirrored pieces, then reconnect: the restored hologram must still be mirrored and those pieces must count as built.
+- Check stairs, a door, a 26° roof and a roof corner in a mirrored copy, and note which pieces need a manual turn so the README list can be precise.
+- With autobuild running, mirroring must switch back to Assisted.
+
 For unavailable pieces:
 
 - Load a blueprint that uses pieces from a mod you do not have, or edit a piece name in a copy to something that does not exist. The status must name the missing pieces, most frequent first, cut after four, and fit in the status area. `LogOutput.log` must list every name with its count. Reconnect: the restore message must name them too.

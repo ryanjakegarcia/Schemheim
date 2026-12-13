@@ -2,6 +2,7 @@
 
 - Drop a loaded blueprint, and **Move to my feet**, with its lowest piece at your feet instead of corner A, so captures do not land underground (#3).
 - Add layer modes to the Build tab: Single, Above, Below and Range. Range has its own top layer, moves as a block, and is saved with the placement. Older placements restore as Single.
+- Add **Mirror left/right** to the Build tab: flips the blueprint across its own left-right axis in place, keeping position, rotation and layers. The mirrored copy is what gets saved with the placement; mirror again to undo.
 - Name the pieces a blueprint needs but the game cannot show (missing piece mods) when it loads or restores, most frequent first, and log the full list.
 - Add `Hologram opacity` (0.05 to 0.9, default 0.3) for unbuilt hologram pieces.
 - Export the Materials tab as a CSV file to the `exports` folder, for the whole blueprint or the shown layers.
