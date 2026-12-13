@@ -43,6 +43,7 @@
     <Compile Include="../../src/Schemheim/Client/PlacementSnapshot.cs" Link="PlacementSnapshot.cs" />
     <Compile Include="../../src/Schemheim/Client/MaterialExport.cs" Link="MaterialExport.cs" />
     <Compile Include="../../src/Schemheim/Client/BlueprintMirror.cs" Link="BlueprintMirror.cs" />
+    <Compile Include="../../src/Schemheim/Client/MissingPieces.cs" Link="MissingPieces.cs" />
     <None Update="resources/*.blueprint" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
