@@ -126,6 +126,8 @@ namespace PlanBuild.Client
         public Vector3 Position { get; set; }
         public float Yaw { get; set; }
         public bool Enabled { get; set; } = true;
+        // Short terrain summary for the bottom layer, refreshed by the planner.
+        public string GroundSummary { get; set; } = string.Empty;
         // A locked hologram ignores the positioning keys, Move to my feet, Snap to target and Mirror.
         public bool Locked { get; set; }
         // Tint mismatches and draw extras. Off, the hologram shows only what is left to build.

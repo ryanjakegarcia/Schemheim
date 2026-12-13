@@ -2,6 +2,7 @@
 
 - Drop a loaded blueprint, and **Move to my feet**, with its lowest piece at your feet instead of corner A, so captures do not land underground (#3).
 - Add layer modes to the Build tab: Single, Above, Below and Range. Range has its own top layer, moves as a block, and is saved with the placement. Older placements restore as Single.
+- Compare the hologram's bottom layer with the terrain under it and show how many pieces float or are buried, and by how much, in the Build tab title.
 - Name the pieces a blueprint needs but the game cannot show (missing piece mods) when it loads or restores, most frequent first, and log the full list.
 - Add a position lock to the Build tab. A locked hologram ignores the positioning keys, Move to my feet, Snap to target and Mirror. It is saved with the placement; older saves load unlocked.
 - Add **Save as blueprint** to the Build tab: writes the loaded (for example mirrored) blueprint to the blueprint folder as a new, numbered file, never overwriting.

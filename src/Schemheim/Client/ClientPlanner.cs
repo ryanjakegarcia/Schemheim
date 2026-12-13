@@ -17,6 +17,9 @@ namespace PlanBuild.Client
         private readonly PlacementSession session = new PlacementSession();
         private ZNetScene scene;
         private float nextProgressCheck;
+        private BlueprintProjection groundFor;
+        private Vector3 groundPosition;
+        private float groundYaw, nextGroundCheck;
         private BlueprintDocument document;
         private bool mirrored;
         public ClientConfig Config { get; }
@@ -86,7 +89,7 @@ namespace PlanBuild.Client
                 chests.Update();
                 if (Time.time >= nextProgressCheck)
                 {
-                    if (PlacementEnabled) ProjectionProgress.Refresh(Projection);
+                    if (PlacementEnabled) { ProjectionProgress.Refresh(Projection); UpdateGround(); }
                     nextProgressCheck = Time.time + 0.5f;
                     SaveSession();
                 }
@@ -114,6 +117,18 @@ namespace PlanBuild.Client
             UpdateAssistance();
             UpdateHover();
             view.Update();
+        }
+
+        // Raycasts the bottom layer only when the hologram moves, and every few seconds for terrain edits.
+        private void UpdateGround()
+        {
+            if (groundFor == Projection && groundPosition == Projection.Position && groundYaw == Projection.Yaw &&
+                Time.time < nextGroundCheck) return;
+            groundFor = Projection;
+            groundPosition = Projection.Position;
+            groundYaw = Projection.Yaw;
+            nextGroundCheck = Time.time + 5f;
+            Projection.GroundSummary = GroundCheck.Describe(ProjectionProgress.Ground(Projection));
         }
 
         private void UpdateHover()

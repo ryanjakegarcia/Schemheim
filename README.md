@@ -75,6 +75,8 @@ Building pauses while positioning modifiers are held, and the wheel does not als
 
 The planner slides open and closed with Valheim's inventory timing and uses its opening and closing sounds. Closing releases controls immediately; toggling again during the slide reverses its direction.
 
+The Build tab title also compares the bottom layer with the terrain under it, for example `ground: 4 float ≤1.2 m, 2 buried ≤0.5 m` or `ground OK`. It counts pieces more than 0.3 m above or below the ground, so you know whether to raise the ground, dig, or move the hologram. Only loaded terrain is checked; built pieces do not count as ground.
+
 **Mirror left/right** in the Build tab flips the loaded blueprint across its own left-right axis, in place: position, rotation and layer choice stay, and the mirrored copy is what the placement saves. Click it again to undo. **Save as blueprint** writes the loaded blueprint, mirrored or not, to your blueprint folder as `<name> mirrored.blueprint` or `<name> copy.blueprint`, numbered if that name is taken. It never overwrites a file. Pieces that look the same from both sides (walls, floors, beams, stairs, most roofs) land exactly. One-sided pieces such as roof corners keep their own shape, so they may need turning by hand.
 
 **Unlocked/Locked** beside the position readout in the Build tab freezes the hologram: the positioning keys, **Move to my feet**, **Snap to target** and **Mirror left/right** leave it alone until you unlock it. The lock is saved with the placement.
