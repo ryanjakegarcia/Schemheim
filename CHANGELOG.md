@@ -2,6 +2,7 @@
 
 - Drop a loaded blueprint, and **Move to my feet**, with its lowest piece at your feet instead of corner A, so captures do not land underground (#3).
 - Add layer modes to the Build tab: Single, Above, Below and Range. Range has its own top layer, moves as a block, and is saved with the placement. Older placements restore as Single.
+- Count real pieces within 1 m of the blueprint, such as an existing house, as supports in the estimate, using the support the game reports.
 - Tint missing pieces that would lack support violet in the verify overlay.
 - Estimate structural support before building with Valheim's support rule over the blueprint's pieces, the terrain and already-built pieces. The Build tab counts the pieces that would lack support, and the crosshair info names them.
 - Compare the hologram's bottom layer with the terrain under it and show how many pieces float or are buried, and by how much, in the Build tab title.
