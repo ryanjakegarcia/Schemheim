@@ -201,7 +201,7 @@ namespace PlanBuild.Client
                     // Assistance already names a buildable missing piece in its own status line.
                     if (assistance.AimedPiece == planned) return null;
                     string weak = planned.Unsupported
-                        ? $" | would lack support ({planned.Support:0}/{SupportEstimate.For((int)planned.Prefab.GetComponent<WearNTear>().m_materialType).Min:0})"
+                        ? $" | would lack support ({planned.Support:0}/{SupportEstimate.For((int)planned.Wear.m_materialType).Min:0})"
                         : planned.ReadyNow ? "" : " | build what holds it first";
                     return $"{name}: missing{weak}{layer}";
             }

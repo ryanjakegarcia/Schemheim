@@ -35,9 +35,12 @@ namespace PlanBuild.Client
             public bool Unsupported { get; set; }
             // Would hold if built now, given only what is already built and the terrain. True until estimated.
             public bool ReadyNow { get; set; } = true;
+            // The prefab's structural component, looked up once; null for pieces that need no support.
+            public WearNTear Wear { get; }
             public ProjectedPiece(Blueprints.PieceEntry entry, GameObject prefab, IReadOnlyList<Part> parts)
             {
                 Entry = entry; Prefab = prefab; Parts = parts;
+                Wear = prefab.GetComponent<WearNTear>();
                 PrefabHash = prefab.name.GetStableHashCode();
                 LocalBounds = PartLibrary.Bounds(parts);
             }

@@ -72,7 +72,7 @@ namespace PlanBuild.Client
                 var position = projection.PiecePosition(piece);
                 var box = WorldBox(piece.LocalBounds, projection.PieceMatrix(piece));
                 boxes.Add(box);
-                var wear = piece.Prefab.GetComponent<WearNTear>();
+                var wear = piece.Wear;
                 if (!wear)
                 {
                     nodes.Add(new SupportEstimate.Node(box.center, position, SupportEstimate.For(-1), false, false));
