@@ -141,6 +141,13 @@ For unavailable pieces:
 - Load a blueprint that uses pieces from a mod you do not have, or edit a piece name in a copy to something that does not exist. The status must name the missing pieces, most frequent first, cut after four, and fit in the status area. `LogOutput.log` must list every name with its count. Reconnect: the restore message must name them too.
 - A blueprint made only of missing pieces must refuse to load and name them.
 
+
+For mirroring:
+
+- Load an asymmetric capture (an L-shaped house with a door on one side), turn it to a non-grid angle, and pick Range layers. Click **Mirror left/right**: the hologram must flip left to right over the same footprint, keeping height, rotation and layer choice. Click it again: it must match the original exactly, with built pieces still green.
+- Build a few mirrored pieces, then reconnect: the restored hologram must still be mirrored and those pieces must count as built.
+- Check stairs, a door, a 26° roof and a roof corner in a mirrored copy, and note which pieces need a manual turn so the README list can be precise.
+- With autobuild running, mirroring must switch back to Assisted.
 For layer modes:
 
 - In the Build tab, cycle **Mode** through Single, Above, Below and Range. The hologram, hover HUD, click-to-build and autobuild must all use the shown layers only. The layer label must read, for example, `Layers 3-5 (above)`.
