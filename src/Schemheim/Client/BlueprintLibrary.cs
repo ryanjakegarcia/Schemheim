@@ -94,6 +94,54 @@ namespace PlanBuild.Client
             }
         }
 
+        public const int MaxCopies = 99;
+
+        // A file name built from a blueprint's own name: letters, digits, spaces, underscores and hyphens.
+        public static string SafeName(string name)
+        {
+            var kept = new string((name ?? string.Empty).Select(c => char.IsLetterOrDigit(c) || c == '_' || c == '-' ? c : ' ').ToArray());
+            string collapsed = string.Join(" ", kept.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+            if (collapsed.Length > 64) collapsed = collapsed.Substring(0, 64).TrimEnd();
+            return collapsed.Length == 0 ? "Blueprint" : collapsed;
+        }
+
+        // Save the document as "<name> <suffix>.blueprint", numbering it when that name is taken. Never overwrites.
+        public static bool TryWriteCopy(string directory, BlueprintDocument document, string suffix, out string name, out string error)
+        {
+            name = null;
+            error = string.Empty;
+            string stem = SafeName(document.Name) + " " + SafeName(suffix);
+            try
+            {
+                Directory.CreateDirectory(directory);
+                for (int number = 1; number <= MaxCopies; number++)
+                {
+                    string candidate = number == 1 ? stem : $"{stem} {number}";
+                    string path = Path.Combine(directory, candidate + ".blueprint");
+                    if (File.Exists(path)) continue;
+                    try
+                    {
+                        using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write))
+                        using (var writer = new StreamWriter(stream))
+                        {
+                            foreach (string line in new BlueprintDocument(candidate, document.Pieces, document.SnapPoints).Serialize())
+                                writer.WriteLine(line);
+                        }
+                    }
+                    catch (IOException) when (File.Exists(path)) { continue; }
+                    name = candidate;
+                    return true;
+                }
+                error = $"{MaxCopies} copies named \"{stem}\" already exist. Rename or remove some in the blueprint folder.";
+                return false;
+            }
+            catch (Exception ex) when (IsFileError(ex))
+            {
+                error = $"Cannot save a copy of {document.Name}: {ex.Message} Existing files were not overwritten. Check directory permissions.";
+                return false;
+            }
+        }
+
         private static bool IsFileError(Exception ex) => ex is IOException || ex is UnauthorizedAccessException ||
             ex is ArgumentException || ex is NotSupportedException;
     }

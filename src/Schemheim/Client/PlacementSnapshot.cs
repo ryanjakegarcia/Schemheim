@@ -8,7 +8,7 @@ namespace PlanBuild.Client
     internal static class PlacementSnapshot
     {
         public static PlacementSave Build(string name, string[] blueprint, float x, float y, float z, float yaw,
-            BlueprintLayers layers, bool previewOnly, bool enabled, string[] checkedMaterials) => new PlacementSave
+            BlueprintLayers layers, bool previewOnly, bool enabled, string[] checkedMaterials, bool locked = false) => new PlacementSave
             {
                 Version = 1,
                 Name = name,
@@ -23,6 +23,7 @@ namespace PlanBuild.Client
                 LayerEnd = layers.RangeEnd,
                 PreviewOnly = previewOnly,
                 Disabled = !enabled,
+                Locked = locked,
                 CheckedMaterials = checkedMaterials
             };
 
@@ -31,7 +32,7 @@ namespace PlanBuild.Client
         public static string Signature(PlacementSave save) =>
             string.Join("/", new[] { save.X, save.Y, save.Z, save.Yaw, save.LayerHeight }
                 .Select(number => number.ToString("R", CultureInfo.InvariantCulture))) +
-            $"/{save.Layer}/{save.LayerMode}/{save.LayerEnd}/{save.PreviewOnly}/{save.Disabled}/" +
+            $"/{save.Layer}/{save.LayerMode}/{save.LayerEnd}/{save.PreviewOnly}/{save.Disabled}/{save.Locked}/" +
             SimpleJson.SimpleJson.SerializeObject(save.CheckedMaterials);
     }
 }

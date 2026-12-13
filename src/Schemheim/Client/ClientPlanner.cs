@@ -21,6 +21,8 @@ namespace PlanBuild.Client
         private Vector3 groundPosition;
         private float groundYaw, nextGroundCheck;
         private bool supportPending;
+        private BlueprintDocument document;
+        private bool mirrored;
         public ClientConfig Config { get; }
         public BlueprintProjection Projection { get; private set; }
         public CaptureSelection Selection { get; }
@@ -29,6 +31,7 @@ namespace PlanBuild.Client
         public BuildMode Mode { get; private set; } = BuildMode.Assisted;
         public MaterialChecklist Materials { get; } = new MaterialChecklist();
         public string[] Files { get; private set; } = Array.Empty<string>();
+        public IReadOnlyList<ParkedPlacement> Parked { get; private set; } = Array.Empty<ParkedPlacement>();
         public string Status { get; private set; } = "Choose a blueprint or select a box to capture a building.";
         public bool Visible { get; private set; }
         public string BuildStatus => controls.Held ? "Positioning hologram. Release modifiers to build." : assistance.Status;
@@ -46,10 +49,11 @@ namespace PlanBuild.Client
         {
             Config = config;
             Selection = new CaptureSelection(() => !Visible && Player.m_localPlayer &&
-                !Player.m_localPlayer.IsDead() && Player.m_localPlayer.TakeInput() && !Hud.IsPieceSelectionVisible());
+                !Player.m_localPlayer.IsDead() && Player.m_localPlayer.TakeInput() && !Hud.IsPieceSelectionVisible(),
+                () => Config.Positioning);
             controls = new ProjectionControls(() => !Visible && Player.m_localPlayer &&
                 !Player.m_localPlayer.IsDead() && Player.m_localPlayer.TakeInput() && !Hud.IsPieceSelectionVisible()
-                ? ActiveProjection : null);
+                ? ActiveProjection : null, () => Config.Positioning);
             chests = new ChestObservation(Materials);
             guard = new PlacementGuard(() => Config.RestrictPlacement.Value ? ActiveProjection : null);
             view = new PlannerWindow(this);
@@ -262,6 +266,62 @@ namespace PlanBuild.Client
         {
             if (BlueprintLibrary.TryList(Config.Directory.Value, out var found, out var error)) Files = found;
             else Status = error;
+            RefreshParked();
+        }
+
+        public sealed class ParkedPlacement
+        {
+            public string Path { get; }
+            public string Name { get; }
+            public Vector3? Position { get; }
+            public ParkedPlacement(string path, string name, Vector3? position) { Path = path; Name = name; Position = position; }
+        }
+
+        private void RefreshParked()
+        {
+            var parked = new List<ParkedPlacement>();
+            foreach (string path in session.ParkedPaths())
+                parked.Add(PlacementStore.TryRead(path, out var save, out _)
+                    ? new ParkedPlacement(path, save.Name, new Vector3(save.X, save.Y, save.Z))
+                    : new ParkedPlacement(path, Path.GetFileNameWithoutExtension(path) + " (unreadable)", null));
+            Parked = parked;
+        }
+
+        // Set the current placement aside so loading or resuming another one does not discard it.
+        private bool ParkCurrent(out bool parked)
+        {
+            parked = false;
+            if (Projection == null || !session.Active) return true;
+            if (!session.Park(Projection, Mode, Materials, out var error)) { Status = error; return false; }
+            parked = true;
+            return true;
+        }
+
+        public void Resume(ParkedPlacement placement)
+        {
+            if (!session.Active) { Status = "Join a world before resuming a parked placement."; return; }
+            if (!PlacementStore.TryRead(placement.Path, out var save, out var error) ||
+                !TryPrepare(save, out var document, out var projection, out error))
+            {
+                Status = (error.Length > 0 ? error : "That parked placement no longer exists.") + " Delete it or refresh the list.";
+                RefreshParked();
+                return;
+            }
+            if (!ParkCurrent(out bool parked)) { projection.Dispose(); return; }
+            ResetProjection();
+            Apply(save, document, projection, out bool restoredLayer);
+            session.SetDocument(document);
+            SaveSession();
+            string removal = PlacementStore.TryClear(placement.Path, out error) ? "" : " " + error;
+            RefreshParked();
+            Status = $"Resumed {save.Name}." + (parked ? " The previous placement is parked." : "") +
+                (restoredLayer ? "" : " Its saved layer was invalid, so all layers show.") + removal + Unavailable(Projection);
+        }
+
+        public void DeleteParked(ParkedPlacement placement)
+        {
+            Status = PlacementStore.TryClear(placement.Path, out var error) ? $"Deleted the parked placement {placement.Name}." : error;
+            RefreshParked();
         }
 
         public void OpenBlueprintFolder()
@@ -308,12 +368,16 @@ namespace PlanBuild.Client
         {
             if (!BlueprintLibrary.TryLoad(file, out var document, out var error) ||
                 !BlueprintProjection.TryCreate(document, out var next, out error)) { Status = error; return false; }
+            if (!ParkCurrent(out bool parked)) { next.Dispose(); return false; }
             ResetProjection();
             session.SetDocument(document);
+            this.document = document;
             Projection = next;
             Projection.DropAt(Player.m_localPlayer.transform.position);
             ProjectionProgress.Refresh(Projection);
-            Status = "Blueprint loaded. Close the planner to position it with modifier keys and the wheel.";
+            Status = Projection.MissingPrefabs > 0 ? "Blueprint loaded." + Unavailable(Projection)
+                : "Blueprint loaded. Close the planner to position it with modifier keys and the wheel.";
+            if (parked) { Status += " The previous placement is parked in Blueprints."; RefreshParked(); }
             SaveSession();
             return true;
         }
@@ -345,17 +409,72 @@ namespace PlanBuild.Client
                 ? $"Materials exported to {path}." : error;
         }
 
+        public void Mirror()
+        {
+            if (Projection == null || document == null) { Status = "Load a blueprint before mirroring it."; return; }
+            if (RefuseLocked()) return;
+            var flipped = BlueprintMirror.Apply(document);
+            if (!BlueprintProjection.TryCreate(flipped, out var next, out var error)) { Status = error; return; }
+            var old = Projection;
+            // Shift the origin so the footprint stays where it was instead of flipping across corner A.
+            next.Position = old.Position + old.Rotation * new Vector3(BlueprintMirror.OriginShift(document), 0, 0);
+            next.Yaw = old.Yaw;
+            next.Enabled = old.Enabled;
+            next.Layers.SetHeight(old.Layers.Height);
+            next.Layers.Restore(old.Layers.Selected, old.Layers.Mode, old.Layers.RangeEnd);
+            if (Mode == BuildMode.Automatic) Mode = BuildMode.Assisted;
+            assistance.SetProjection(null);
+            HoveredPlanned = null;
+            HoveredExtra = null;
+            HoverDescription = null;
+            old.Dispose();
+            Projection = next;
+            document = flipped;
+            this.mirrored = !this.mirrored;
+            session.SetDocument(flipped);
+            ProjectionProgress.Refresh(Projection);
+            UpdateAssistance();
+            Status = "Blueprint mirrored left to right. Mirror again to undo it. Corner and other one-sided pieces may need a manual turn.";
+            SaveSession();
+        }
+
+        public void SaveCopy()
+        {
+            if (document == null) { Status = "Load a blueprint before saving a copy."; return; }
+            if (!BlueprintLibrary.TryWriteCopy(Config.Directory.Value, document, mirrored ? "mirrored" : "copy", out var name, out var error))
+            { Status = error; return; }
+            Refresh();
+            Status = $"Saved {name}.blueprint in your blueprint folder.";
+        }
+
         public void ForgetChests() => chests.Dispose();
-        public void MoveToFeet()
+        public void ToggleLock()
         {
             if (Projection == null) return;
+            Projection.Locked = !Projection.Locked;
+            Status = Projection.Locked
+                ? "Position locked: the positioning keys, Move to my feet, Snap to target and Mirror leave the hologram alone."
+                : "Position unlocked. Hold the positioning keys and use the wheel to move it.";
+            SaveSession();
+        }
+
+        private bool RefuseLocked()
+        {
+            if (Projection == null || !Projection.Locked) return false;
+            Status = "The hologram's position is locked. Click Locked in Build to unlock it first.";
+            return true;
+        }
+
+        public void MoveToFeet()
+        {
+            if (Projection == null || RefuseLocked()) return;
             Projection.DropAt(Player.m_localPlayer.transform.position);
             ProjectionProgress.Refresh(Projection);
         }
 
         public void SnapToTarget()
         {
-            if (Projection == null) return;
+            if (Projection == null || RefuseLocked()) return;
             if (Projection.SnapPoints.Count == 0)
             {
                 Status = "This blueprint has no snap points. Its position is unchanged; use manual positioning.";
@@ -375,7 +494,7 @@ namespace PlanBuild.Client
         private static bool TryFindTargetSnapPoint(out Vector3 position, out string error)
         {
             position = Vector3.zero;
-            error = "Aim at a building snap point, then try again.";
+            error = "Aim at a building snap point before opening the planner, then try again.";
             if (!Player.m_localPlayer || !GameCamera.instance) return false;
             var camera = GameCamera.instance.GetComponent<Camera>();
             if (!camera) return false;
@@ -405,21 +524,44 @@ namespace PlanBuild.Client
             string directory = Path.Combine(Config.DataDirectory, "placements");
             if (!session.Open(directory, ZNet.instance.GetWorldUID(), Player.m_localPlayer.GetPlayerID(), out var save, out var error))
             { if (error.Length > 0) Status = error; return; }
-            if (!BlueprintDocument.TryParse(save.Name, save.Blueprint, false, out var document, out error) ||
-                !BlueprintProjection.TryCreate(document, out var restored, out error))
+            if (!TryPrepare(save, out var document, out var restored, out error))
             { Status = "Saved hologram could not be restored. " + error; return; }
-            Projection = restored;
+            Apply(save, document, restored, out bool restoredLayer);
             session.SetDocument(document);
+            RefreshParked();
+            Status = (restoredLayer ? "Saved hologram restored. Autobuild is off." : "Saved hologram restored with all layers; its saved layer was invalid. Autobuild is off.") +
+                Unavailable(Projection);
+            if (!PlacementEnabled) Status += $" Placement is disabled. Press {Config.PlacementKey.Value} or enable it in Build.";
+        }
+
+        private static string Unavailable(BlueprintProjection projection)
+        {
+            if (projection.MissingPrefabs == 0) return string.Empty;
+            MissingPieces.Log(projection.Name, projection.MissingNames);
+            return " " + MissingPieces.Status(projection.MissingNames);
+        }
+
+        private static bool TryPrepare(PlacementSave save, out BlueprintDocument document, out BlueprintProjection projection, out string error)
+        {
+            projection = null;
+            return BlueprintDocument.TryParse(save.Name, save.Blueprint, false, out document, out error) &&
+                BlueprintProjection.TryCreate(document, out projection, out error);
+        }
+
+        private void Apply(PlacementSave save, BlueprintDocument document, BlueprintProjection projection, out bool restoredLayer)
+        {
+            Projection = projection;
+            this.document = document;
             Projection.Position = new Vector3(save.X, save.Y, save.Z);
             Projection.Yaw = save.Yaw;
             Projection.Enabled = !save.Disabled;
+            Projection.Locked = save.Locked;
             Projection.Layers.SetHeight(save.LayerHeight);
-            bool restoredLayer = Projection.Layers.Restore(save.Layer, (LayerMode)save.LayerMode, save.LayerEnd);
+            restoredLayer = Projection.Layers.Restore(save.Layer, (LayerMode)save.LayerMode, save.LayerEnd);
             Mode = save.PreviewOnly ? BuildMode.Guide : BuildMode.Assisted;
             foreach (string material in save.CheckedMaterials) Materials.Check(material, true);
             ProjectionProgress.Refresh(Projection);
-            Status = restoredLayer ? "Saved hologram restored. Autobuild is off." : "Saved hologram restored with all layers; its saved layer was invalid. Autobuild is off.";
-            if (!PlacementEnabled) Status += $" Placement is disabled. Press {Config.PlacementKey.Value} or enable it in Build.";
+            UpdateAssistance();
         }
 
         private void SaveSession()
@@ -441,6 +583,8 @@ namespace PlanBuild.Client
             assistance.SetProjection(null);
             Projection?.Dispose();
             Projection = null;
+            document = null;
+            mirrored = false;
             Materials.ClearChecks();
         }
         public void Dispose() { SaveSession(); ResetProjection(); SetVisible(false, false); chests.Dispose(); view.Dispose(); guard.Dispose(); assistance.Dispose(); controls.Dispose(); Selection.Dispose(); }

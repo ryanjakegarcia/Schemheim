@@ -44,6 +44,10 @@
     <Compile Include="../../src/Schemheim/Client/MaterialExport.cs" Link="MaterialExport.cs" />
     <Compile Include="../../src/Schemheim/Client/SupportEstimate.cs" Link="SupportEstimate.cs" />
     <Compile Include="../../src/Schemheim/Client/GroundCheck.cs" Link="GroundCheck.cs" />
+    <Compile Include="../../src/Schemheim/Client/BlueprintFilter.cs" Link="BlueprintFilter.cs" />
+    <Compile Include="../../src/Schemheim/Client/MissingPieces.cs" Link="MissingPieces.cs" />
+    <Compile Include="../../src/Schemheim/Client/BlueprintMirror.cs" Link="BlueprintMirror.cs" />
+    <Compile Include="../../src/Schemheim/Client/PositioningKeys.cs" Link="PositioningKeys.cs" />
     <None Update="resources/*.blueprint" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

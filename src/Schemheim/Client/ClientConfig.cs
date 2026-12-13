@@ -17,6 +17,26 @@ namespace PlanBuild.Client
         public ConfigEntry<bool> ShowVerification { get; }
         public ConfigEntry<bool> RestrictPlacement { get; }
         public ConfigEntry<float> HologramOpacity { get; }
+        public ConfigEntry<KeyCode> MoveModifier { get; }
+        public ConfigEntry<KeyCode> HeightModifier { get; }
+        public ConfigEntry<KeyCode> SidewaysKey { get; }
+        public ConfigEntry<KeyCode> LargeStepModifier { get; }
+        private bool warnedPositioning;
+
+        // The configured positioning keys, or the defaults when two are the same or one is unset.
+        public PositioningKeys Positioning
+        {
+            get
+            {
+                var keys = new PositioningKeys(MoveModifier.Value, HeightModifier.Value, SidewaysKey.Value, LargeStepModifier.Value);
+                if (keys.Valid) { warnedPositioning = false; return keys; }
+                if (!warnedPositioning)
+                    Jotunn.Logger.LogWarning("Positioning keys must all be set and different (left and right Ctrl, Alt, Shift count as one). " +
+                        "Using Ctrl, Alt, X and Shift until they are fixed.");
+                warnedPositioning = true;
+                return PositioningKeys.Default;
+            }
+        }
 
         public ClientConfig(ConfigFile config)
         {
@@ -34,6 +54,15 @@ namespace PlanBuild.Client
             HologramOpacity = config.Bind("Client", "Hologram opacity", 0.3f,
                 new ConfigDescription("Opacity of unbuilt hologram pieces. Lower values show more of the world behind them. Verifier tints keep their own opacity.",
                     new AcceptableValueRange<float>(0.05f, 0.9f)));
+            const string twins = " Ctrl, Alt, Shift and Cmd work from either side of the keyboard.";
+            MoveModifier = config.Bind("Positioning", "Move modifier", KeyCode.LeftControl,
+                "Hold with the mouse wheel to move the hologram forward and back. Hold with the height modifier to rotate it." + twins);
+            HeightModifier = config.Bind("Positioning", "Height modifier", KeyCode.LeftAlt,
+                "Hold with the mouse wheel to raise or lower the hologram." + twins);
+            SidewaysKey = config.Bind("Positioning", "Sideways key", KeyCode.X,
+                "Hold with the move modifier and the mouse wheel to move the hologram sideways.");
+            LargeStepModifier = config.Bind("Positioning", "Large step modifier", KeyCode.LeftShift,
+                "Hold while positioning for 1 m and 90° steps instead of 0.1 m and 22.5°." + twins);
         }
     }
 }

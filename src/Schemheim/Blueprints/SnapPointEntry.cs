@@ -15,6 +15,8 @@ namespace PlanBuild.Blueprints
                 position.y.ToString("R", CultureInfo.InvariantCulture), position.z.ToString("R", CultureInfo.InvariantCulture));
         }
 
+        public static SnapPointEntry At(Vector3 position) => new SnapPointEntry(position);
+
         public static bool TryParse(string line, out SnapPointEntry point)
         {
             point = null;

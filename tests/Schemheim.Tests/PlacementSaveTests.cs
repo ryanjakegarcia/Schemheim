@@ -113,8 +113,20 @@ namespace PlanBuildTest
                 "\"X\":123.25,\"Y\":-4.5,\"Z\":678,\"Yaw\":22.5,\"LayerHeight\":2,\"Layer\":0,\"PreviewOnly\":true,\"CheckedMaterials\":[\"$item_wood\"]}");
             Assert.IsTrue(PlacementStore.TryRead(path, out var read, out var error), error);
             Assert.IsFalse(read.Disabled);
+            Assert.IsFalse(read.Locked, "older saves stay movable");
             Assert.AreEqual(123.25f, read.X);
             Assert.IsTrue(read.PreviewOnly);
+        }
+
+        [TestMethod]
+        public void LockSurvivesASaveRoundTrip()
+        {
+            string path = PlacementStore.PathFor(directory, 111, 222);
+            var save = Sample();
+            save.Locked = true;
+            Assert.IsTrue(PlacementStore.TryWrite(path, save, out var error), error);
+            Assert.IsTrue(PlacementStore.TryRead(path, out var read, out error), error);
+            Assert.IsTrue(read.Locked);
         }
 
         [TestMethod]

@@ -29,7 +29,7 @@ Download a ZIP from [Releases](https://github.com/ryanjakegarcia/Schemheim/relea
 ## Your first build
 
 1. Press **End**, open **Blueprints**, and click **Open folder** to open your configured blueprint directory. Put `.blueprint` or `.vbuild` files there. Extract downloaded ZIPs first. Subfolders work too. Fresh installs use `BepInEx/config/Schemheim/blueprints` inside your profile.
-2. Return to the Blueprints tab and click **Refresh**. Choose a building to load its hologram and open the **Build** tab.
+2. Return to the Blueprints tab and click **Refresh**. Choose a building to load its hologram and open the **Build** tab. With many files, type in **Filter by name**: every word must appear in the name, in any order, ignoring case.
 3. Close the planner and position the hologram with the shortcuts below. Loading or moving a hologram does not spend materials.
    To align it with an existing building, aim at that building's snap point before opening the planner, then click **Snap to target** in the Build tab.
 4. Open **Materials** to see what you need. Gather supplies and carry the materials for the pieces you want to place.
@@ -78,6 +78,10 @@ The planner slides open and closed with Valheim's inventory timing and uses its 
 The Build tab title also compares the bottom layer with the terrain under it, for example `ground: 4 float ≤1.2 m, 2 buried ≤0.5 m` or `ground OK`. It counts pieces more than 0.3 m above or below the ground, so you know whether to raise the ground, dig, or move the hologram. Only loaded terrain is checked; built pieces do not count as ground.
 
 Schemheim also estimates structural support before you build. It runs Valheim's support rule over the blueprint's own pieces: pieces touching terrain hold full support, support falls off with distance, faster sideways than downward, and each material has its own limits. Pieces that are already built use the support the game reports. The Build tab counts the pieces that would lack support (`| 3 unsupported`), and the crosshair info names them (`would lack support (7/10)`). It is an estimate: pieces resting on rocks, or on buildings outside the blueprint, show as unsupported even when they would hold.
+
+**Mirror left/right** in the Build tab flips the loaded blueprint across its own left-right axis, in place: position, rotation and layer choice stay, and the mirrored copy is what the placement saves. Click it again to undo. **Save as blueprint** writes the loaded blueprint, mirrored or not, to your blueprint folder as `<name> mirrored.blueprint` or `<name> copy.blueprint`, numbered if that name is taken. It never overwrites a file. Pieces that look the same from both sides (walls, floors, beams, stairs, most roofs) land exactly. One-sided pieces such as roof corners keep their own shape, so they may need turning by hand.
+
+**Unlocked/Locked** beside the position readout in the Build tab freezes the hologram: the positioning keys, **Move to my feet**, **Snap to target** and **Mirror left/right** leave it alone until you unlock it. The lock is saved with the placement.
 
 Loading a blueprint, and **Move to my feet** in the Build tab, put its lowest piece at your feet, so a capture whose corner A was above the base does not land underground. Corner A stays the file origin. A restored placement keeps its saved position. Positioning shortcuts appear while you hold a positioning modifier, unless you hide the HUD.
 
@@ -171,7 +175,7 @@ Your active hologram is saved automatically for each character and world, includ
 
 Reconnect with the same character to the same world to restore it. Moving the original blueprint file does not lose the saved plan. **Autobuild is always off after reconnecting.** Chest observations last only for the current world session.
 
-There is one active hologram per character and world. Loading another blueprint replaces it. **Clear hologram** also removes its saved placement. If a save cannot be read, the planner reports the problem and preserves the file.
+There is one active hologram per character and world. Loading another blueprint **parks** the current one with its position, layers and checklist: it appears at the top of the Blueprints tab under *Parked placements*, with its distance from you. **Resume** swaps it back in, parking whatever was active. **Delete** asks for a second click. Up to 20 placements can be parked per character and world. **Clear hologram** discards the active placement without parking it. If a save cannot be read, the planner reports the problem and preserves the file.
 
 ## Files and settings
 
@@ -181,10 +185,10 @@ These paths are relative to your r2modman profile:
 | --- | --- |
 | `BepInEx/config/Schemheim/blueprints` | Imported and captured blueprints |
 | `BepInEx/config/Schemheim/placements` | Saved holograms and gathering notes |
-| `BepInEx/config/fenari.Schemheim.cfg` | Planner, autobuild, placement and HUD keys; HUD visibility; verify overlay; restrict placement; hologram opacity; blueprint directory |
+| `BepInEx/config/fenari.Schemheim.cfg` | Planner, autobuild, placement and HUD keys; HUD visibility; verify overlay; restrict placement; hologram opacity; positioning keys; blueprint directory |
 | `BepInEx/LogOutput.log` | Mod loading messages and errors |
 
-The configuration file is created on first launch. The positioning modifier combinations are currently fixed.
+The configuration file is created on first launch. Its `Positioning` section sets the keys held with the mouse wheel: `Move modifier` (Ctrl), `Height modifier` (Alt), `Sideways key` (X) and `Large step modifier` (Shift). They apply to the hologram and to capture corners, and the on-screen hints follow them. Ctrl, Alt, Shift and Cmd work from either side of the keyboard. If two keys are the same or one is unset, the defaults are used and the log says why.
 
 Switching from Buildheim or PlanBuild preserves your setup: Schemheim copies `augusdogus.Buildheim.cfg` (or, failing that, `marcopogo.PlanBuild.cfg`) into its new config file if one does not already exist, including custom keys and blueprint directories. If the profile already has `BepInEx/config/Buildheim` or `BepInEx/config/PlanBuild` and no Schemheim data folder, it continues using that existing folder for blueprints and saved placements. Fresh installs use the Schemheim paths above. Original files are preserved.
 
@@ -194,7 +198,7 @@ Schemheim reads `.blueprint` and `.vbuild` files, up to **10,000 pieces** and **
 
 - Terrain edits and container contents are not applied. Custom snap markers are preserved and used by **Snap to target**.
 - Pieces with nonstandard scales can be displayed but cannot be placed by hammer assistance.
-- Modded pieces require their original piece mods, including on the server when those mods require it.
+- Modded pieces require their original piece mods, including on the server when those mods require it. When some are missing, loading names them, most frequent first, and `BepInEx/LogOutput.log` lists them all.
 - Assisted building requires resource costs. Disable the world's free-build setting to use it.
 
 When switching from the original PlanBuild, finish or remove its shared plans with the original mod first and back up affected worlds and characters. This version does not migrate its plan objects, runes, Plan Hammer, or totems. Existing local blueprint files can still be imported.
