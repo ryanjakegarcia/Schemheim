@@ -132,5 +132,10 @@ For blueprint snapping (issue #6):
 - Aim at terrain or a piece with no snap points. The action must explain the failure and leave the hologram unchanged. Check a blueprint whose pieces have no snap points too.
 - Check the Build tab at different UI scales. Snap controls, positioning hints, placement buttons, and status must not overlap. Verify manual movement and normal hammer building still work after snapping.
 
+For hologram drop height (issue #3):
+
+- Capture a building with corner A clicked above its floor, load it, and check that the lowest piece is at your feet rather than underground. **Move to my feet** must do the same.
+- Reconnect: a restored placement must stay where it was saved.
+
 The client plugin does not require an asset-bundle build. Editable banner and
 icon sources live in `assets/artwork/`.
