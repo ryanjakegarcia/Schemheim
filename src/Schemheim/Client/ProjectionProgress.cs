@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace PlanBuild.Client
@@ -55,6 +56,22 @@ namespace PlanBuild.Client
             for (int i = 0; i < actualPieces.Count; i++)
                 if (!result.ActualClaimed[i] && bounds.Contains(actual[i].Position)) extras.Add(actualPieces[i]);
             projection.SetExtras(extras);
+        }
+
+        // Terrain under the bottom layer, from loaded terrain only. Ignores pieces, so foundations
+        // already built do not hide a slope.
+        public static GroundCheck.Result Ground(BlueprintProjection projection)
+        {
+            if (!ZoneSystem.instance) return default;
+            var bottom = projection.Pieces.Where(piece => GroundCheck.InBottomBand(piece.Entry.posY, projection.LowestOrigin)).ToList();
+            int stride = GroundCheck.Stride(bottom.Count);
+            var samples = new List<(float, float)>();
+            for (int i = 0; i < bottom.Count; i += stride)
+            {
+                var position = projection.PiecePosition(bottom[i]);
+                if (ZoneSystem.instance.GetGroundHeight(position, out float height)) samples.Add((position.y, height));
+            }
+            return GroundCheck.Measure(samples);
         }
     }
 }

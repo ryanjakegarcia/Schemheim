@@ -125,6 +125,8 @@ namespace PlanBuild.Client
         public Vector3 Position { get; set; }
         public float Yaw { get; set; }
         public bool Enabled { get; set; } = true;
+        // Short terrain summary for the bottom layer, refreshed by the planner.
+        public string GroundSummary { get; set; } = string.Empty;
         // Tint mismatches and draw extras. Off, the hologram shows only what is left to build.
         public bool ShowVerification { get; set; } = true;
         public Quaternion Rotation => Quaternion.Euler(0, Yaw, 0);
