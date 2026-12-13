@@ -26,6 +26,7 @@ namespace PlanBuild.Client
         public BuildMode Mode { get; private set; } = BuildMode.Assisted;
         public MaterialChecklist Materials { get; } = new MaterialChecklist();
         public string[] Files { get; private set; } = Array.Empty<string>();
+        public IReadOnlyList<ParkedPlacement> Parked { get; private set; } = Array.Empty<ParkedPlacement>();
         public string Status { get; private set; } = "Choose a blueprint or select a box to capture a building.";
         public bool Visible { get; private set; }
         public string BuildStatus => controls.Held ? "Positioning hologram. Release modifiers to build." : assistance.Status;
@@ -236,6 +237,62 @@ namespace PlanBuild.Client
         {
             if (BlueprintLibrary.TryList(Config.Directory.Value, out var found, out var error)) Files = found;
             else Status = error;
+            RefreshParked();
+        }
+
+        public sealed class ParkedPlacement
+        {
+            public string Path { get; }
+            public string Name { get; }
+            public Vector3? Position { get; }
+            public ParkedPlacement(string path, string name, Vector3? position) { Path = path; Name = name; Position = position; }
+        }
+
+        private void RefreshParked()
+        {
+            var parked = new List<ParkedPlacement>();
+            foreach (string path in session.ParkedPaths())
+                parked.Add(PlacementStore.TryRead(path, out var save, out _)
+                    ? new ParkedPlacement(path, save.Name, new Vector3(save.X, save.Y, save.Z))
+                    : new ParkedPlacement(path, Path.GetFileNameWithoutExtension(path) + " (unreadable)", null));
+            Parked = parked;
+        }
+
+        // Set the current placement aside so loading or resuming another one does not discard it.
+        private bool ParkCurrent(out bool parked)
+        {
+            parked = false;
+            if (Projection == null || !session.Active) return true;
+            if (!session.Park(Projection, Mode, Materials, out var error)) { Status = error; return false; }
+            parked = true;
+            return true;
+        }
+
+        public void Resume(ParkedPlacement placement)
+        {
+            if (!session.Active) { Status = "Join a world before resuming a parked placement."; return; }
+            if (!PlacementStore.TryRead(placement.Path, out var save, out var error) ||
+                !TryPrepare(save, out var document, out var projection, out error))
+            {
+                Status = (error.Length > 0 ? error : "That parked placement no longer exists.") + " Delete it or refresh the list.";
+                RefreshParked();
+                return;
+            }
+            if (!ParkCurrent(out bool parked)) { projection.Dispose(); return; }
+            ResetProjection();
+            Apply(save, document, projection, out bool restoredLayer);
+            session.SetDocument(document);
+            SaveSession();
+            string removal = PlacementStore.TryClear(placement.Path, out error) ? "" : " " + error;
+            RefreshParked();
+            Status = $"Resumed {save.Name}." + (parked ? " The previous placement is parked." : "") +
+                (restoredLayer ? "" : " Its saved layer was invalid, so all layers show.") + removal + Unavailable(Projection);
+        }
+
+        public void DeleteParked(ParkedPlacement placement)
+        {
+            Status = PlacementStore.TryClear(placement.Path, out var error) ? $"Deleted the parked placement {placement.Name}." : error;
+            RefreshParked();
         }
 
         public void OpenBlueprintFolder()
@@ -282,6 +339,7 @@ namespace PlanBuild.Client
         {
             if (!BlueprintLibrary.TryLoad(file, out var document, out var error) ||
                 !BlueprintProjection.TryCreate(document, out var next, out error)) { Status = error; return false; }
+            if (!ParkCurrent(out bool parked)) { next.Dispose(); return false; }
             ResetProjection();
             session.SetDocument(document);
             this.document = document;
@@ -290,6 +348,7 @@ namespace PlanBuild.Client
             ProjectionProgress.Refresh(Projection);
             Status = Projection.MissingPrefabs > 0 ? "Blueprint loaded." + Unavailable(Projection)
                 : "Blueprint loaded. Close the planner to position it with modifier keys and the wheel.";
+            if (parked) { Status += " The previous placement is parked in Blueprints."; RefreshParked(); }
             SaveSession();
             return true;
         }
@@ -408,20 +467,11 @@ namespace PlanBuild.Client
             string directory = Path.Combine(Config.DataDirectory, "placements");
             if (!session.Open(directory, ZNet.instance.GetWorldUID(), Player.m_localPlayer.GetPlayerID(), out var save, out var error))
             { if (error.Length > 0) Status = error; return; }
-            if (!BlueprintDocument.TryParse(save.Name, save.Blueprint, false, out var document, out error) ||
-                !BlueprintProjection.TryCreate(document, out var restored, out error))
+            if (!TryPrepare(save, out var document, out var restored, out error))
             { Status = "Saved hologram could not be restored. " + error; return; }
-            Projection = restored;
+            Apply(save, document, restored, out bool restoredLayer);
             session.SetDocument(document);
-            this.document = document;
-            Projection.Position = new Vector3(save.X, save.Y, save.Z);
-            Projection.Yaw = save.Yaw;
-            Projection.Enabled = !save.Disabled;
-            Projection.Layers.SetHeight(save.LayerHeight);
-            bool restoredLayer = Projection.Layers.Restore(save.Layer, (LayerMode)save.LayerMode, save.LayerEnd);
-            Mode = save.PreviewOnly ? BuildMode.Guide : BuildMode.Assisted;
-            foreach (string material in save.CheckedMaterials) Materials.Check(material, true);
-            ProjectionProgress.Refresh(Projection);
+            RefreshParked();
             Status = (restoredLayer ? "Saved hologram restored. Autobuild is off." : "Saved hologram restored with all layers; its saved layer was invalid. Autobuild is off.") +
                 Unavailable(Projection);
             if (!PlacementEnabled) Status += $" Placement is disabled. Press {Config.PlacementKey.Value} or enable it in Build.";
@@ -432,6 +482,28 @@ namespace PlanBuild.Client
             if (projection.MissingPrefabs == 0) return string.Empty;
             MissingPieces.Log(projection.Name, projection.MissingNames);
             return " " + MissingPieces.Status(projection.MissingNames);
+        }
+
+        private static bool TryPrepare(PlacementSave save, out BlueprintDocument document, out BlueprintProjection projection, out string error)
+        {
+            projection = null;
+            return BlueprintDocument.TryParse(save.Name, save.Blueprint, false, out document, out error) &&
+                BlueprintProjection.TryCreate(document, out projection, out error);
+        }
+
+        private void Apply(PlacementSave save, BlueprintDocument document, BlueprintProjection projection, out bool restoredLayer)
+        {
+            Projection = projection;
+            this.document = document;
+            Projection.Position = new Vector3(save.X, save.Y, save.Z);
+            Projection.Yaw = save.Yaw;
+            Projection.Enabled = !save.Disabled;
+            Projection.Layers.SetHeight(save.LayerHeight);
+            restoredLayer = Projection.Layers.Restore(save.Layer, (LayerMode)save.LayerMode, save.LayerEnd);
+            Mode = save.PreviewOnly ? BuildMode.Guide : BuildMode.Assisted;
+            foreach (string material in save.CheckedMaterials) Materials.Check(material, true);
+            ProjectionProgress.Refresh(Projection);
+            UpdateAssistance();
         }
 
         private void SaveSession()

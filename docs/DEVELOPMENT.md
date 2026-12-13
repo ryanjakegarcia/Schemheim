@@ -137,6 +137,11 @@ For hologram drop height (issue #3):
 - Capture a building with corner A clicked above its floor, load it, and check that the lowest piece is at your feet rather than underground. **Move to my feet** must do the same.
 - Reconnect: a restored placement must stay where it was saved.
 
+For unavailable pieces:
+
+- Load a blueprint that uses pieces from a mod you do not have, or edit a piece name in a copy to something that does not exist. The status must name the missing pieces, most frequent first, cut after four, and fit in the status area. `LogOutput.log` must list every name with its count. Reconnect: the restore message must name them too.
+- A blueprint made only of missing pieces must refuse to load and name them.
+
 For positioning keys:
 
 - With default config, Ctrl/Alt/X/Shift behave as before, from either side of the keyboard. Holding Ctrl doesn't crouch and Ctrl + X doesn't sit while positioning.
@@ -150,10 +155,13 @@ For mirroring:
 - Check stairs, a door, a 26° roof and a roof corner in a mirrored copy, and note which pieces need a manual turn so the README list can be precise.
 - With autobuild running, mirroring must switch back to Assisted.
 
-For unavailable pieces:
+For parked placements:
 
-- Load a blueprint that uses pieces from a mod you do not have, or edit a piece name in a copy to something that does not exist. The status must name the missing pieces, most frequent first, cut after four, and fit in the status area. `LogOutput.log` must list every name with its count. Reconnect: the restore message must name them too.
-- A blueprint made only of missing pieces must refuse to load and name them.
+- Load blueprint A, move it, pick Range layers and check two materials. Load blueprint B: the status must say A was parked, and the Blueprints tab must list A with its distance. Resume A: position, layers and checks must come back, and B must now be parked.
+- Reconnect: the active placement restores as before and the parked list is still there.
+- Delete: the first click shows Confirm, the second removes it. Clicking another row cancels the armed delete.
+- Park 20, then load another: the load must be refused with a message, and the active placement must be unchanged.
+- **Clear hologram** must not create a parked entry.
 
 For layer modes:
 
@@ -161,6 +169,7 @@ For layer modes:
 - In Range, **Top +** and **Top -** change only the top; **Previous** and **Next** move the whole range and stop at the edges. Both buttons are disabled outside Range.
 - Reconnect and check the mode and range return. Restore a placement saved by an older build: it must come back as Single on its saved layer.
 - Change `Hologram opacity` while the hologram is visible. Only the cyan pieces change; red, orange and magenta keep their opacity.
+
 For material export:
 
 - In the Materials tab, choose **Export CSV** for the whole blueprint and for **Shown layers**. The status must name the file in the `exports` folder, and a second export must not replace the first.
