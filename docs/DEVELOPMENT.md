@@ -136,6 +136,12 @@ For hologram drop height (issue #3):
 
 - Capture a building with corner A clicked above its floor, load it, and check that the lowest piece is at your feet rather than underground. **Move to my feet** must do the same.
 - Reconnect: a restored placement must stay where it was saved.
+For layer modes:
+
+- In the Build tab, cycle **Mode** through Single, Above, Below and Range. The hologram, hover HUD, click-to-build and autobuild must all use the shown layers only. The layer label must read, for example, `Layers 3-5 (above)`.
+- In Range, **Top +** and **Top -** change only the top; **Previous** and **Next** move the whole range and stop at the edges. Both buttons are disabled outside Range.
+- Reconnect and check the mode and range return. Restore a placement saved by an older build: it must come back as Single on its saved layer.
+- Change `Hologram opacity` while the hologram is visible. Only the cyan pieces change; red, orange and magenta keep their opacity.
 
 The client plugin does not require an asset-bundle build. Editable banner and
 icon sources live in `assets/artwork/`.
