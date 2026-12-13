@@ -67,6 +67,8 @@ Use these with a hologram loaded and the planner closed. Movement follows your c
 | **F7** | Enable or disable the current placement while the planner is closed |
 | **F8** | Show or hide Schemheim's HUD while the planner is closed |
 
+Ctrl, Alt, X and Shift are the defaults. The `Positioning` config section can change them (see [Files and settings](#files-and-settings)).
+
 The Build tab's **Snap to target** action aligns the closest snap point in the loaded blueprint with the snap point on the building you aimed at. Position and rotate the hologram roughly first, aim near the desired connection on an existing piece, then open the planner and click the action. Rotation stays unchanged. Custom `#SnapPoints` markers are used when present; otherwise Schemheim reads the native snap points from the blueprint's pieces, including old captures and `.vbuild` files. If either side has no snap points or the aim misses a building, the position is left unchanged.
 
 Normal steps are **0.1 m** and **22.5°**. Hold Shift for **1 m** and **90°**. Rotation lands on the normal hammer's angle grid, so blueprints whose pieces use standard angles remain compatible with ordinary hammer replacements. Existing saved placements keep their exact angles until you explicitly rotate them. Imported blueprints can still contain nonstandard piece angles.
@@ -75,15 +77,21 @@ Building pauses while positioning modifiers are held, and the wheel does not als
 
 The planner slides open and closed with Valheim's inventory timing and uses its opening and closing sounds. Closing releases controls immediately; toggling again during the slide reverses its direction.
 
-The Build tab title also compares the bottom layer with the terrain under it, for example `ground: 4 float ≤1.2 m, 2 buried ≤0.5 m` or `ground OK`. It counts pieces more than 0.3 m above or below the ground, so you know whether to raise the ground, dig, or move the hologram. Only loaded terrain is checked; built pieces do not count as ground.
-
-Schemheim also estimates structural support before you build. It runs Valheim's support rule over the blueprint's own pieces: pieces touching terrain hold full support, support falls off with distance, faster sideways than downward, and each material has its own limits. Pieces that are already built use the support the game reports. The Build tab counts the pieces that would lack support (`| 3 unsupported`), and the crosshair info names them (`would lack support (7/10)`). It is an estimate: pieces resting on rocks, or on buildings outside the blueprint, show as unsupported even when they would hold.
-
-**Mirror left/right** in the Build tab flips the loaded blueprint across its own left-right axis, in place: position, rotation and layer choice stay, and the mirrored copy is what the placement saves. Click it again to undo. **Save as blueprint** writes the loaded blueprint, mirrored or not, to your blueprint folder as `<name> mirrored.blueprint` or `<name> copy.blueprint`, numbered if that name is taken. It never overwrites a file. Pieces that look the same from both sides (walls, floors, beams, stairs, most roofs) land exactly. One-sided pieces such as roof corners keep their own shape, so they may need turning by hand.
-
 **Unlocked/Locked** beside the position readout in the Build tab freezes the hologram: the positioning keys, **Move to my feet**, **Snap to target** and **Mirror left/right** leave it alone until you unlock it. The lock is saved with the placement.
 
 Loading a blueprint, and **Move to my feet** in the Build tab, put its lowest piece at your feet, so a capture whose corner A was above the base does not land underground. Corner A stays the file origin. A restored placement keeps its saved position. Positioning shortcuts appear while you hold a positioning modifier, unless you hide the HUD.
+
+### Mirror and save copies
+
+**Mirror left/right** in the Build tab flips the loaded blueprint across its own left-right axis, in place: position, rotation and layer choice stay, and the mirrored copy is what the placement saves. Click it again to undo. Pieces that look the same from both sides (walls, floors, beams, stairs, most roofs) land exactly. One-sided pieces such as roof corners keep their own shape, so they may need turning by hand.
+
+**Save as blueprint** writes the loaded blueprint, mirrored or not, to your blueprint folder as `<name> mirrored.blueprint` or `<name> copy.blueprint`, numbered if that name is taken. It never overwrites a file.
+
+## Check the site before building
+
+The Build tab title compares the bottom layer with the terrain under it, for example `ground: 4 float ≤1.2 m, 2 buried ≤0.5 m` or `ground OK`. It counts pieces more than 0.3 m above or below the ground, so you know whether to raise the ground, dig, or move the hologram. Only loaded terrain is checked; built pieces do not count as ground.
+
+Schemheim also estimates structural support before you build. It runs Valheim's support rule over the blueprint's own pieces: pieces touching terrain hold full support, support falls off with distance, faster sideways than downward, and each material has its own limits. Pieces that are already built use the support the game reports. The Build tab counts the pieces that would lack support (`| 3 unsupported`), and the crosshair info names them (`would lack support (7/10)`). It is an estimate: pieces resting on rocks, or on buildings outside the blueprint, show as unsupported even when they would hold.
 
 ## Choose how to build
 
