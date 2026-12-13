@@ -29,7 +29,7 @@ Download a ZIP from [Releases](https://github.com/ryanjakegarcia/Schemheim/relea
 ## Your first build
 
 1. Press **End**, open **Blueprints**, and click **Open folder** to open your configured blueprint directory. Put `.blueprint` or `.vbuild` files there. Extract downloaded ZIPs first. Subfolders work too. Fresh installs use `BepInEx/config/Schemheim/blueprints` inside your profile.
-2. Return to the Blueprints tab and click **Refresh**. Choose a building to load its hologram and open the **Build** tab.
+2. Return to the Blueprints tab and click **Refresh**. Choose a building to load its hologram and open the **Build** tab. With many files, type in **Filter by name**: every word must appear in the name, in any order, ignoring case.
 3. Close the planner and position the hologram with the shortcuts below. Loading or moving a hologram does not spend materials.
    To align it with an existing building, aim at that building's snap point before opening the planner, then click **Snap to target** in the Build tab.
 4. Open **Materials** to see what you need. Gather supplies and carry the materials for the pieces you want to place.
