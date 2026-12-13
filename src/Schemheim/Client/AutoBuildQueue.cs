@@ -11,11 +11,11 @@ namespace PlanBuild.Client
 
         // Keep the upcoming piece visible between attempts, but recheck eligibility every frame.
         // Preferred pieces (for example ones that would hold if built now) come first; an eligible
-        // piece that is not preferred is chosen only when no preferred one is left, so nothing stalls.
+        // piece that is not preferred is chosen only when a scan finds no preferred one, so nothing
+        // stalls. The choice is kept until its attempt: rescanning every frame would test every piece.
         public int? Next(int count, float now, Func<int, bool> eligible, Func<int, bool> preferred = null)
         {
-            if (selectedIndex.HasValue && selectedIndex.Value < count && eligible(selectedIndex.Value) &&
-                (preferred == null || preferred(selectedIndex.Value) || !AnyPreferred(count, eligible, preferred)))
+            if (selectedIndex.HasValue && selectedIndex.Value < count && eligible(selectedIndex.Value))
                 return selectedIndex;
             selectedIndex = null;
             if (count <= 0 || now < nextScan) return null;
@@ -42,11 +42,6 @@ namespace PlanBuild.Client
             return index;
         }
 
-        private static bool AnyPreferred(int count, Func<int, bool> eligible, Func<int, bool> preferred)
-        {
-            for (int i = 0; i < count; i++) if (eligible(i) && preferred(i)) return true;
-            return false;
-        }
 
         public bool TryAttempt(float now)
         {

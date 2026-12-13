@@ -36,13 +36,19 @@ namespace PlanBuildTest
         }
 
         [TestMethod]
-        public void AFallbackTargetGivesWayWhenAPreferredPieceAppears()
+        public void AFallbackTargetGivesWayAfterItsAttempt()
         {
             var queue = new AutoBuildQueue();
             bool ready = false;
-            Assert.AreEqual(0, queue.Next(2, 0f, _ => true, index => ready && index == 1));
+            int checks = 0;
+            bool Eligible(int index) { checks++; return true; }
+            Assert.AreEqual(0, queue.Next(3, 0f, Eligible, index => ready && index == 2));
             ready = true;
-            Assert.AreEqual(1, queue.Next(2, 0.1f, _ => true, index => ready && index == 1));
+            checks = 0;
+            Assert.AreEqual(0, queue.Next(3, 0.1f, Eligible, index => ready && index == 2), "kept until attempted");
+            Assert.AreEqual(1, checks, "only the current target is rechecked between scans");
+            Assert.IsTrue(queue.TryAttempt(0.5f));
+            Assert.AreEqual(2, queue.Next(3, 0.5f, Eligible, index => ready && index == 2));
         }
 
         [TestMethod]
