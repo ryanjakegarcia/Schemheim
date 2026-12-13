@@ -143,6 +143,12 @@ For the ground check:
 - Check that a big blueprint (thousands of pieces) does not stutter while positioning.
 - Note whether the 0.3 m tolerance and the 0.5 m bottom band suit floors, walls and stone foundations. Pieces whose origin is not at their base may need per-piece offsets.
 
+For Undo move:
+
+- Load a blueprint: **Undo move** must be greyed out. Scroll it forward a few steps without pausing, wait a second, then rotate it. Undo must first undo the rotation, then the whole scroll at once, then grey out.
+- **Move to my feet** and **Snap to target** must each undo in one click. Lock the position: Undo move must grey out and refuse. Mirror or load another blueprint: the history must start empty.
+- The shorter position readout (`Height … m | rotation …°`), Undo move and the lock button must fit on one row.
+
 For the support estimate:
 
 - `SupportBenchmarkTests` solves synthetic 10,000-piece floors and towers and prints the timings with `dotnet test --logger "console;verbosity=detailed"`. On a desktop, finding neighbours takes about 20 to 60 ms and solving 5 to 40 ms. In game, compare the stutter on a big blueprint with those numbers.

@@ -22,7 +22,7 @@ namespace PlanBuild.Client
         private GameObject buildControls;
         private Text buildTitle, modeDescription, layerLabel, positionLabel, positionHints, status;
         private Text placementToggle, hudToggle, verifyToggle, restrictToggle, layerModeToggle;
-        private Button rangeShrink, rangeGrow;
+        private Button rangeShrink, rangeGrow, undoMove;
         private Slider layerHeight;
         private ScrollRect library;
         // A parked placement is deleted on the second click, so one stray click cannot lose it.
@@ -205,7 +205,8 @@ namespace PlanBuild.Client
                 value => planner.Projection?.Layers.SetHeight(Mathf.Round(value * 2) / 2));
             rangeShrink = PlannerWidgets.Button(body, "Top -", 490, 184, 74, () => planner.Projection.Layers.MoveEnd(-1));
             rangeGrow = PlannerWidgets.Button(body, "Top +", 570, 184, 74, () => planner.Projection.Layers.MoveEnd(1));
-            positionLabel = PlannerWidgets.Label(body, "", 0, 224, 520, 30, 18, true);
+            positionLabel = PlannerWidgets.Label(body, "", 0, 224, 396, 30, 18, true);
+            undoMove = PlannerWidgets.Button(body, "Undo move", 406, 220, 114, planner.UndoMove);
             lockToggle = PlannerWidgets.Button(body, "Unlocked", 530, 220, 114, planner.ToggleLock).GetComponentInChildren<Text>();
             positionHints = PlannerWidgets.Label(body, ProjectionControls.Hints, 0, 256, 644, 42, 16);
             placementToggle = PlannerWidgets.Button(body, "Disable placement", 0, 300, 210,
@@ -260,7 +261,8 @@ namespace PlanBuild.Client
             rangeShrink.interactable = rangeGrow.interactable = layers.Mode == LayerMode.Range && layers.Selected.HasValue;
             lockToggle.text = projection.Locked ? "Locked" : "Unlocked";
             positionHints.text = projection.Locked ? "Position locked. Click Locked to move the hologram again." : ProjectionControls.Hints;
-            positionLabel.text = $"Position hologram | height {projection.Position.y:0.0} m | rotation {projection.Yaw:0.#}°";
+            positionLabel.text = $"Height {projection.Position.y:0.0} m | rotation {projection.Yaw:0.#}°";
+            undoMove.interactable = planner.CanUndoMove && !projection.Locked;
         }
 
         private void CreateLibrary(Transform parent)
