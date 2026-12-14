@@ -22,6 +22,7 @@
 - Loading another blueprint parks the current placement instead of discarding it. The Blueprints tab lists parked placements (up to 20 per character and world) with Resume and two-click Delete. Each row says how far away it is and how long ago it was parked.
 - List blueprints in subfolders as `folder/name`, so files with the same name stay apart.
 - Add a **Filter by name or folder** box to the Blueprints tab. Every typed word must appear in the name or its folder path, in any order, ignoring case. It filters parked placements too.
+- Turn the Blueprints tab into a browser. Each row shows a top-down footprint thumbnail (shaded by height, computed from piece positions), the piece count and tags. Automatic tags: size (`small`, `medium`, `large`), main material (`wood`, `stone`, `iron`, `darkwood` and others), `snap` when the blueprint has snap points, and its folder names. **Tags** on a row adds your own tags, saved in `.schemheim-tags.json` in the blueprint folder; an unreadable tag file is reported and never overwritten. The search box now matches tags as well, and `tag:wood` matches tags only. Files are read a few per frame, files over 8 MB get no thumbnail, and thumbnails are made only for rows on screen.
 - Add **Save as blueprint** to the Build tab: writes the loaded (for example mirrored) blueprint to the blueprint folder as a new, numbered file, never overwriting.
 - Name the pieces a blueprint needs but the game cannot show (missing piece mods) when it loads or restores, most frequent first, and log the full list.
 - Import more community files: keep PlanBuild's `#Creator`, `#Description` (also the old multi-line section) and `#Category` headers and write them back in copies; read Infinity Hammer / Expand World files (lowercase headers, `#Center`, `#Coordinates`, `#Rotation`, data and chance columns, `#TerrainHeight`/`#TerrainPaint` and unknown sections are skipped); skip comment lines, byte order marks and Windows line endings; keep commas in sign text. A bad line names its line number and the field that is wrong. Loading says when a file's terrain section is not applied, and the missing-piece warning says how many of the blueprint's pieces it is.
@@ -51,6 +52,7 @@
 
 - List materials still to gather first in the Materials tab, and say how many are left.
 - Export the Materials tab as a CSV file to the `exports` folder, for the whole blueprint or the shown layers.
+- Copy a plain-text shopping list from the Materials tab to the clipboard, with totals and a section per crafting station.
 
 ## Buildheim history
 

@@ -113,6 +113,22 @@ namespace PlanBuild.Client
             return scroll;
         }
 
+        // A picture on a dark square; the RawImage starts hidden until it has a texture.
+        public static RawImage Picture(Transform parent, float x, float y, float size)
+        {
+            var frame = Group(parent, x, y, size, size);
+            var background = frame.AddComponent<Image>();
+            background.color = new Color(0, 0, 0, 0.45f);
+            background.raycastTarget = false;
+            var obj = new GameObject("Planner picture", typeof(RectTransform));
+            obj.transform.SetParent(frame.transform, false);
+            Place(obj, 0, 0, size, size);
+            var picture = obj.AddComponent<RawImage>();
+            picture.raycastTarget = false;
+            picture.enabled = false;
+            return picture;
+        }
+
         public static void Clear(Transform parent)
         {
             foreach (Transform child in parent)

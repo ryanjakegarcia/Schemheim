@@ -29,7 +29,7 @@ Download a ZIP from [Releases](https://github.com/ryanjakegarcia/Schemheim/relea
 ## Your first build
 
 1. Press **End**, open **Blueprints**, and click **Open folder** to open your configured blueprint directory. Put `.blueprint` or `.vbuild` files there. Extract downloaded ZIPs first. Subfolders work too. Fresh installs use `BepInEx/config/Schemheim/blueprints` inside your profile.
-2. Return to the Blueprints tab and click **Refresh**. Choose a building to load its hologram and open the **Build** tab. Blueprints in subfolders show as `folder/name`. With many files, type in **Filter by name or folder**: every word must appear in the name or its folder path, in any order, ignoring case.
+2. Return to the Blueprints tab and click **Refresh**. Choose a building to load its hologram and open the **Build** tab. Blueprints in subfolders show as `folder/name`. Each row shows a top-down footprint thumbnail, the piece count and tags: size (`small`, `medium`, `large`), main material such as `wood` or `stone`, `snap` for blueprints with snap points, and folder names. Click **Tags** on a row to add your own; they are saved in `.schemheim-tags.json` in the blueprint folder. With many files, type in the search box: every word must appear in the name, its folder path or a tag, in any order, ignoring case. `tag:wood` matches tags only.
 3. Close the planner and position the hologram with the shortcuts below. Loading or moving a hologram does not spend materials.
    To align it with an existing building, aim at that building's snap point before opening the planner, then click **Snap to target** in the Build tab.
 4. Open **Materials** to see what you need. Gather supplies and carry the materials for the pieces you want to place.
@@ -164,7 +164,7 @@ Aim at any hologram piece, with or without a hammer, and the HUD names it, its s
 
 ## Materials and gathering
 
-The Materials tab lists costs for unfinished pieces. Switch between the whole blueprint and the layers the hologram shows (**Shown layers**). **Export CSV** saves the current view, with need, bag, chest and gather counts and your checkmarks, to `BepInEx/config/Schemheim/exports/` as a spreadsheet-ready file. Exports are never overwritten.
+The Materials tab lists costs for unfinished pieces. Switch between the whole blueprint and the layers the hologram shows (**Shown layers**). **Export CSV** saves the current view, with need, bag, chest and gather counts and your checkmarks, to `BepInEx/config/Schemheim/exports/` as a spreadsheet-ready file. Exports are never overwritten. **Copy list** puts a plain-text shopping list for the same view on the clipboard: material totals, then the materials and piece count for each crafting station, with pieces that need no station last.
 
 | Column | Meaning |
 | --- | --- |
