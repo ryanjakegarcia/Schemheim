@@ -79,6 +79,8 @@ The planner slides open and closed with Valheim's inventory timing and uses its 
 
 **Unlocked/Locked** beside the position readout in the Build tab freezes the hologram: the positioning keys, **Move to my feet**, **Snap to target** and **Mirror left/right** leave it alone until you unlock it. The lock is saved with the placement.
 
+**Fit to ground** moves the hologram up or down so its bottom layer rests on the terrain: the piece highest above the ground ends up on it, so nothing floats and the rest sink in. Use it after dropping a blueprint on a slope, then check the ground summary in the Build tab title.
+
 **Undo move** beside it puts the hologram back where it was before the last move, up to 20 moves back. Wheel steps less than a second apart, a **Move to my feet** and a **Snap to target** each count as one move. Loading, resuming or mirroring a blueprint starts a fresh history.
 
 Loading a blueprint, and **Move to my feet** in the Build tab, put its lowest piece at your feet, so a capture whose corner A was above the base does not land underground. Corner A stays the file origin. A restored placement keeps its saved position. Positioning shortcuts appear while you hold a positioning modifier, unless you hide the HUD.

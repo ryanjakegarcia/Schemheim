@@ -143,6 +143,11 @@ For the ground check:
 - Check that a big blueprint (thousands of pieces) does not stutter while positioning.
 - Note whether the 0.3 m tolerance and the 0.5 m bottom band suit floors, walls and stone foundations. Pieces whose origin is not at their base may need per-piece offsets.
 
+For Fit to ground:
+
+- Drop a flat-bottomed blueprint on a slope and click **Fit to ground**: the title must stop reporting floating pieces, and the status must say how far it moved. Click it again: it must say the bottom layer already rests on the ground. **Undo move** must undo it. With the position locked it must refuse.
+- The four buttons on the placement row (Disable placement, Move to my feet, Fit to ground, Clear hologram) must be readable; their labels shrink to fit.
+
 For Undo move:
 
 - Load a blueprint: **Undo move** must be greyed out. Scroll it forward a few steps without pausing, wait a second, then rotate it. Undo must first undo the rotation, then the whole scroll at once, then grey out.
