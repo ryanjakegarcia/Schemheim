@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Jotunn.Managers;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace PlanBuild.Client
@@ -38,6 +39,10 @@ namespace PlanBuild.Client
         private Button tagSave;
         private string tagTarget;
         private int shownTagsRevision = -1;
+        // The row under the pointer, whose details replace the hint under the list.
+        private string hoveredPath;
+        private string shownHover;
+        private static readonly Color BadgeColor = new Color(1f, 0.45f, 0.35f);
         private Text lockToggle;
         private MaterialsPanel materials;
         private CapturePanel capture;
@@ -326,12 +331,46 @@ namespace PlanBuild.Client
             public float Top;
             public RawImage Picture;
             public Text Detail;
+            public Text Badge;
             public int Revision = -1, TagsRevision = -1;
+        }
+
+        // Reports the pointer entering and leaving a row. Only these two handlers, so scrolling and
+        // dragging still reach the list (an EventTrigger would swallow them).
+        private sealed class RowHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+        {
+            public Action<bool> Changed;
+            public void OnPointerEnter(PointerEventData eventData) => Changed?.Invoke(true);
+            public void OnPointerExit(PointerEventData eventData) => Changed?.Invoke(false);
+        }
+
+        private void Hover(string path, bool inside)
+        {
+            if (inside) hoveredPath = path;
+            else if (hoveredPath == path) hoveredPath = null;
+            ShowHover();
+        }
+
+        // The hovered blueprint's details in the line under the list, unless the tag editor is open there.
+        private void ShowHover()
+        {
+            if (tagTarget != null || !tagLabel) return;
+            var entry = hoveredPath == null ? null : browser.Get(hoveredPath);
+            string key = entry == null ? null : $"{entry.Path}|{entry.Revision}";
+            if (key == shownHover) return;
+            shownHover = key;
+            if (entry == null) { ShowTagEditor(null); return; }
+            // Up to three lines; 48 px still ends above the status line at 620.
+            tagLabel.rectTransform.sizeDelta = new Vector2(PlannerWidgets.ContentWidth, 48);
+            tagLabel.text = entry.Details != null
+                ? entry.Name + ": " + string.Join("\n", entry.Details.Lines())
+                : entry.Name + ": " + Detail(entry);
         }
 
         private void ShowTagEditor(string name)
         {
             tagTarget = name;
+            shownHover = null;
             bool editing = name != null;
             if (tagInput) { tagInput.gameObject.SetActive(editing); tagInput.text = editing ? string.Join(" ", browser.UserTags(name)) : ""; }
             if (tagSave) tagSave.gameObject.SetActive(editing);
@@ -382,6 +421,7 @@ namespace PlanBuild.Client
                     row.Revision = entry.Revision;
                     row.TagsRevision = browser.UserTagsRevision;
                     row.Detail.text = Detail(entry);
+                    if (row.Badge) row.Badge.text = entry.Details?.Badge ?? "";
                     // The file may have changed: drop the old picture so the new one is fetched.
                     if (row.Picture) row.Picture.texture = null;
                 }
@@ -391,12 +431,13 @@ namespace PlanBuild.Client
                 // A texture evicted from the cache is destroyed: hide it rather than draw a white square.
                 row.Picture.enabled = row.Picture.texture;
             }
+            if (hoveredPath != null) ShowHover();
         }
 
         private string Detail(BlueprintBrowser.Entry entry)
         {
             string tags = string.Join(", ", browser.Tags(entry.Path));
-            string what = entry.State == BlueprintBrowser.State.Ready ? $"{entry.Pieces} pieces"
+            string what = entry.State == BlueprintBrowser.State.Ready ? entry.Details?.RowLine ?? $"{entry.Pieces} pieces"
                 : entry.State == BlueprintBrowser.State.TooLarge ? "Over 8 MB: no preview"
                 : entry.State == BlueprintBrowser.State.Failed ? "Cannot read: no preview"
                 : entry.State == BlueprintBrowser.State.Skipped ? "Library too large to preview"
@@ -458,10 +499,18 @@ namespace PlanBuild.Client
                 var open = PlannerWidgets.Button(library.content, name, 60, top + 2, 470,
                     () => { armedDelete = null; if (planner.Load(file)) Select(Tab.Build); }, 30);
                 PlannerWidgets.ShrinkToFit(open);
-                var detail = PlannerWidgets.Label(library.content, "", 66, top + 32, 464, 22, 14);
+                open.gameObject.AddComponent<RowHover>().Changed = inside => Hover(file, inside);
+                var detail = PlannerWidgets.Label(library.content, "", 66, top + 32, 352, 22, 14);
+                var badge = PlannerWidgets.Label(library.content, "", 422, top + 32, 108, 22, 14);
+                detail.resizeTextForBestFit = true;
+                detail.resizeTextMinSize = 11;
+                detail.resizeTextMaxSize = 14;
+                badge.alignment = TextAnchor.MiddleRight;
+                badge.color = BadgeColor;
                 PlannerWidgets.Button(library.content, "Tags", 538, top + 10, 78, () => ShowTagEditor(name));
-                rows.Add(new LibraryRow { Path = file, Top = top, Picture = picture, Detail = detail });
+                rows.Add(new LibraryRow { Path = file, Top = top, Picture = picture, Detail = detail, Badge = badge });
             }
+            if (hoveredPath != null && !rows.Any(listed => listed.Path == hoveredPath)) Hover(hoveredPath, false);
             if (row == 0) PlannerWidgets.Label(library.content, planner.Files.Length > 0
                 ? $"No blueprints match \"{query.Trim()}\". Clear the filter to see all {planner.Files.Length}." +
                     (browser.Complete ? "" : " Tags are still being read.")

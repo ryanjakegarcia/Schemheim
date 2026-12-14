@@ -27,6 +27,8 @@ namespace PlanBuild.Client
             public bool Checked;
             public State State = State.Pending;
             public int Pieces;
+            // Size, counts, metadata and unavailable pieces; null unless State is Ready.
+            public BlueprintDetails Details;
             public IReadOnlyList<string> AutoTags = Array.Empty<string>();
             public BlueprintThumbnail Thumbnail;
             // Changes whenever anything shown for this entry changes.
@@ -42,6 +44,8 @@ namespace PlanBuild.Client
         private string syncedDirectory;
         private int cursor;
         private int texturesMade;
+        // Entries whose unavailable count waits for the game's piece list (none at the main menu).
+        private readonly List<Entry> awaitingKnown = new List<Entry>();
         private BlueprintUserTags userTags;
 
         public string UserTagsError { get; private set; } = string.Empty;
@@ -77,6 +81,7 @@ namespace PlanBuild.Client
             }
             entries.Clear();
             foreach (var pair in kept) entries[pair.Key] = pair.Value;
+            awaitingKnown.RemoveAll(entry => !entries.TryGetValue(entry.Path, out var current) || current != entry);
             cursor = 0;
             userTags = BlueprintUserTags.Load(directory ?? string.Empty, out var error);
             UserTagsError = error;
@@ -106,6 +111,7 @@ namespace PlanBuild.Client
         {
             texturesMade = 0;
             clock.Restart();
+            RecheckUnavailable();
             bool any = false;
             if (visible != null)
                 foreach (string path in visible)
@@ -147,7 +153,34 @@ namespace PlanBuild.Client
             var positions = new List<Vector3>(document.Pieces.Count);
             foreach (var piece in document.Pieces) positions.Add(piece.GetPosition());
             entry.AutoTags = BlueprintTags.Derive(document, entry.Name);
+            var details = BlueprintDetails.From(document, Known());
             Set(entry, State.Ready, BlueprintThumbnail.From(positions), document.Pieces.Count, ticks, length);
+            entry.Details = details;
+            if (!details.Checked) awaitingKnown.Add(entry);
+        }
+
+        // The game's piece lookup, or null while there is no ZNetScene (the main menu).
+        private static Func<string, bool> Known()
+        {
+            var scene = ZNetScene.instance;
+            if (!scene) return null;
+            return name => scene.GetPrefab(name);
+        }
+
+        // Counts unavailable pieces for blueprints read before a world was loaded, within the frame budget.
+        private void RecheckUnavailable()
+        {
+            if (awaitingKnown.Count == 0) return;
+            var known = Known();
+            if (known == null) return;
+            while (awaitingKnown.Count > 0 && clock.Elapsed.TotalMilliseconds <= FrameBudgetMs)
+            {
+                var entry = awaitingKnown[awaitingKnown.Count - 1];
+                awaitingKnown.RemoveAt(awaitingKnown.Count - 1);
+                if (entry.Details == null || entry.Details.Checked) continue;
+                entry.Details.Recheck(known);
+                entry.Revision++;
+            }
         }
 
         private void Set(Entry entry, State state, BlueprintThumbnail thumbnail, int pieces, long ticks, long length)
@@ -156,6 +189,7 @@ namespace PlanBuild.Client
             entry.State = state;
             entry.Thumbnail = thumbnail;
             entry.Pieces = pieces;
+            entry.Details = null;
             entry.Ticks = ticks;
             entry.Length = length;
             entry.Revision++;
