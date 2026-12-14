@@ -1,0 +1,19 @@
+#Name:Hillside Cabin
+#Creator:Ragnhild
+#Description:"A two-room cabin for the Meadows.\nLay the floor first, then the walls."
+#Category:Houses
+#SnapPoints
+0;0;0
+4;0;0
+4;0;2
+#Terrain
+square;1;-0.5;1;2;0;0.5;
+circle;3;-0.5;1;1.5;45;0;paved
+#Pieces
+wood_floor;Building;1;0;1;0;0;0;1;"";1;1;1
+wood_floor;Building;3;0;1;0;0;0;1;"";1;1;1
+woodwall;Building;0;1;1;0;0.7071068;0;0.7071068;"";1;1;1
+woodwall;Building;4;1;1;0;0.7071068;0;0.7071068;"";1;1;1
+wood_door;Building;2;1;0;0;0;0;1;"0";1;1;1
+sign;Furniture;2;1.5;2;0;1;0;-4.371139E-08;"Welcome, traveler";1;1;1
+wood_pole2;Building;0;1;0;0;0;0;1;"";1;1.5;1

@@ -56,5 +56,6 @@
     <Compile Include="../../src/Schemheim/Client/BlueprintMirror.cs" Link="BlueprintMirror.cs" />
     <Compile Include="../../src/Schemheim/Client/PositioningKeys.cs" Link="PositioningKeys.cs" />
     <None Update="resources/*.blueprint" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="resources/*.vbuild" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

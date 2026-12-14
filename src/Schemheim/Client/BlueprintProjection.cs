@@ -212,8 +212,7 @@ namespace PlanBuild.Client
             if (pieces.Count == 0)
             {
                 MissingPieces.Log(document.Name, missing);
-                error = "No pieces in this blueprint can be displayed. Missing: " + MissingPieces.Summary(missing) +
-                    ". Install the mods that add them.";
+                error = MissingPieces.NoneShown(missing);
                 return false;
             }
             var material = new Material(shader) { color = new Color(0.15f, 0.8f, 1f, DefaultOpacity), renderQueue = 3000 };

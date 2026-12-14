@@ -25,7 +25,7 @@ namespace PlanBuild.Client
         {
             if (projection.MissingPrefabs == 0) return string.Empty;
             MissingPieces.Log(projection.Name, projection.MissingNames);
-            return " " + MissingPieces.Status(projection.MissingNames);
+            return " " + MissingPieces.Status(projection.MissingNames, projection.Pieces.Count + projection.MissingPrefabs);
         }
 
         private static bool TryPrepare(PlacementSave save, out BlueprintDocument document, out BlueprintProjection projection, out string error)

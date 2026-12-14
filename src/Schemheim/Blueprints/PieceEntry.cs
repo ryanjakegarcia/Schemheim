@@ -21,27 +21,22 @@ namespace PlanBuild.Blueprints
         public float scaleY;
         public float scaleZ;
 
+        // name;category;posX;posY;posZ;rotX;rotY;rotZ;rotW[;info[;scaleX;scaleY;scaleZ[;data;chance]]]
+        // Version 1 lines end after info, version 2 adds the scale. Infinity Hammer and Expand World add
+        // object data and a spawn chance after the scale; those are ignored. Missing scale fields read as 1.
         public static PieceEntry FromBlueprint(string line)
         {
-            // backwards compatibility
-            if (line.IndexOf(',') > -1)
-            {
-                line = line.Replace(',', '.');
-            }
-
             var parts = line.Split(';');
-            string name = parts[0];
-            string category = parts[1];
-            float posX = InvariantFloat(parts[2]);
-            float posY = InvariantFloat(parts[3]);
-            float posZ = InvariantFloat(parts[4]);
-            float rotX = InvariantFloat(parts[5]);
-            float rotY = InvariantFloat(parts[6]);
-            float rotZ = InvariantFloat(parts[7]);
-            float rotW = InvariantFloat(parts[8]);
-            Vector3 pos = new Vector3(posX, posY, posZ);
-            Quaternion rot = new Quaternion(rotX, rotY, rotZ, rotW).normalized;
-            string additionalInfo = parts[9];
+            if (parts.Length < 9)
+            {
+                throw new FormatException($"Expected at least 9 fields separated by ';' (name;category;position;rotation), found {parts.Length}.");
+            }
+            string name = parts[0].Trim();
+            string category = parts[1].Trim();
+            Vector3 pos = new Vector3(Number(parts, 2, 0f), Number(parts, 3, 0f), Number(parts, 4, 0f));
+            Quaternion rot = new Quaternion(Number(parts, 5, 0f), Number(parts, 6, 0f), Number(parts, 7, 0f), Number(parts, 8, 0f)).normalized;
+            // Free text: commas here are not decimal commas.
+            string additionalInfo = parts.Length > 9 ? parts[9] : null;
             if (string.IsNullOrEmpty(additionalInfo) || additionalInfo.Equals("\"\""))
             {
                 additionalInfo = null;
@@ -59,39 +54,39 @@ namespace PlanBuild.Blueprints
                     additionalInfo = parts[9];
                 }
             }
-            Vector3 scale = Vector3.one;
-            if (parts.Length > 10)
-            {
-                float scaleX = InvariantFloat(parts[10]);
-                float scaleY = InvariantFloat(parts[11]);
-                float scaleZ = InvariantFloat(parts[12]);
-                scale = new Vector3(scaleX, scaleY, scaleZ);
-            }
+            Vector3 scale = new Vector3(Number(parts, 10, 1f), Number(parts, 11, 1f), Number(parts, 12, 1f));
             return new PieceEntry(name, category, pos, rot, additionalInfo, scale);
         }
 
+        // BuildShare: name rotX rotY rotZ rotW posX posY posZ, separated by single spaces; an empty field
+        // reads as 0. Infinity Hammer and Expand World add object data and a spawn chance; those are ignored.
         public static PieceEntry FromVBuild(string line)
         {
-            // backwards compatibility
-            if (line.IndexOf(',') > -1)
-            {
-                line = line.Replace(',', '.');
-            }
-
             var parts = line.Split(' ');
+            if (parts.Length < 8)
+            {
+                throw new FormatException($"Expected at least 8 fields separated by spaces (name, rotation, position), found {parts.Length}.");
+            }
             string name = parts[0];
-            float x = InvariantFloat(parts[1]);
-            float y = InvariantFloat(parts[2]);
-            float z = InvariantFloat(parts[3]);
-            float w = InvariantFloat(parts[4]);
-            float x2 = InvariantFloat(parts[5]);
-            float y2 = InvariantFloat(parts[6]);
-            float z2 = InvariantFloat(parts[7]);
+            Quaternion rot = new Quaternion(Number(parts, 1, 0f), Number(parts, 2, 0f), Number(parts, 3, 0f), Number(parts, 4, 0f)).normalized;
+            Vector3 pos = new Vector3(Number(parts, 5, 0f), Number(parts, 6, 0f), Number(parts, 7, 0f));
             string category = "Building";
-            Quaternion rot = new Quaternion(x, y, z, w).normalized;
-            Vector3 pos = new Vector3(x2, y2, z2);
             string additionalInfo = string.Empty;
             return new PieceEntry(name, category, pos, rot, additionalInfo, Vector3.one);
+        }
+
+        // A number field in invariant notation. Files saved by old versions under a comma-decimal culture
+        // hold "1,5" for 1.5, so a comma reads as the decimal point. An empty or missing field is the fallback.
+        private static float Number(string[] parts, int index, float fallback)
+        {
+            if (index >= parts.Length) return fallback;
+            string text = parts[index].Trim();
+            if (text.Length == 0) return fallback;
+            if (!float.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out float value))
+            {
+                throw new FormatException($"'{text}' in field {index + 1} is not a number.");
+            }
+            return value;
         }
 
         public PieceEntry(string name, string category, Vector3 pos, Quaternion rot, string additionalInfo, Vector3 scale)
@@ -135,15 +130,6 @@ namespace PlanBuild.Blueprints
         public Vector3 GetScale()
         {
             return new Vector3(scaleX, scaleY, scaleZ);
-        }
-
-        internal static float InvariantFloat(string s)
-        {
-            if (string.IsNullOrEmpty(s))
-            {
-                return 0f;
-            }
-            return float.Parse(s, NumberStyles.Any, NumberFormatInfo.InvariantInfo);
         }
 
         internal static string InvariantString(float f)
