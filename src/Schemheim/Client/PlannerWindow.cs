@@ -285,8 +285,11 @@ namespace PlanBuild.Client
             string query = filter ? filter.text : "";
             var files = BlueprintFilter.Apply(Enumerable.Range(0, planner.Files.Length), i => planner.FileNames[i], query).ToList();
             var parkedShown = BlueprintFilter.Apply(planner.Parked, parked => parked.Name, query).ToList();
+            var now = DateTime.UtcNow;
+            string Age(ClientPlanner.ParkedPlacement parked) => parked.SavedUtc.HasValue ? ", " + TimeAgo.Describe(now - parked.SavedUtc.Value) : "";
+            // Ages are part of the signature so "5 min ago" moves on while the tab is open.
             string signature = string.Join("\n", files.Select(i => planner.Files[i])) + "\n|" +
-                string.Join("\n", parkedShown.Select(parked => parked.Path)) + "\n|" + armedDelete;
+                string.Join("\n", parkedShown.Select(parked => parked.Path + Age(parked))) + "\n|" + armedDelete;
             if (signature == listedFiles) return;
             listedFiles = signature;
             PlannerWidgets.Clear(library.content);
@@ -299,10 +302,13 @@ namespace PlanBuild.Client
                 foreach (var parked in parkedShown)
                 {
                     string where = parked.Position.HasValue && feet.HasValue
-                        ? $"  ({Vector3.Distance(feet.Value, parked.Position.Value):0} m away)" : "";
-                    var resume = PlannerWidgets.Button(library.content, "Resume " + parked.Name + where, 4, y, 500,
+                        ? $"{Vector3.Distance(feet.Value, parked.Position.Value):0} m away" : "";
+                    string age = Age(parked);
+                    string detail = where.Length > 0 ? $"  ({where}{age})" : age.Length > 0 ? $"  ({age.Substring(2)})" : "";
+                    var resume = PlannerWidgets.Button(library.content, "Resume " + parked.Name + detail, 4, y, 500,
                         () => { armedDelete = null; planner.Resume(parked); if (planner.Projection != null) Select(Tab.Build); });
                     resume.interactable = parked.Position.HasValue;
+                    PlannerWidgets.ShrinkToFit(resume);
                     bool armed = armedDelete == parked.Path;
                     PlannerWidgets.Button(library.content, armed ? "Confirm" : "Delete", 512, y, 104, () =>
                     {

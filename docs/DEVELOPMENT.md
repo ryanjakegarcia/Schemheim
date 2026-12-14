@@ -201,6 +201,11 @@ For saving a copy:
 - Load a blueprint, mirror it, and click **Save as blueprint**: `<name> mirrored.blueprint` must appear in the list, and loading it must show the mirrored layout with snap points. Click again: it must save `<name> mirrored 2` and leave the first file untouched. Without mirroring, the name ends in `copy`.
 - The Snap/Save/Mirror row must fit, and Snap to target with nothing aimed must tell you to aim before opening the planner.
 
+For parked placement ages:
+
+- Park a placement, wait a few minutes with the Blueprints tab open: its row must read `(N m away, M min ago)` and the minutes must count up. A long name must shrink to fit the row instead of being cut.
+- Undo move after **Move to my feet** then **Snap to target** clicked quickly: each must undo separately.
+
 For the blueprint filter:
 
 - With several blueprints and a parked placement, type part of a name in **Filter by name or folder**. The list must narrow as you type, ignore case, and need every word. Typing must not move the character or trigger hotkeys. A filter with no matches must say so and give the total count. Clearing it must show everything.

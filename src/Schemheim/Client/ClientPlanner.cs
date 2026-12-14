@@ -293,16 +293,23 @@ namespace PlanBuild.Client
             public string Path { get; }
             public string Name { get; }
             public Vector3? Position { get; }
-            public ParkedPlacement(string path, string name, Vector3? position) { Path = path; Name = name; Position = position; }
+            public DateTime? SavedUtc { get; }
+            public ParkedPlacement(string path, string name, Vector3? position, DateTime? savedUtc)
+            { Path = path; Name = name; Position = position; SavedUtc = savedUtc; }
         }
 
         private void RefreshParked()
         {
             var parked = new List<ParkedPlacement>();
             foreach (string path in session.ParkedPaths())
+            {
+                DateTime? saved = null;
+                try { saved = File.GetLastWriteTimeUtc(path); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
                 parked.Add(PlacementStore.TryRead(path, out var save, out _)
-                    ? new ParkedPlacement(path, save.Name, new Vector3(save.X, save.Y, save.Z))
-                    : new ParkedPlacement(path, Path.GetFileNameWithoutExtension(path) + " (unreadable)", null));
+                    ? new ParkedPlacement(path, save.Name, new Vector3(save.X, save.Y, save.Z), saved)
+                    : new ParkedPlacement(path, Path.GetFileNameWithoutExtension(path) + " (unreadable)", null, saved));
+            }
             Parked = parked;
         }
 
