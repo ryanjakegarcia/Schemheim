@@ -49,6 +49,20 @@ namespace PlanBuild.Client
             return new Result(count, floating, buried, gap, depth);
         }
 
+        // Height change that rests the bottom layer on the terrain: the piece highest above its ground ends up
+        // exactly on it, so nothing floats and the rest sink in. Null when no sample is usable.
+        public static float? FitLift(IEnumerable<(float bottom, float ground)> samples)
+        {
+            float? highest = null;
+            foreach (var (bottom, ground) in samples)
+            {
+                if (float.IsNaN(bottom) || float.IsInfinity(bottom) || float.IsNaN(ground) || float.IsInfinity(ground)) continue;
+                float difference = bottom - ground;
+                if (!highest.HasValue || difference > highest.Value) highest = difference;
+            }
+            return -highest;
+        }
+
         // Every stride-th index so at most max samples cover the whole bottom layer evenly.
         public static int Stride(int count, int max = MaxSamples) => count <= max ? 1 : (count + max - 1) / max;
 

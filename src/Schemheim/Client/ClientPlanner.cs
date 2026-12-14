@@ -515,6 +515,21 @@ namespace PlanBuild.Client
             ProjectionProgress.Refresh(Projection);
         }
 
+        public void FitToGround()
+        {
+            if (Projection == null || RefuseLocked()) return;
+            var lift = GroundCheck.FitLift(ProjectionProgress.GroundSamples(Projection, false));
+            if (!lift.HasValue)
+            {
+                Status = "No loaded terrain under the hologram. Walk closer and try again.";
+                return;
+            }
+            Projection.Position += Vector3.up * lift.Value;
+            ProjectionProgress.Refresh(Projection);
+            Status = Math.Abs(lift.Value) < 0.05f ? "The bottom layer already rests on the ground."
+                : $"Moved the hologram {(lift.Value > 0 ? "up" : "down")} {Math.Abs(lift.Value):0.0} m so its bottom layer rests on the ground.";
+        }
+
         public void SnapToTarget()
         {
             if (Projection == null || RefuseLocked()) return;
