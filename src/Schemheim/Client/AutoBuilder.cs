@@ -14,7 +14,7 @@ namespace PlanBuild.Client
                 var candidate = HammerTarget.FromPiece(projection, projection.Pieces[index], player);
                 if (candidate == null || !candidate.RecipeKnown ||
                     !player.IsPieceAvailable(candidate.Piece) || !candidate.HasInventoryResources() ||
-                    ZoneSystem.instance.GetGlobalKey(candidate.Piece.FreeBuildKey()) ||
+                    HammerAssistance.FreeBuild(candidate.Piece) ||
                     !candidate.RequirementsMet) return false;
                 selected = candidate;
                 return true;

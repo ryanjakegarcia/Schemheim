@@ -10,8 +10,8 @@ namespace PlanBuild.Client
             if (age < TimeSpan.FromMinutes(1)) return "just now";
             if (age < TimeSpan.FromHours(1)) return $"{(int)age.TotalMinutes} min ago";
             if (age < TimeSpan.FromHours(48)) return $"{(int)age.TotalHours} h ago";
-            int days = (int)age.TotalDays;
-            return days == 1 ? "1 day ago" : $"{days} days ago";
+            // Two days or more, so always plural.
+            return $"{(int)age.TotalDays} days ago";
         }
     }
 }

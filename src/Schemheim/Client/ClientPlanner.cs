@@ -479,7 +479,7 @@ namespace PlanBuild.Client
             if (Projection == null) return;
             Projection.Locked = !Projection.Locked;
             Status = Projection.Locked
-                ? "Position locked: the positioning keys, Move to my feet, Snap to target and Mirror leave the hologram alone."
+                ? "Position locked: the positioning keys, Move to my feet, Fit to ground, Snap to target, Mirror and Undo move leave the hologram alone."
                 : "Position unlocked. Hold the positioning keys and use the wheel to move it.";
             SaveSession();
         }
@@ -522,6 +522,7 @@ namespace PlanBuild.Client
             poses.Break();
             Projection.DropAt(Player.m_localPlayer.transform.position);
             ProjectionProgress.Refresh(Projection);
+            SaveSession();
         }
 
         public void FitToGround()
@@ -536,6 +537,7 @@ namespace PlanBuild.Client
             poses.Break();
             Projection.Position += Vector3.up * lift.Value;
             ProjectionProgress.Refresh(Projection);
+            SaveSession();
             Status = Math.Abs(lift.Value) < 0.05f ? "The bottom layer already rests on the ground."
                 : $"Moved the hologram {(lift.Value > 0 ? "up" : "down")} {Math.Abs(lift.Value):0.0} m so its bottom layer rests on the ground.";
         }

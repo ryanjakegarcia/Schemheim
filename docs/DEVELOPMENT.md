@@ -78,7 +78,7 @@ or `ci/format-check`, and merge when the check is green.
 
 ## GitHub Actions
 
-The identical **Build and publish** workflow in each mod builds on pushes to
+The **Build and publish** workflow builds on pushes to
 `main`, pull requests, manual runs, and `vMAJOR.MINOR.PATCH` tags. It downloads
 current public Valheim dedicated-server assemblies using anonymous SteamCMD
 (app 896660), and the BepInEx version from `package/manifest.json`.
@@ -151,7 +151,7 @@ For Fit to ground:
 For Undo move:
 
 - Load a blueprint: **Undo move** must be greyed out. Scroll it forward a few steps without pausing, wait a second, then rotate it. Undo must first undo the rotation, then the whole scroll at once, then grey out.
-- **Move to my feet** and **Snap to target** must each undo in one click. Lock the position: Undo move must grey out and refuse. Mirror or load another blueprint: the history must start empty.
+- **Move to my feet**, **Fit to ground** and **Snap to target** must each undo in one click, even when clicked less than a second apart. Lock the position: Undo move must grey out and refuse. Mirror or load another blueprint: the history must start empty.
 - The shorter position readout (`Height … m | rotation …°`), Undo move and the lock button must fit on one row.
 
 For the support estimate:
@@ -203,8 +203,7 @@ For saving a copy:
 
 For parked placement ages:
 
-- Park a placement, wait a few minutes with the Blueprints tab open: its row must read `(N m away, M min ago)` and the minutes must count up. A long name must shrink to fit the row instead of being cut.
-- Undo move after **Move to my feet** then **Snap to target** clicked quickly: each must undo separately.
+- Park a placement, wait a few minutes with the Blueprints tab open: its row must read `(N m away, M min ago)`, and the minutes and metres must update as time passes and you walk. A long name must shrink to fit the row instead of being cut.
 
 For the Materials tab order:
 

@@ -33,6 +33,11 @@ namespace PlanBuild.Client
         private CapturePanel capture;
         private string listedFiles;
         private float nextRefresh;
+        // Piece counts for the Build tab, recounted a few times a second instead of every frame.
+        private float nextCount;
+        private BlueprintProjection countedFor;
+        private string countedLayer;
+        private int builtCount, wrongPieceCount, wrongRotationCount, layerTotal, layerBuilt;
         private Tab selected = Tab.Build;
         public bool CaptureVisible => selected == Tab.Capture;
         public void SelectCapture() { if (root) Select(Tab.Capture); else selected = Tab.Capture; }
@@ -234,13 +239,31 @@ namespace PlanBuild.Client
                 buildTitle.text = "Choose a building from the Blueprints tab to start.";
                 return;
             }
-            int wrongPiece = projection.Count(PieceState.WrongPiece), wrongRotation = projection.Count(PieceState.WrongRotation);
+            var layers = projection.Layers;
+            string layer = layers.Describe();
+            if (projection != countedFor || layer != countedLayer || Time.unscaledTime >= nextCount)
+            {
+                countedFor = projection;
+                countedLayer = layer;
+                nextCount = Time.unscaledTime + 0.25f;
+                builtCount = projection.Count(PieceState.Built);
+                wrongPieceCount = projection.Count(PieceState.WrongPiece);
+                wrongRotationCount = projection.Count(PieceState.WrongRotation);
+                layerTotal = layerBuilt = 0;
+                foreach (var piece in projection.Pieces)
+                {
+                    if (!layers.Contains(piece.Entry.posY)) continue;
+                    layerTotal++;
+                    if (piece.Completed) layerBuilt++;
+                }
+            }
+            int wrongPiece = wrongPieceCount, wrongRotation = wrongRotationCount;
             // Two lines in a 48 px title: list only the counts that are not zero.
             string Count(int value, string label) => value > 0 ? $" | {value} {label}" : "";
             string verification = projection.ShowVerification
                 ? Count(wrongPiece, "wrong piece") + Count(wrongRotation, "wrong rotation") + Count(projection.Extras.Count, "extra") : "";
             string ground = projection.GroundSummary.Length > 0 ? " | " + projection.GroundSummary : "";
-            buildTitle.text = $"{projection.Name}{ground}\n{projection.Count(PieceState.Built)}/{projection.Pieces.Count} built{verification}" +
+            buildTitle.text = $"{projection.Name}{ground}\n{builtCount}/{projection.Pieces.Count} built{verification}" +
                 Count(projection.MissingPrefabs, "unavailable") + Count(projection.UnsupportedCount, "unsupported");
             placementToggle.text = planner.PlacementEnabled ? "Disable placement" : "Enable placement";
             verifyToggle.text = planner.VerificationShown ? "Verify overlay: on" : "Verify overlay: off";
@@ -255,11 +278,7 @@ namespace PlanBuild.Client
                 : planner.Mode == BuildMode.Automatic
                     ? $"Autobuild ON: walk with your hammer to place nearby pieces. {planner.Config.AutoBuildKey.Value} pauses it."
                     : "Click to build: aim at a hologram piece and click. Its recipe and position are selected for you.";
-            var layers = projection.Layers;
-            string layer = layers.Describe();
-            int total = projection.Pieces.Count(piece => layers.Contains(piece.Entry.posY));
-            int built = projection.Pieces.Count(piece => layers.Contains(piece.Entry.posY) && piece.Completed);
-            layerLabel.text = $"{layer} | {built}/{total} built | {layers.Height:0.0} m per layer";
+            layerLabel.text = $"{layer} | {layerBuilt}/{layerTotal} built | {layers.Height:0.0} m per layer";
             layerHeight.SetValueWithoutNotify(layers.Height);
             layerModeToggle.text = $"Mode: {BlueprintLayers.ModeName(layers.Mode)}";
             rangeShrink.interactable = rangeGrow.interactable = layers.Mode == LayerMode.Range && layers.Selected.HasValue;
@@ -286,10 +305,13 @@ namespace PlanBuild.Client
             var files = BlueprintFilter.Apply(Enumerable.Range(0, planner.Files.Length), i => planner.FileNames[i], query).ToList();
             var parkedShown = BlueprintFilter.Apply(planner.Parked, parked => parked.Name, query).ToList();
             var now = DateTime.UtcNow;
+            var feet = Player.m_localPlayer ? Player.m_localPlayer.transform.position : (Vector3?)null;
             string Age(ClientPlanner.ParkedPlacement parked) => parked.SavedUtc.HasValue ? ", " + TimeAgo.Describe(now - parked.SavedUtc.Value) : "";
-            // Ages are part of the signature so "5 min ago" moves on while the tab is open.
+            string Away(ClientPlanner.ParkedPlacement parked) => parked.Position.HasValue && feet.HasValue
+                ? $"{Vector3.Distance(feet.Value, parked.Position.Value):0} m away" : "";
+            // Ages and distances are part of the signature so they move on while the tab is open.
             string signature = string.Join("\n", files.Select(i => planner.Files[i])) + "\n|" +
-                string.Join("\n", parkedShown.Select(parked => parked.Path + Age(parked))) + "\n|" + armedDelete;
+                string.Join("\n", parkedShown.Select(parked => parked.Path + Away(parked) + Age(parked))) + "\n|" + armedDelete;
             if (signature == listedFiles) return;
             listedFiles = signature;
             PlannerWidgets.Clear(library.content);
@@ -298,11 +320,9 @@ namespace PlanBuild.Client
             {
                 PlannerWidgets.Label(library.content, "Parked placements: resume one to build it again", 8, y, 600, 30, 17, true);
                 y += 36;
-                var feet = Player.m_localPlayer ? Player.m_localPlayer.transform.position : (Vector3?)null;
                 foreach (var parked in parkedShown)
                 {
-                    string where = parked.Position.HasValue && feet.HasValue
-                        ? $"{Vector3.Distance(feet.Value, parked.Position.Value):0} m away" : "";
+                    string where = Away(parked);
                     string age = Age(parked);
                     string detail = where.Length > 0 ? $"  ({where}{age})" : age.Length > 0 ? $"  ({age.Substring(2)})" : "";
                     var resume = PlannerWidgets.Button(library.content, "Resume " + parked.Name + detail, 4, y, 500,

@@ -7,7 +7,8 @@ namespace PlanBuild.Client
     // Estimates Valheim's structural support for a planned building before it exists, by running the
     // game's support rule (WearNTear.UpdateSupport) over the blueprint's own pieces instead of colliders:
     // pieces touching terrain hold full support, and support falls off with distance to each neighbour,
-    // faster sideways than downward. Pieces resting on the existing world other than terrain are unknown.
+    // faster sideways than downward. Built pieces near the blueprint count with the support the game
+    // reports (ProjectionProgress.AddWorldSupports); rocks and other objects that are not buildings count as nothing.
     internal static class SupportEstimate
     {
         public readonly struct Strength

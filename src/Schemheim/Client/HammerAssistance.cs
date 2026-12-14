@@ -27,6 +27,9 @@ namespace PlanBuild.Client
         public string Status { get; private set; } = "Equip a hammer and aim at a missing piece.";
         public bool Ready { get; private set; }
 
+        // The world's free-build key; false while the world is torn down.
+        internal static bool FreeBuild(Piece piece) => ZoneSystem.instance && ZoneSystem.instance.GetGlobalKey(piece.FreeBuildKey());
+
         public HammerAssistance()
         {
             instance = this;
@@ -37,7 +40,8 @@ namespace PlanBuild.Client
             }
             catch (Exception ex)
             {
-                harmony.UnpatchSelf();
+                try { harmony.UnpatchSelf(); }
+                catch (Exception unpatch) { Jotunn.Logger.LogError($"Cannot undo partial hammer patches: {unpatch}"); }
                 Status = "Hammer assistance could not load for this game version. Holograms still work; check the BepInEx log.";
                 Jotunn.Logger.LogError($"Cannot patch hammer placement: {ex}");
             }
@@ -138,10 +142,10 @@ namespace PlanBuild.Client
                 SelectRepair(__instance);
                 return true;
             }
-            if (ZoneSystem.instance.GetGlobalKey(selected.Piece.FreeBuildKey()) || !selected.RequirementsMet)
+            if (HammerAssistance.FreeBuild(selected.Piece) || !selected.RequirementsMet)
             {
                 instance.Status = Localization.instance.Localize(selected.Piece.m_name) + ": " +
-                    (ZoneSystem.instance.GetGlobalKey(selected.Piece.FreeBuildKey())
+                    (HammerAssistance.FreeBuild(selected.Piece)
                         ? "disable the world's free-build setting to use hammer assistance."
                         : "check the required crafting station and recipe requirements.");
                 SelectRepair(__instance);
@@ -240,7 +244,7 @@ namespace PlanBuild.Client
                 error = "Aim at a missing blueprint piece to build it.";
             else if (selected.RecipeError() is string recipeError)
                 error = recipeError;
-            else if (ZoneSystem.instance.GetGlobalKey(piece.FreeBuildKey()))
+            else if (HammerAssistance.FreeBuild(piece))
                 error = "Hammer assistance requires resource costs. Disable the world's free-build setting first.";
             else if (selected.MissingMaterialsError() is string missingMaterials)
                 error = missingMaterials;
@@ -290,7 +294,7 @@ namespace PlanBuild.Client
             string name = Localization.instance.Localize(ghostTarget.Piece.m_name);
             if (__instance.m_placementStatus != Player.PlacementStatus.Valid)
                 instance.Status = name + ": " + PlacementFeedback.Describe(__instance.m_placementStatus);
-            else if (ZoneSystem.instance.GetGlobalKey(ghostTarget.Piece.FreeBuildKey()))
+            else if (HammerAssistance.FreeBuild(ghostTarget.Piece))
                 instance.Status = name + ": disable the world's free-build setting to use hammer assistance.";
             else if (!ghostTarget.HasInventoryResources())
                 instance.Status = name + ": missing materials in your inventory.";
