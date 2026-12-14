@@ -349,19 +349,32 @@ namespace PlanBuild.Client
             return true;
         }
 
-        public IReadOnlyList<MaterialChecklist.Row> MaterialRows(bool selectedLayer)
+        // Costs of the unfinished pieces in this view, with the crafting station each one needs.
+        private IEnumerable<ShoppingList.Piece> UnfinishedPieces(bool selectedLayer)
         {
-            var costs = new List<KeyValuePair<string, int>>();
-            if (Projection != null)
-                foreach (var planned in Projection.Pieces.Where(piece => !piece.Completed &&
-                    (!selectedLayer || Projection.Layers.Contains(piece.Entry.posY))))
-                {
-                    var piece = planned.Prefab.GetComponent<Piece>();
-                    if (!piece) continue;
-                    foreach (var resource in piece.m_resources.Where(resource => resource.m_resItem))
-                        costs.Add(new KeyValuePair<string, int>(resource.m_resItem.m_itemData.m_shared.m_name, resource.GetAmount(0)));
-                }
-            return Materials.Rows(costs, ChestObservation.Items(Player.m_localPlayer.GetInventory()));
+            if (Projection == null) yield break;
+            foreach (var planned in Projection.Pieces.Where(piece => !piece.Completed &&
+                (!selectedLayer || Projection.Layers.Contains(piece.Entry.posY))))
+            {
+                var piece = planned.Prefab.GetComponent<Piece>();
+                if (!piece) continue;
+                var costs = piece.m_resources.Where(resource => resource.m_resItem)
+                    .Select(resource => new KeyValuePair<string, int>(resource.m_resItem.m_itemData.m_shared.m_name, resource.GetAmount(0)))
+                    .ToList();
+                yield return new ShoppingList.Piece(piece.m_craftingStation ? piece.m_craftingStation.m_name : null, costs);
+            }
+        }
+
+        public IReadOnlyList<MaterialChecklist.Row> MaterialRows(bool selectedLayer) =>
+            Materials.Rows(UnfinishedPieces(selectedLayer).SelectMany(piece => piece.Costs),
+                ChestObservation.Items(Player.m_localPlayer.GetInventory()));
+
+        public void CopyShoppingList(bool selectedLayer)
+        {
+            if (Projection == null) { Status = "Load a blueprint before copying its shopping list."; return; }
+            GUIUtility.systemCopyBuffer = ShoppingList.Text(Projection.Name, selectedLayer, UnfinishedPieces(selectedLayer),
+                token => Localization.instance.Localize(token));
+            Status = $"Shopping list for {Projection.Name} copied to the clipboard.";
         }
 
         public void ExportMaterials(bool selectedLayer)
