@@ -108,5 +108,24 @@ namespace PlanBuildTest
             Assert.AreEqual(0, queue.Next(1, 0f, _ => true));
             Assert.IsTrue(queue.TryAttempt(0.5f));
         }
+
+        [TestMethod]
+        public void APreferredPieceThatIsNotEligibleIsSkipped()
+        {
+            var queue = new AutoBuildQueue();
+            // 1 would hold but lacks materials; 3 would hold and can be built.
+            Assert.AreEqual(3, queue.Next(4, 0f, index => index != 1, index => index == 1 || index == 3));
+        }
+
+        [TestMethod]
+        public void AnEmptyScanWaitsBeforeScanningAgain()
+        {
+            var queue = new AutoBuildQueue();
+            bool open = false;
+            Assert.IsNull(queue.Next(3, 0f, _ => open));
+            open = true;
+            Assert.IsNull(queue.Next(3, 0.2f, _ => open), "rescanning every frame would test every piece");
+            Assert.AreEqual(0, queue.Next(3, 0.5f, _ => open));
+        }
     }
 }

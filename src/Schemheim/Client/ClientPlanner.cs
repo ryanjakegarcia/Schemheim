@@ -22,6 +22,9 @@ namespace PlanBuild.Client
         private float groundYaw, nextGroundCheck;
         private bool supportPending;
         private string supportSignature;
+        // Seconds between progress, ground and support checks and session saves; and between terrain probes
+        // when the hologram stands still, so hoe and pickaxe edits show up.
+        private const float ProgressInterval = 0.5f, TerrainRecheck = 5f;
         private readonly PoseHistory poses = new PoseHistory();
         private BlueprintProjection posesFor;
         private BlueprintDocument document;
@@ -96,7 +99,7 @@ namespace PlanBuild.Client
                 if (Time.time >= nextProgressCheck)
                 {
                     if (PlacementEnabled) { ProjectionProgress.Refresh(Projection); UpdateGround(); UpdateSupport(); }
-                    nextProgressCheck = Time.time + 0.5f;
+                    nextProgressCheck = Time.time + ProgressInterval;
                     SaveSession();
                 }
             }
@@ -134,7 +137,7 @@ namespace PlanBuild.Client
             groundFor = Projection;
             groundPosition = Projection.Position;
             groundYaw = Projection.Yaw;
-            nextGroundCheck = Time.time + 5f;
+            nextGroundCheck = Time.time + TerrainRecheck;
             Projection.GroundSummary = GroundCheck.Describe(ProjectionProgress.Ground(Projection));
             // The estimate costs far more than the ground probe, so rerun it only when something it reads changed.
             string signature = $"{Projection.GetHashCode()}|{Projection.Position.x:R}|{Projection.Position.y:R}|{Projection.Position.z:R}|{Projection.Yaw:R}|{Projection.Count(PieceState.Built)}|" +

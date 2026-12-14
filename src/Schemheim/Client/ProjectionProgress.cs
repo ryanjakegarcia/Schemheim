@@ -161,16 +161,7 @@ namespace PlanBuild.Client
             return any;
         }
 
-        private static Bounds WorldBox(Bounds local, Matrix4x4 matrix)
-        {
-            var box = new Bounds(matrix.MultiplyPoint3x4(local.center), Vector3.zero);
-            for (int corner = 0; corner < 8; corner++)
-            {
-                var offset = new Vector3((corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1);
-                box.Encapsulate(matrix.MultiplyPoint3x4(local.center + Vector3.Scale(local.extents, offset)));
-            }
-            return box;
-        }
+        private static Bounds WorldBox(Bounds local, Matrix4x4 matrix) => BoxMath.Transform(local, matrix);
 
         // Terrain under the bottom layer, from loaded terrain only. Ignores pieces, so foundations
         // already built do not hide a slope.

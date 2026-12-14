@@ -191,5 +191,39 @@ namespace PlanBuildTest
             var nodes = new List<Node> { new Node(Vector3.zero, Vector3.zero, For(99), true) };
             Assert.IsTrue(Holds(nodes[0], Solve(nodes, Chain(1))[0]));
         }
+
+        [TestMethod]
+        public void BuiltPieceThatCarriesNothingPassesNoSupportOn()
+        {
+            var nodes = new List<Node>
+            {
+                new Node(Vector3.zero, Vector3.zero, Wood, false, supports: false, known: 100),
+                At(0, 2),
+            };
+            var support = Solve(nodes, Chain(2));
+            Assert.AreEqual(0f, support[1]);
+        }
+
+        [TestMethod]
+        public void ReportedSupportIsUsedAsIsAndCanBeTooLow()
+        {
+            var nodes = new List<Node>
+            {
+                new Node(Vector3.zero, Vector3.zero, Wood, false, known: 150),
+                new Node(new Vector3(0, 3, 0), new Vector3(0, 3, 0), Wood, false, known: 5),
+            };
+            var support = Solve(nodes, new List<IReadOnlyList<int>> { new int[0], new int[0] });
+            Assert.AreEqual(150f, support[0], "the game's value is not clamped");
+            Assert.IsFalse(Holds(nodes[1], support[1]), "a built piece below its minimum is about to break");
+        }
+
+        [TestMethod]
+        public void NeighbourMarginDecidesWhetherAGapTouches()
+        {
+            var boxes = new[] { new Bounds(Vector3.zero, Vector3.one * 2), new Bounds(new Vector3(2.15f, 0, 0), Vector3.one * 2) };
+            Assert.AreEqual(0, Neighbours(boxes)[0].Count, "0.15 m is wider than the default 0.1 m");
+            Assert.AreEqual(1, Neighbours(boxes, margin: 0.2f)[0].Count);
+            Assert.AreEqual(1, Neighbours(boxes, margin: 0.2f, cell: 0.5f)[0].Count, "small cells find the same pairs");
+        }
     }
 }

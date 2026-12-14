@@ -14,7 +14,8 @@ namespace PlanBuild.Client
     {
         private readonly float[] origins;
         private int[] available;
-        public float Height { get; private set; } = 2f;
+        public const float MinHeight = 0.5f, MaxHeight = 4f, DefaultHeight = 2f;
+        public float Height { get; private set; } = DefaultHeight;
         public int? Selected { get; private set; }
         public LayerMode Mode { get; private set; } = LayerMode.Single;
         public int? RangeEnd { get; private set; }
@@ -124,7 +125,7 @@ namespace PlanBuild.Client
 
         public bool SetHeight(float height)
         {
-            if (float.IsNaN(height) || float.IsInfinity(height) || height < 0.5f || height > 4f) return false;
+            if (float.IsNaN(height) || float.IsInfinity(height) || height < MinHeight || height > MaxHeight) return false;
             if (height == Height) return true;
             Height = height;
             available = GetAvailable();

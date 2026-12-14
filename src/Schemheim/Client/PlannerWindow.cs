@@ -80,7 +80,7 @@ namespace PlanBuild.Client
             status.text = planner.Status;
             if (Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + 0.5f;
-            RefreshLibrary();
+            if (selected == Tab.Blueprints) RefreshLibrary();
             if (selected == Tab.Materials) materials.Refresh();
             if (selected == Tab.Capture) capture.Refresh();
         }
@@ -206,7 +206,7 @@ namespace PlanBuild.Client
             PlannerWidgets.Button(body, "All layers", 390, 138, 120, () => planner.Projection.Layers.All());
             layerModeToggle = PlannerWidgets.Button(body, "Single", 520, 138, 124, () => planner.Projection.Layers.NextMode()).GetComponentInChildren<Text>();
             PlannerWidgets.Label(body, "Layer height", 0, 184, 130, 30);
-            layerHeight = PlannerWidgets.Slider(body, 140, 184, 340, 0.5f, 4, 2,
+            layerHeight = PlannerWidgets.Slider(body, 140, 184, 340, BlueprintLayers.MinHeight, BlueprintLayers.MaxHeight, BlueprintLayers.DefaultHeight,
                 value => planner.Projection?.Layers.SetHeight(Mathf.Round(value * 2) / 2));
             rangeShrink = PlannerWidgets.Button(body, "Top -", 490, 184, 74, () => planner.Projection.Layers.MoveEnd(-1));
             rangeGrow = PlannerWidgets.Button(body, "Top +", 570, 184, 74, () => planner.Projection.Layers.MoveEnd(1));

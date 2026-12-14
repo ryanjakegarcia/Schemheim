@@ -40,7 +40,7 @@ namespace PlanBuild.Client
             float gap = 0, depth = 0;
             foreach (var (bottom, ground) in samples)
             {
-                if (float.IsNaN(bottom) || float.IsInfinity(bottom) || float.IsNaN(ground) || float.IsInfinity(ground)) continue;
+                if (!Finite(bottom) || !Finite(ground)) continue;
                 count++;
                 float difference = bottom - ground;
                 if (difference > tolerance) { floating++; gap = Math.Max(gap, difference); }
@@ -56,7 +56,7 @@ namespace PlanBuild.Client
             float? highest = null;
             foreach (var (bottom, ground) in samples)
             {
-                if (float.IsNaN(bottom) || float.IsInfinity(bottom) || float.IsNaN(ground) || float.IsInfinity(ground)) continue;
+                if (!Finite(bottom) || !Finite(ground)) continue;
                 float difference = bottom - ground;
                 if (!highest.HasValue || difference > highest.Value) highest = difference;
             }
@@ -76,6 +76,8 @@ namespace PlanBuild.Client
             if (result.Buried > 0) parts.Add($"{result.Buried} buried ≤{Meters(result.MaxDepth)} m");
             return "ground: " + string.Join(", ", parts);
         }
+
+        private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
         private static string Meters(float value) => value.ToString("0.0", CultureInfo.InvariantCulture);
     }
