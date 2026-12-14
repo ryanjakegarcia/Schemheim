@@ -11,6 +11,7 @@
 - Drop a loaded blueprint, and **Move to my feet**, with its lowest piece at your feet instead of corner A, so captures do not land underground (#3).
 - Make the positioning keys configurable in a new `Positioning` config section (move, height, sideways, large step). They drive hologram positioning and capture corners, and the hints show the chosen keys. Invalid combinations fall back to Ctrl, Alt, X and Shift.
 - Add a position lock to the Build tab. A locked hologram ignores the positioning keys, Move to my feet, Snap to target and Mirror. It is saved with the placement; older saves load unlocked.
+- Add **Fit to ground** to the Build tab: moves the hologram up or down so the bottom-layer piece highest above the terrain rests on it.
 - Add **Undo move** to the Build tab: returns the hologram to its pose before the last move, up to 20 moves back. Quick wheel steps count as one move.
 - Preserve blueprint snap points and add a Build-tab action to align a blueprint with an aimed building snap point. (Unreleased Buildheim change carried over.)
 - Add **Mirror left/right** to the Build tab: flips the blueprint across its own left-right axis in place, keeping position, rotation and layers. The mirrored copy is what gets saved with the placement; mirror again to undo.
