@@ -56,5 +56,27 @@ namespace PlanBuildTest
             Assert.AreEqual(35L, checklist.Rows(Wood(40), Wood(5)).Single().Missing);
             Assert.AreEqual(0, checklist.ChestCount);
         }
+
+        [TestMethod]
+        public void MaterialsStillToGatherAreListedFirst()
+        {
+            var rows = new[]
+            {
+                new MaterialChecklist.Row("$item_wood", 10, 10, 0, false),
+                new MaterialChecklist.Row("$item_stone", 20, 5, 0, false),
+                new MaterialChecklist.Row("$item_bronze", 4, 0, 4, false),
+                new MaterialChecklist.Row("$item_flint", 3, 0, 0, false),
+            };
+            var names = MaterialChecklist.ForDisplay(rows, name => name.Substring(6)).Select(row => row.Name).ToArray();
+            CollectionAssert.AreEqual(new[] { "$item_flint", "$item_stone", "$item_bronze", "$item_wood" }, names);
+            Assert.AreEqual("2 of 4 materials still to gather", MaterialChecklist.Progress(rows));
+        }
+
+        [TestMethod]
+        public void ProgressSaysWhenEverythingIsStocked()
+        {
+            Assert.AreEqual("Everything is in your bag or chests", MaterialChecklist.Progress(new[] { new MaterialChecklist.Row("a", 1, 1, 0, false) }));
+            Assert.AreEqual("", MaterialChecklist.Progress(new MaterialChecklist.Row[0]));
+        }
     }
 }

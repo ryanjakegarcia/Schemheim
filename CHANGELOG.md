@@ -48,6 +48,7 @@
 
 ### Materials
 
+- List materials still to gather first in the Materials tab, and say how many are left.
 - Export the Materials tab as a CSV file to the `exports` folder, for the whole blueprint or the shown layers.
 
 ## Buildheim history

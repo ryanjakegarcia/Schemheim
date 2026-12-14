@@ -45,7 +45,8 @@ namespace PlanBuild.Client
             rows = planner.MaterialRows(selectedLayer);
             scope.GetComponentInChildren<Text>().text = selectedLayer ? "Shown layers" : "Whole blueprint";
             int unavailable = planner.Projection?.MissingPrefabs ?? 0;
-            summary.text = $"{planner.Materials.ChestCount} chests observed this session" +
+            string progress = MaterialChecklist.Progress(rows);
+            summary.text = (progress.Length > 0 ? progress + " | " : "") + $"{planner.Materials.ChestCount} chests observed" +
                 (unavailable > 0 ? $"\n{unavailable} unavailable pieces excluded" : "\nBag is live. Chests show last known contents.");
             string next = (planner.Projection == null ? "empty:" : "loaded:") +
                 string.Join("\n", rows.Select(row => $"{row.Name}:{row.Required}:{row.Carried}:{row.Stored}:{row.Checked}"));
@@ -53,7 +54,7 @@ namespace PlanBuild.Client
             signature = next;
             PlannerWidgets.Clear(list.content);
             int i = 0;
-            foreach (var row in rows.OrderBy(row => Localization.instance.Localize(row.Name), StringComparer.CurrentCultureIgnoreCase))
+            foreach (var row in MaterialChecklist.ForDisplay(rows, name => Localization.instance.Localize(name)))
             {
                 float y = i++ * 40 + 2;
                 PlannerWidgets.Button(list.content, row.Checked ? "✓" : "", 4, y, 34,

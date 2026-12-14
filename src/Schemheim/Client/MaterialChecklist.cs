@@ -19,6 +19,18 @@ namespace PlanBuild.Client
             { Name = name; Required = required; Carried = carried; Stored = stored; Checked = marked; }
         }
 
+        // Materials still to gather first, then the stocked ones, each by shown name.
+        public static IEnumerable<Row> ForDisplay(IEnumerable<Row> rows, Func<string, string> shownName) =>
+            rows.OrderBy(row => row.Missing == 0).ThenBy(row => shownName(row.Name), StringComparer.CurrentCultureIgnoreCase);
+
+        // e.g. "3 of 7 materials still to gather", or "Everything is in your bag or chests".
+        public static string Progress(IReadOnlyCollection<Row> rows)
+        {
+            int open = rows.Count(row => row.Missing > 0);
+            if (rows.Count == 0) return string.Empty;
+            return open == 0 ? "Everything is in your bag or chests" : $"{open} of {rows.Count} materials still to gather";
+        }
+
         private readonly Dictionary<string, Dictionary<string, long>> chests = new Dictionary<string, Dictionary<string, long>>();
         private readonly HashSet<string> marked = new HashSet<string>();
         public int ChestCount => chests.Count;
