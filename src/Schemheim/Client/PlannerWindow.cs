@@ -313,6 +313,8 @@ namespace PlanBuild.Client
             tagLabel.resizeTextMinSize = 11;
             tagLabel.resizeTextMaxSize = 15;
             tagInput = PlannerWidgets.Input(parent, "Your tags, separated by spaces", 198, 446, 330);
+            // Room for the most tags a blueprint can hold, so editing never cuts the list short.
+            tagInput.characterLimit = BlueprintUserTags.MaxTagsPerBlueprint * (BlueprintTags.MaxTagLength + 1);
             tagSave = PlannerWidgets.Button(parent, "Save tags", 536, 446, 108, SaveTags);
             ShowTagEditor(null);
         }
