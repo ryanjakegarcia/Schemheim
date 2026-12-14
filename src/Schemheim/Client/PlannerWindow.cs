@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Jotunn.Managers;
 using UnityEngine;
@@ -28,6 +29,15 @@ namespace PlanBuild.Client
         // A parked placement is deleted on the second click, so one stray click cannot lose it.
         private string armedDelete;
         private InputField filter;
+        private readonly BlueprintBrowser browser = new BlueprintBrowser();
+        private readonly List<LibraryRow> rows = new List<LibraryRow>();
+        private readonly List<string> visiblePaths = new List<string>();
+        private const float RowHeight = 56;
+        private Text tagLabel;
+        private InputField tagInput;
+        private Button tagSave;
+        private string tagTarget;
+        private int shownTagsRevision = -1;
         private Text lockToggle;
         private MaterialsPanel materials;
         private CapturePanel capture;
@@ -75,6 +85,7 @@ namespace PlanBuild.Client
                 PositionHud();
             }
             if (!planner.Visible) return;
+            if (selected == Tab.Blueprints) UpdateRows();
             hudToggle.text = $"{(planner.Config.ShowHud.Value ? "Hide HUD" : "Show HUD")} ({planner.Config.HudKey.Value})";
             RefreshBuild();
             status.text = planner.Status;
@@ -294,15 +305,109 @@ namespace PlanBuild.Client
             PlannerWidgets.Button(parent, "New blueprint", 350, 0, 162, SelectCapture);
             PlannerWidgets.Button(parent, "Refresh", 524, 0, 120, planner.Refresh);
             PlannerWidgets.Button(parent, "Open folder", 0, 48, 162, planner.OpenBlueprintFolder);
-            filter = PlannerWidgets.Input(parent, "Filter by name or folder", 174, 48, 470);
+            filter = PlannerWidgets.Input(parent, "Search name, folder or tag (tag:wood)", 174, 48, 470);
             filter.onValueChanged.AddListener(_ => listedFiles = null);
             library = PlannerWidgets.Scroll(parent, 0, 96, PlannerWidgets.ContentWidth, 342);
+            tagLabel = PlannerWidgets.Label(parent, "", 0, 446, 190, 36, 15);
+            tagLabel.resizeTextForBestFit = true;
+            tagLabel.resizeTextMinSize = 11;
+            tagLabel.resizeTextMaxSize = 15;
+            tagInput = PlannerWidgets.Input(parent, "Your tags, separated by spaces", 198, 446, 330);
+            tagSave = PlannerWidgets.Button(parent, "Save tags", 536, 446, 108, SaveTags);
+            ShowTagEditor(null);
+        }
+
+        // One blueprint row: its thumbnail and the detail line are filled in as the browser reads the file.
+        private sealed class LibraryRow
+        {
+            public string Path;
+            public float Top;
+            public RawImage Picture;
+            public Text Detail;
+            public int Revision = -1, TagsRevision = -1;
+        }
+
+        private void ShowTagEditor(string name)
+        {
+            tagTarget = name;
+            bool editing = name != null;
+            if (tagInput) { tagInput.gameObject.SetActive(editing); tagInput.text = editing ? string.Join(" ", browser.UserTags(name)) : ""; }
+            if (tagSave) tagSave.gameObject.SetActive(editing);
+            if (!tagLabel) return;
+            tagLabel.rectTransform.sizeDelta = new Vector2(editing ? 190 : PlannerWidgets.ContentWidth, 36);
+            tagLabel.text = editing ? "Tags for " + name
+                : browser.UserTagsError.Length > 0 ? browser.UserTagsError
+                : "Tags on a row adds your own tags. Search tag:wood to match tags only.";
+        }
+
+        private void SaveTags()
+        {
+            if (tagTarget == null || !tagInput) return;
+            string name = tagTarget;
+            if (browser.TrySetUserTags(name, tagInput.text, out var error))
+            {
+                ShowTagEditor(null);
+                if (tagLabel) tagLabel.text = $"Saved tags for {name}.";
+                shownTagsRevision = browser.UserTagsRevision;
+                listedFiles = null;
+            }
+            else if (tagLabel)
+            {
+                tagLabel.rectTransform.sizeDelta = new Vector2(190, 36);
+                tagLabel.text = error;
+            }
+        }
+
+        // Every frame on the Blueprints tab: read a few files, then fill in rows on screen.
+        private void UpdateRows()
+        {
+            browser.Sync(planner.Config.Directory.Value, planner.Files, planner.FileNames);
+            if (!library || !library.content || !library.viewport) return;
+            float top = library.content.anchoredPosition.y;
+            float bottom = top + library.viewport.rect.height;
+            visiblePaths.Clear();
+            foreach (var row in rows)
+                if (row.Top + RowHeight >= top && row.Top <= bottom) visiblePaths.Add(row.Path);
+            browser.Work(visiblePaths);
+            if (tagTarget == null && shownTagsRevision != browser.UserTagsRevision) ShowTagEditor(null);
+            shownTagsRevision = browser.UserTagsRevision;
+            foreach (var row in rows)
+            {
+                var entry = browser.Get(row.Path);
+                if (entry == null) continue;
+                if (row.Detail && (row.Revision != entry.Revision || row.TagsRevision != browser.UserTagsRevision))
+                {
+                    row.Revision = entry.Revision;
+                    row.TagsRevision = browser.UserTagsRevision;
+                    row.Detail.text = Detail(entry);
+                    // The file may have changed: drop the old picture so the new one is fetched.
+                    if (row.Picture) row.Picture.texture = null;
+                }
+                if (!row.Picture) continue;
+                bool visible = row.Top + RowHeight >= top && row.Top <= bottom;
+                if (visible && !row.Picture.texture) row.Picture.texture = browser.Texture(entry);
+                // A texture evicted from the cache is destroyed: hide it rather than draw a white square.
+                row.Picture.enabled = row.Picture.texture;
+            }
+        }
+
+        private string Detail(BlueprintBrowser.Entry entry)
+        {
+            string tags = string.Join(", ", browser.Tags(entry.Path));
+            string what = entry.State == BlueprintBrowser.State.Ready ? $"{entry.Pieces} pieces"
+                : entry.State == BlueprintBrowser.State.TooLarge ? "Over 8 MB: no preview"
+                : entry.State == BlueprintBrowser.State.Failed ? "Cannot read: no preview"
+                : entry.State == BlueprintBrowser.State.Skipped ? "Library too large to preview"
+                : "Reading...";
+            return tags.Length > 0 ? $"{what} | {tags}" : what;
         }
 
         private void RefreshLibrary()
         {
             string query = filter ? filter.text : "";
-            var files = BlueprintFilter.Apply(Enumerable.Range(0, planner.Files.Length), i => planner.FileNames[i], query).ToList();
+            browser.Sync(planner.Config.Directory.Value, planner.Files, planner.FileNames);
+            var files = BlueprintFilter.Apply(Enumerable.Range(0, planner.Files.Length), i => planner.FileNames[i],
+                i => browser.Tags(planner.Files[i]), query).ToList();
             var parkedShown = BlueprintFilter.Apply(planner.Parked, parked => parked.Name, query).ToList();
             var now = DateTime.UtcNow;
             var feet = Player.m_localPlayer ? Player.m_localPlayer.transform.position : (Vector3?)null;
@@ -315,6 +420,7 @@ namespace PlanBuild.Client
             if (signature == listedFiles) return;
             listedFiles = signature;
             PlannerWidgets.Clear(library.content);
+            rows.Clear();
             float y = 4;
             if (parkedShown.Count > 0)
             {
@@ -344,19 +450,29 @@ namespace PlanBuild.Client
             foreach (int index in files)
             {
                 string file = planner.Files[index];
-                PlannerWidgets.Button(library.content, planner.FileNames[index], 4, y + row++ * 44, 612,
-                    () => { armedDelete = null; if (planner.Load(file)) Select(Tab.Build); });
+                string name = planner.FileNames[index];
+                float top = y + row++ * RowHeight;
+                var picture = PlannerWidgets.Picture(library.content, 4, top + 4, 48);
+                var open = PlannerWidgets.Button(library.content, name, 60, top + 2, 470,
+                    () => { armedDelete = null; if (planner.Load(file)) Select(Tab.Build); }, 30);
+                PlannerWidgets.ShrinkToFit(open);
+                var detail = PlannerWidgets.Label(library.content, "", 66, top + 32, 464, 22, 14);
+                PlannerWidgets.Button(library.content, "Tags", 538, top + 10, 78, () => ShowTagEditor(name));
+                rows.Add(new LibraryRow { Path = file, Top = top, Picture = picture, Detail = detail });
             }
             if (row == 0) PlannerWidgets.Label(library.content, planner.Files.Length > 0
-                ? $"No blueprints match \"{query.Trim()}\". Clear the filter to see all {planner.Files.Length}."
+                ? $"No blueprints match \"{query.Trim()}\". Clear the filter to see all {planner.Files.Length}." +
+                    (browser.Complete ? "" : " Tags are still being read.")
                 : "No blueprints yet. Choose New blueprint to capture a building, or add .blueprint or .vbuild files to your blueprint folder and refresh.", 8, y + 4, 592, 90);
-            library.content.sizeDelta = new Vector2(0, Math.Max(100, y + Math.Max(row * 44, 94) + 4));
+            library.content.sizeDelta = new Vector2(0, Math.Max(100, y + Math.Max(row * RowHeight, 94) + 4));
+            if (tagTarget != null && !files.Any(i => planner.FileNames[i] == tagTarget)) ShowTagEditor(null);
         }
 
         public void Hide() { presentation?.Hide(); if (hud) hud.SetActive(false); }
         public void Dispose()
         {
             materialHud.Dispose();
+            browser.Dispose();
             if (root) UnityEngine.Object.Destroy(root);
             if (hud) UnityEngine.Object.Destroy(hud);
         }
