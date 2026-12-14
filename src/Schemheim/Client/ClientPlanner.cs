@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace PlanBuild.Client
 {
-    internal sealed class ClientPlanner : IDisposable
+    internal sealed partial class ClientPlanner : IDisposable
     {
         private readonly HammerAssistance assistance = new HammerAssistance();
         private readonly PlacementGuard guard;
@@ -25,8 +25,6 @@ namespace PlanBuild.Client
         // Seconds between progress, ground and support checks and session saves; and between terrain probes
         // when the hologram stands still, so hoe and pickaxe edits show up.
         private const float ProgressInterval = 0.5f, TerrainRecheck = 5f;
-        private readonly PoseHistory poses = new PoseHistory();
-        private BlueprintProjection posesFor;
         private BlueprintDocument document;
         private bool mirrored;
         public ClientConfig Config { get; }
@@ -291,68 +289,6 @@ namespace PlanBuild.Client
             RefreshParked();
         }
 
-        public sealed class ParkedPlacement
-        {
-            public string Path { get; }
-            public string Name { get; }
-            public Vector3? Position { get; }
-            public DateTime? SavedUtc { get; }
-            public ParkedPlacement(string path, string name, Vector3? position, DateTime? savedUtc)
-            { Path = path; Name = name; Position = position; SavedUtc = savedUtc; }
-        }
-
-        private void RefreshParked()
-        {
-            var parked = new List<ParkedPlacement>();
-            foreach (string path in session.ParkedPaths())
-            {
-                DateTime? saved = null;
-                try { saved = File.GetLastWriteTimeUtc(path); }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
-                parked.Add(PlacementStore.TryRead(path, out var save, out _)
-                    ? new ParkedPlacement(path, save.Name, new Vector3(save.X, save.Y, save.Z), saved)
-                    : new ParkedPlacement(path, Path.GetFileNameWithoutExtension(path) + " (unreadable)", null, saved));
-            }
-            Parked = parked;
-        }
-
-        // Set the current placement aside so loading or resuming another one does not discard it.
-        private bool ParkCurrent(out bool parked, int freeing = 0)
-        {
-            parked = false;
-            if (Projection == null || !session.Active) return true;
-            if (!session.Park(Projection, Mode, Materials, mirrored, out var error, freeing)) { Status = error; return false; }
-            parked = true;
-            return true;
-        }
-
-        public void Resume(ParkedPlacement placement)
-        {
-            if (!session.Active) { Status = "Join a world before resuming a parked placement."; return; }
-            if (!PlacementStore.TryRead(placement.Path, out var save, out var error) ||
-                !TryPrepare(save, out var document, out var projection, out error))
-            {
-                Status = (error.Length > 0 ? error : "That parked placement no longer exists.") + " Delete it or refresh the list.";
-                RefreshParked();
-                return;
-            }
-            if (!ParkCurrent(out bool parked, freeing: 1)) { projection.Dispose(); return; }
-            ResetProjection();
-            Apply(save, document, projection, out bool restoredLayer);
-            session.SetDocument(document);
-            SaveSession();
-            string removal = PlacementStore.TryClear(placement.Path, out error) ? "" : " " + error;
-            RefreshParked();
-            Status = $"Resumed {save.Name}." + (parked ? " The previous placement is parked." : "") +
-                (restoredLayer ? "" : " Its saved layer was invalid, so all layers show.") + removal + Unavailable(Projection);
-        }
-
-        public void DeleteParked(ParkedPlacement placement)
-        {
-            Status = PlacementStore.TryClear(placement.Path, out var error) ? $"Deleted the parked placement {placement.Name}." : error;
-            RefreshParked();
-        }
-
         public void OpenBlueprintFolder()
         {
             try
@@ -477,174 +413,6 @@ namespace PlanBuild.Client
         }
 
         public void ForgetChests() => chests.Dispose();
-        public void ToggleLock()
-        {
-            if (Projection == null) return;
-            Projection.Locked = !Projection.Locked;
-            Status = Projection.Locked
-                ? "Position locked: the positioning keys, Move to my feet, Fit to ground, Snap to target, Mirror and Undo move leave the hologram alone."
-                : "Position unlocked. Hold the positioning keys and use the wheel to move it.";
-            SaveSession();
-        }
-
-        public bool CanUndoMove => Projection != null && Projection == posesFor && poses.CanUndo;
-
-        // A new hologram, including a mirrored copy, starts with no earlier poses.
-        private void ObservePose()
-        {
-            if (Projection != posesFor) { poses.Reset(); posesFor = Projection; }
-            if (Projection != null) poses.Observe(new PoseHistory.Pose(Projection.Position, Projection.Yaw), Time.time);
-        }
-
-        public void UndoMove()
-        {
-            if (Projection == null || RefuseLocked()) return;
-            if (!CanUndoMove)
-            {
-                Status = "Nothing to undo: the hologram has not moved since it was loaded.";
-                return;
-            }
-            var pose = poses.Undo();
-            Projection.Position = pose.Position;
-            Projection.Yaw = pose.Yaw;
-            ProjectionProgress.Refresh(Projection);
-            SaveSession();
-            Status = poses.CanUndo ? $"Moved the hologram back. {poses.Count} earlier moves can be undone." : "Moved the hologram back to where it started.";
-        }
-
-        private bool RefuseLocked()
-        {
-            if (Projection == null || !Projection.Locked) return false;
-            Status = "The hologram's position is locked. Click Locked in Build to unlock it first.";
-            return true;
-        }
-
-        public void MoveToFeet()
-        {
-            if (Projection == null || RefuseLocked()) return;
-            poses.Break();
-            Projection.DropAt(Player.m_localPlayer.transform.position);
-            ProjectionProgress.Refresh(Projection);
-            SaveSession();
-        }
-
-        public void FitToGround()
-        {
-            if (Projection == null || RefuseLocked()) return;
-            var lift = GroundCheck.FitLift(ProjectionProgress.GroundSamples(Projection, false));
-            if (!lift.HasValue)
-            {
-                Status = "No loaded terrain under the hologram. Walk closer and try again.";
-                return;
-            }
-            poses.Break();
-            Projection.Position += Vector3.up * lift.Value;
-            ProjectionProgress.Refresh(Projection);
-            SaveSession();
-            Status = Math.Abs(lift.Value) < 0.05f ? "The bottom layer already rests on the ground."
-                : $"Moved the hologram {(lift.Value > 0 ? "up" : "down")} {Math.Abs(lift.Value):0.0} m so its bottom layer rests on the ground.";
-        }
-
-        public void SnapToTarget()
-        {
-            if (Projection == null || RefuseLocked()) return;
-            if (Projection.SnapPoints.Count == 0)
-            {
-                Status = "This blueprint has no snap points. Its position is unchanged; use manual positioning.";
-                return;
-            }
-            if (!TryFindTargetSnapPoint(out var target, out var error))
-            {
-                Status = error;
-                return;
-            }
-            poses.Break();
-            Projection.SnapTo(target);
-            ProjectionProgress.Refresh(Projection);
-            Status = "Blueprint snapped to the aimed building point.";
-            SaveSession();
-        }
-
-        private static bool TryFindTargetSnapPoint(out Vector3 position, out string error)
-        {
-            position = Vector3.zero;
-            error = "Aim at a building snap point before opening the planner, then try again.";
-            if (!Player.m_localPlayer || !GameCamera.instance) return false;
-            var camera = GameCamera.instance.GetComponent<Camera>();
-            if (!camera) return false;
-            if (!Physics.Raycast(camera.ViewportPointToRay(new Vector3(0.5f, 0.5f)), out var hit, 100f,
-                Player.m_localPlayer.m_placeRayMask, QueryTriggerInteraction.Ignore)) return false;
-            var piece = hit.collider.GetComponentInParent<Piece>();
-            if (!piece)
-            {
-                error = "Aim at a building with snap points, then try again.";
-                return false;
-            }
-            var point = piece.GetComponentsInChildren<Transform>(true)
-                .Where(transform => transform.CompareTag("snappoint"))
-                .OrderBy(transform => (transform.position - hit.point).sqrMagnitude)
-                .FirstOrDefault();
-            if (!point)
-            {
-                error = "The aimed building has no snap points. Aim at another building or use manual positioning.";
-                return false;
-            }
-            position = point.position;
-            return true;
-        }
-
-        private void RestoreSession()
-        {
-            string directory = Path.Combine(Config.DataDirectory, "placements");
-            if (!session.Open(directory, ZNet.instance.GetWorldUID(), Player.m_localPlayer.GetPlayerID(), out var save, out var error))
-            { if (error.Length > 0) Status = error; return; }
-            if (!TryPrepare(save, out var document, out var restored, out error))
-            { Status = "Saved hologram could not be restored. " + error; return; }
-            Apply(save, document, restored, out bool restoredLayer);
-            session.SetDocument(document);
-            RefreshParked();
-            Status = (restoredLayer ? "Saved hologram restored. Autobuild is off." : "Saved hologram restored with all layers; its saved layer was invalid. Autobuild is off.") +
-                Unavailable(Projection);
-            if (!PlacementEnabled) Status += $" Placement is disabled. Press {Config.PlacementKey.Value} or enable it in Build.";
-        }
-
-        private static string Unavailable(BlueprintProjection projection)
-        {
-            if (projection.MissingPrefabs == 0) return string.Empty;
-            MissingPieces.Log(projection.Name, projection.MissingNames);
-            return " " + MissingPieces.Status(projection.MissingNames);
-        }
-
-        private static bool TryPrepare(PlacementSave save, out BlueprintDocument document, out BlueprintProjection projection, out string error)
-        {
-            projection = null;
-            return BlueprintDocument.TryParse(save.Name, save.Blueprint, false, out document, out error) &&
-                BlueprintProjection.TryCreate(document, out projection, out error);
-        }
-
-        private void Apply(PlacementSave save, BlueprintDocument document, BlueprintProjection projection, out bool restoredLayer)
-        {
-            Projection = projection;
-            this.document = document;
-            Projection.Position = new Vector3(save.X, save.Y, save.Z);
-            Projection.Yaw = save.Yaw;
-            Projection.Enabled = !save.Disabled;
-            Projection.Locked = save.Locked;
-            mirrored = save.Mirrored;
-            Projection.Layers.SetHeight(save.LayerHeight);
-            restoredLayer = Projection.Layers.Restore(save.Layer, (LayerMode)save.LayerMode, save.LayerEnd);
-            Mode = save.PreviewOnly ? BuildMode.Guide : BuildMode.Assisted;
-            foreach (string material in save.CheckedMaterials) Materials.Check(material, true);
-            ProjectionProgress.Refresh(Projection);
-            UpdateAssistance();
-        }
-
-        private void SaveSession()
-        {
-            if (session.Save(Projection, Mode, Materials, mirrored, out var error)) return;
-            if (Status != error) Jotunn.Logger.LogError(error);
-            Status = error;
-        }
 
         public void Clear()
         {
