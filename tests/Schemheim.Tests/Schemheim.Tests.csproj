@@ -45,6 +45,8 @@
     <Compile Include="../../src/Schemheim/Client/SupportEstimate.cs" Link="SupportEstimate.cs" />
     <Compile Include="../../src/Schemheim/Client/GroundCheck.cs" Link="GroundCheck.cs" />
     <Compile Include="../../src/Schemheim/Client/BlueprintFilter.cs" Link="BlueprintFilter.cs" />
+    <Compile Include="../../src/Schemheim/Client/BlueprintThumbnail.cs" Link="BlueprintThumbnail.cs" />
+    <Compile Include="../../src/Schemheim/Client/BlueprintTags.cs" Link="BlueprintTags.cs" />
     <Compile Include="../../src/Schemheim/Client/PoseHistory.cs" Link="PoseHistory.cs" />
     <Compile Include="../../src/Schemheim/Client/TimeAgo.cs" Link="TimeAgo.cs" />
     <Compile Include="../../src/Schemheim/Client/BoxMath.cs" Link="BoxMath.cs" />

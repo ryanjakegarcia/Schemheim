@@ -38,5 +38,52 @@ namespace PlanBuildTest
         {
             CollectionAssert.AreEqual(new[] { "Ældre Hall" }, Filter("ældre"));
         }
+
+        private static readonly (string name, string[] tags)[] Tagged =
+        {
+            ("Longhouse", new[] { "large", "wood", "vikings" }),
+            ("Watchtower", new[] { "small", "darkwood", "snap" }),
+            ("Stone Keep", new[] { "large", "stone" }),
+            ("Hut", new string[0]),
+            ("Woodshed", null),
+        };
+
+        private static string[] Tags(string query) =>
+            BlueprintFilter.Apply(Tagged, item => item.name, item => item.tags, query).Select(item => item.name).ToArray();
+
+        [TestMethod]
+        public void PlainWordsMatchNameOrTags()
+        {
+            CollectionAssert.AreEqual(new[] { "Longhouse", "Watchtower", "Woodshed" }, Tags("wood"));
+            CollectionAssert.AreEqual(new[] { "Longhouse", "Stone Keep" }, Tags("LARGE"));
+            CollectionAssert.AreEqual(new[] { "Watchtower" }, Tags("snap tower"));
+            CollectionAssert.AreEqual(new string[0], Tags("snap stone"));
+        }
+
+        [TestMethod]
+        public void TagWordsMatchTagsOnlyByPrefix()
+        {
+            // "wood" in a name or inside "darkwood" does not count for tag:wood.
+            CollectionAssert.AreEqual(new[] { "Longhouse" }, Tags("tag:wood"));
+            CollectionAssert.AreEqual(new[] { "Watchtower" }, Tags("TAG:dark"));
+            CollectionAssert.AreEqual(new[] { "Stone Keep" }, Tags("tag:large keep"));
+            CollectionAssert.AreEqual(new[] { "Longhouse", "Stone Keep" }, Tags("tag:large tag:"));
+            CollectionAssert.AreEqual(new string[0], Tags("tag:longhouse"));
+        }
+
+        [TestMethod]
+        public void BareTagPrefixKeepsEverything()
+        {
+            CollectionAssert.AreEqual(Tagged.Select(item => item.name).ToArray(), Tags("tag:"));
+        }
+
+        [TestMethod]
+        public void ItemsWithoutTagsFailTagWords()
+        {
+            CollectionAssert.AreEqual(new string[0], Filter("tag:house"));
+            Assert.IsTrue(BlueprintFilter.Matches("Hut", null, "hut"));
+            Assert.IsFalse(BlueprintFilter.Matches("Hut", null, "tag:hut"));
+            Assert.IsTrue(BlueprintFilter.Matches(null, new[] { "cosy" }, "cos"));
+        }
     }
 }
