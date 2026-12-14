@@ -209,9 +209,15 @@ Switching from Buildheim or PlanBuild preserves your setup: Schemheim copies `au
 
 ## Blueprint support
 
-Schemheim reads `.blueprint` and `.vbuild` files, up to **10,000 pieces** and **8 MB** per file.
+Schemheim reads `.blueprint` and `.vbuild` files, up to **10,000 pieces** and **8 MB** per file:
 
-- Terrain edits and container contents are not applied. Custom snap markers are preserved and used by **Snap to target**.
+- PlanBuild `.blueprint`, both piece line versions (with and without scale). The `#Name`, `#Creator`, `#Description` and `#Category` headers are kept, and **Save as blueprint** writes them back.
+- `.blueprint` files from Infinity Hammer and the Expand World mods. Their extra headers, object data and spawn chance columns are ignored, so every piece is shown, and the PlanBuild center marker (`piece_bpcenterpoint`) is not loaded.
+- BuildShare `.vbuild`.
+
+Files saved on any system language load the same way, including old files written with decimal commas. If a line can't be read, the message names its line number.
+
+- Terrain edits (`#Terrain`, `#TerrainHeight`, `#TerrainPaint`) and container contents are not applied; loading says so when a file has terrain. Custom snap markers are preserved and used by **Snap to target**.
 - Pieces with nonstandard scales can be displayed but cannot be placed by hammer assistance.
 - Modded pieces require their original piece mods, including on the server when those mods require it. When some are missing, loading names them, most frequent first, and `BepInEx/LogOutput.log` lists them all.
 - Assisted building requires resource costs. Disable the world's free-build setting to use it.

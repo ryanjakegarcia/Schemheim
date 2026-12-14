@@ -31,7 +31,7 @@ namespace PlanBuild.Client
 
         public bool IsValid() => Version == 1 && !string.IsNullOrWhiteSpace(Name) && Name.Length <= 512 &&
             Blueprint != null && Blueprint.Length > 0 &&
-            Blueprint.Length <= BlueprintDocument.MaxPieces + BlueprintDocument.MaxSnapPoints + 3 &&
+            Blueprint.Length <= BlueprintDocument.MaxSerializedLines &&
             Blueprint.All(line => line != null) && new[] { X, Y, Z, Yaw, LayerHeight }.All(Finite) &&
             LayerHeight >= 0.5f && LayerHeight <= 4f && LayerMode >= 0 && LayerMode <= 3 && CheckedMaterials != null && CheckedMaterials.Length <= 10000 &&
             CheckedMaterials.All(name => !string.IsNullOrWhiteSpace(name) && name.Length <= 512);

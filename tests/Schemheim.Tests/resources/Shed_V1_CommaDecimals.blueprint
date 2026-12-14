@@ -1,0 +1,5 @@
+wood_floor;Building;1;0;1;0;0;0;1;
+woodwall;Building;0;1,5;1;0;0,7071068;0;-0,7071068;
+woodwall;Building;2;1,5;1;0;0,7071069;0;0,7071067;
+wood_roof;Building;1;3,25;1;0;-1,748456E-07;0;1;
+piece_chest_wood;Furniture;1,5;0,25;1,5;0;1;0;0;

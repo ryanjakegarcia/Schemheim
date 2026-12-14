@@ -10,7 +10,7 @@ namespace PlanBuild.Client
     internal static class BlueprintMirror
     {
         public static BlueprintDocument Apply(BlueprintDocument document) =>
-            new BlueprintDocument(document.Name, document.Pieces.Select(Piece).ToList(),
+            document.With(document.Name, document.Pieces.Select(Piece).ToList(),
                 document.SnapPoints.Select(SnapPoint).ToList());
 
         public static PieceEntry Piece(PieceEntry entry) =>

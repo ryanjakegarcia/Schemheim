@@ -139,7 +139,7 @@ namespace PlanBuild.Client
                     // Another save took the name between the check and the create: try the next number.
                     try { stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write); }
                     catch (IOException) when (File.Exists(path)) { continue; }
-                    using (stream) WriteOrRemove(stream, path, new BlueprintDocument(candidate, document.Pieces, document.SnapPoints).Serialize());
+                    using (stream) WriteOrRemove(stream, path, document.With(candidate, document.Pieces, document.SnapPoints).Serialize());
                     name = candidate;
                     return true;
                 }

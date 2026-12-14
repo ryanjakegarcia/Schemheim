@@ -344,6 +344,7 @@ namespace PlanBuild.Client
             ProjectionProgress.Refresh(Projection);
             Status = Projection.MissingPrefabs > 0 ? "Blueprint loaded." + Unavailable(Projection)
                 : "Blueprint loaded. Close the planner to position it with modifier keys and the wheel.";
+            if (document.TerrainRows > 0) Status += " Its terrain section is not applied; level the ground yourself.";
             if (parked) { Status += " The previous placement is parked in Blueprints."; RefreshParked(); }
             SaveSession();
             return true;

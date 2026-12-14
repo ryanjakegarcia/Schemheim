@@ -24,6 +24,7 @@
 - Add a **Filter by name or folder** box to the Blueprints tab. Every typed word must appear in the name or its folder path, in any order, ignoring case. It filters parked placements too.
 - Add **Save as blueprint** to the Build tab: writes the loaded (for example mirrored) blueprint to the blueprint folder as a new, numbered file, never overwriting.
 - Name the pieces a blueprint needs but the game cannot show (missing piece mods) when it loads or restores, most frequent first, and log the full list.
+- Import more community files: keep PlanBuild's `#Creator`, `#Description` (also the old multi-line section) and `#Category` headers and write them back in copies; read Infinity Hammer / Expand World files (lowercase headers, `#Center`, `#Coordinates`, `#Rotation`, data and chance columns, `#TerrainHeight`/`#TerrainPaint` and unknown sections are skipped); skip comment lines, byte order marks and Windows line endings; keep commas in sign text. A bad line names its line number and the field that is wrong. Loading says when a file's terrain section is not applied, and the missing-piece warning says how many of the blueprint's pieces it is.
 
 ### Layers
 

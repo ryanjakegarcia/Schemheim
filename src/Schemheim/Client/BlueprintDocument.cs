@@ -5,21 +5,44 @@ using PlanBuild.Blueprints;
 
 namespace PlanBuild.Client
 {
+    // A blueprint file in memory. Reads PlanBuild .blueprint files (both piece line versions, with the
+    // Infinity Hammer / Expand World extensions) and BuildShare .vbuild files; writes the PlanBuild format.
     internal sealed class BlueprintDocument
     {
         public const int MaxPieces = 10000;
         public const int MaxSnapPoints = 10000;
+        // Serialize writes at most #Name, #Creator, #Description, #Category, #SnapPoints and #Pieces besides the rows.
+        public const int MaxHeaderLines = 6;
+        public const int MaxSerializedLines = MaxPieces + MaxSnapPoints + MaxHeaderLines;
+        // PlanBuild's center marker. It marks the origin and is never built, so it is not loaded as a piece.
+        public const string CenterMarker = "piece_bpcenterpoint";
+
         public string Name { get; }
+        // Header metadata from PlanBuild files; empty when the file has none.
+        public string Creator { get; }
+        public string Description { get; }
+        public string Category { get; }
         public IReadOnlyList<PieceEntry> Pieces { get; }
         public IReadOnlyList<SnapPointEntry> SnapPoints { get; }
+        // Rows of terrain sections (#Terrain, #TerrainHeight, #TerrainPaint). Read but not applied.
+        public int TerrainRows { get; }
 
         public BlueprintDocument(string name, IReadOnlyList<PieceEntry> pieces,
-            IReadOnlyList<SnapPointEntry> snapPoints = null)
+            IReadOnlyList<SnapPointEntry> snapPoints = null, string creator = null, string description = null,
+            string category = null, int terrainRows = 0)
         {
             Name = name;
             Pieces = pieces;
             SnapPoints = snapPoints ?? Array.Empty<SnapPointEntry>();
+            Creator = OneLine(creator);
+            Description = (description ?? string.Empty).Trim();
+            Category = OneLine(category);
+            TerrainRows = Math.Max(0, terrainRows);
         }
+
+        // The same blueprint under another name or with changed pieces, keeping its metadata.
+        public BlueprintDocument With(string name, IReadOnlyList<PieceEntry> pieces, IReadOnlyList<SnapPointEntry> snapPoints) =>
+            new BlueprintDocument(name, pieces, snapPoints, Creator, Description, Category, TerrainRows);
 
         public static bool TryParse(string name, IEnumerable<string> lines, bool vbuild,
             out BlueprintDocument document, out string error)
@@ -28,6 +51,9 @@ namespace PlanBuild.Client
             error = string.Empty;
             var pieces = new List<PieceEntry>();
             var snapPoints = new List<SnapPointEntry>();
+            var description = new List<string>();
+            string creator = string.Empty, category = string.Empty;
+            int terrainRows = 0;
             Section section = Section.Pieces;
             int lineNumber = 0;
             try
@@ -35,28 +61,40 @@ namespace PlanBuild.Client
                 foreach (string raw in lines)
                 {
                     lineNumber++;
-                    string line = raw.Trim();
+                    string line = (raw ?? string.Empty).Trim().TrimStart('﻿').Trim();
                     if (line.Length == 0) continue;
-                    if (line.StartsWith("#Name:")) name = line.Substring(6).Trim();
-                    if (line == "#Pieces") { section = Section.Pieces; continue; }
-                    if (line == "#SnapPoints") { section = Section.SnapPoints; continue; }
-                    if (line == "#Terrain" || line == "#Description") { section = Section.Other; continue; }
-                    if (line.StartsWith("#") || section == Section.Other) continue;
-
-                    if (section == Section.SnapPoints)
+                    if (line[0] == '#')
                     {
-                        if (!SnapPointEntry.TryParse(line, out var snapPoint))
-                        {
-                            error = $"Invalid snap point on line {lineNumber}. Fix the file and reload it.";
-                            return false;
-                        }
-                        snapPoints.Add(snapPoint);
-                        if (snapPoints.Count > MaxSnapPoints)
-                        {
-                            error = $"Blueprint exceeds the {MaxSnapPoints} snap point limit. Remove extra snap points and reload it.";
-                            return false;
-                        }
+                        if (IsComment(line)) continue;
+                        int colon = line.IndexOf(':');
+                        string header = (colon < 0 ? line : line.Substring(0, colon)).Trim().ToLowerInvariant();
+                        string value = colon < 0 ? string.Empty : line.Substring(colon + 1).Trim();
+                        section = ReadHeader(header, colon >= 0, value, section, ref name, ref creator, ref category, description);
                         continue;
+                    }
+                    switch (section)
+                    {
+                        case Section.Skip:
+                            continue;
+                        case Section.Terrain:
+                            terrainRows++;
+                            continue;
+                        case Section.Description:
+                            description.Add(line);
+                            continue;
+                        case Section.SnapPoints:
+                            if (!SnapPointEntry.TryParse(line, out var snapPoint))
+                            {
+                                error = $"Invalid snap point on line {lineNumber}: expected x;y;z. Fix the file and reload it.";
+                                return false;
+                            }
+                            snapPoints.Add(snapPoint);
+                            if (snapPoints.Count > MaxSnapPoints)
+                            {
+                                error = $"Blueprint exceeds the {MaxSnapPoints} snap point limit. Remove extra snap points and reload it.";
+                                return false;
+                            }
+                            continue;
                     }
 
                     var entry = vbuild ? PieceEntry.FromVBuild(line) : PieceEntry.FromBlueprint(line);
@@ -65,6 +103,7 @@ namespace PlanBuild.Client
                         error = $"Invalid piece transform on line {lineNumber}. Fix the file and reload it.";
                         return false;
                     }
+                    if (entry.name.Equals(CenterMarker, StringComparison.OrdinalIgnoreCase)) continue;
                     pieces.Add(entry);
                     if (pieces.Count > MaxPieces)
                     {
@@ -83,11 +122,69 @@ namespace PlanBuild.Client
                 error = "This file contains no building pieces. Choose another blueprint.";
                 return false;
             }
-            document = new BlueprintDocument(name, pieces, snapPoints);
+            document = new BlueprintDocument(name, pieces, snapPoints, creator, string.Join("\n", description),
+                category, terrainRows);
             return true;
         }
 
-        private enum Section { Pieces, SnapPoints, Other }
+        private enum Section { Pieces, SnapPoints, Terrain, Description, Skip }
+
+        // "#" alone or followed by a space is a comment, as in the Expand World blueprint format.
+        private static bool IsComment(string line) => line.Length == 1 || char.IsWhiteSpace(line[1]);
+
+        // Headers are matched without case. Metadata keeps the current section, so files whose pieces
+        // come without a #Pieces header still load; after a terrain or description block it ends that block.
+        // Unknown headers (such as a future section) skip their rows until the next header.
+        private static Section ReadHeader(string header, bool hasValue, string value, Section current,
+            ref string name, ref string creator, ref string category, List<string> description)
+        {
+            Section afterMetadata = current == Section.Pieces || current == Section.SnapPoints ? current : Section.Skip;
+            switch (header)
+            {
+                case "#pieces": return Section.Pieces;
+                case "#snappoints": return Section.SnapPoints;
+                // PlanBuild terrain modifiers and Infinity Hammer terrain snapshots.
+                case "#terrain":
+                case "#terrainheight":
+                case "#terrainpaint":
+                    return Section.Terrain;
+                case "#name":
+                    if (value.Length > 0) name = value;
+                    return afterMetadata;
+                case "#creator":
+                    creator = value;
+                    return afterMetadata;
+                case "#category":
+                    category = value;
+                    return afterMetadata;
+                case "#description":
+                    description.Clear();
+                    // "#Description" on its own starts a block of plain text lines.
+                    if (!hasValue) return Section.Description;
+                    description.Add(DecodeDescription(value));
+                    return afterMetadata;
+                // Infinity Hammer placement metadata: Schemheim places from the file's own origin.
+                case "#center":
+                case "#coordinates":
+                case "#rotation":
+                    return afterMetadata;
+                default:
+                    return Section.Skip;
+            }
+        }
+
+        // PlanBuild writes the description as a JSON string so it can hold line breaks; older files hold plain text.
+        internal static string DecodeDescription(string value)
+        {
+            if (value.Length < 2 || value[0] != '"' || value[value.Length - 1] != '"') return value;
+            try { return SimpleJson.SimpleJson.DeserializeObject<string>(value) ?? string.Empty; }
+            catch (Exception ex) when (ex is System.Runtime.Serialization.SerializationException || ex is InvalidCastException ||
+                ex is FormatException || ex is ArgumentException)
+            { return value; }
+        }
+
+        private static string OneLine(string text) =>
+            string.Join(" ", (text ?? string.Empty).Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)).Trim();
 
         private static bool ValidTransform(PieceEntry entry)
         {
@@ -97,9 +194,13 @@ namespace PlanBuild.Client
                 entry.scaleX > 0 && entry.scaleY > 0 && entry.scaleZ > 0;
         }
 
+        // PlanBuild format. Metadata lines are written only when set, so files without them stay as they were.
         public IEnumerable<string> Serialize()
         {
             yield return "#Name:" + Name;
+            if (Creator.Length > 0) yield return "#Creator:" + Creator;
+            if (Description.Length > 0) yield return "#Description:" + SimpleJson.SimpleJson.SerializeObject(Description);
+            if (Category.Length > 0) yield return "#Category:" + Category;
             if (SnapPoints.Count > 0)
             {
                 yield return "#SnapPoints";
