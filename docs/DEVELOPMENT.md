@@ -206,6 +206,10 @@ For parked placement ages:
 - Park a placement, wait a few minutes with the Blueprints tab open: its row must read `(N m away, M min ago)` and the minutes must count up. A long name must shrink to fit the row instead of being cut.
 - Undo move after **Move to my feet** then **Snap to target** clicked quickly: each must undo separately.
 
+For the Materials tab order:
+
+- With some materials in the bag and some missing, the missing ones must be listed first, each group alphabetical in the game language. The summary must read `N of M materials still to gather | K chests observed` on one line. Pick up the last missing material: that row must move down and the summary must say everything is in your bag or chests.
+
 For the blueprint filter:
 
 - With several blueprints and a parked placement, type part of a name in **Filter by name or folder**. The list must narrow as you type, ignore case, and need every word. Typing must not move the character or trigger hotkeys. A filter with no matches must say so and give the total count. Clearing it must show everything.
