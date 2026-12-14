@@ -92,15 +92,9 @@ namespace PlanBuild.Client
                 bool first = true;
                 foreach (var part in parts)
                 {
-                    var meshBounds = part.Mesh.bounds;
-                    for (int corner = 0; corner < 8; corner++)
-                    {
-                        var offset = Vector3.Scale(meshBounds.extents, new Vector3(
-                            (corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1));
-                        var point = part.LocalMatrix.MultiplyPoint3x4(meshBounds.center + offset);
-                        if (first) { bounds = new Bounds(point, Vector3.zero); first = false; }
-                        else bounds.Encapsulate(point);
-                    }
+                    var box = BoxMath.Transform(part.Mesh.bounds, part.LocalMatrix);
+                    if (first) { bounds = box; first = false; }
+                    else bounds.Encapsulate(box);
                 }
                 return bounds;
             }
@@ -251,16 +245,9 @@ namespace PlanBuild.Client
             bool first = true;
             foreach (var piece in Pieces)
             {
-                var matrix = PieceMatrix(piece);
-                var local = piece.LocalBounds;
-                for (int corner = 0; corner < 8; corner++)
-                {
-                    var offset = Vector3.Scale(local.extents, new Vector3(
-                        (corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1));
-                    var point = matrix.MultiplyPoint3x4(local.center + offset);
-                    if (first) { bounds = new Bounds(point, Vector3.zero); first = false; }
-                    else bounds.Encapsulate(point);
-                }
+                var box = BoxMath.Transform(piece.LocalBounds, PieceMatrix(piece));
+                if (first) { bounds = box; first = false; }
+                else bounds.Encapsulate(box);
             }
             return bounds;
         }

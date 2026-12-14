@@ -95,5 +95,20 @@ namespace PlanBuildTest
             Assert.AreEqual(2, history.Count);
             Assert.AreEqual(1f, history.Undo().Position.x);
         }
+
+        [TestMethod]
+        public void UndoNeedsAnEarlierPose()
+        {
+            Assert.ThrowsException<System.ArgumentOutOfRangeException>(() => new PoseHistory().Undo(), "callers check CanUndo first");
+        }
+
+        [TestMethod]
+        public void RoundingNoiseInYawIsNotAMove()
+        {
+            var history = new PoseHistory();
+            history.Observe(At(0, 90f), 0);
+            history.Observe(At(0, 90.000001f), 10);
+            Assert.IsFalse(history.CanUndo);
+        }
     }
 }

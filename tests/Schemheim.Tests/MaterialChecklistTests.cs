@@ -78,5 +78,18 @@ namespace PlanBuildTest
             Assert.AreEqual("Everything is in your bag or chests", MaterialChecklist.Progress(new[] { new MaterialChecklist.Row("a", 1, 1, 0, false) }));
             Assert.AreEqual("", MaterialChecklist.Progress(new MaterialChecklist.Row[0]));
         }
+
+        [TestMethod]
+        public void UncheckingRemovesOnlyThatMark()
+        {
+            var checklist = new MaterialChecklist();
+            checklist.Check("$item_wood", true);
+            checklist.Check("$item_stone", true);
+            checklist.Check("$item_wood", false);
+            checklist.Check("$item_flint", false);
+            CollectionAssert.AreEqual(new[] { "$item_stone" }, checklist.CheckedNames);
+            checklist.Check("$item_bronze", true);
+            CollectionAssert.AreEqual(new[] { "$item_bronze", "$item_stone" }, checklist.CheckedNames, "sorted");
+        }
     }
 }

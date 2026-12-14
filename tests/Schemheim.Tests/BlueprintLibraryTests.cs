@@ -220,5 +220,11 @@ namespace PlanBuildTest
             Assert.AreEqual("old/.blueprint", BlueprintLibrary.DisplayName(directory, Path.Combine(directory, "old", ".blueprint")),
                 "a file with no name before the extension still gets a label");
         }
+
+        [TestMethod]
+        public void DisplayNameOfABadPathIsTheFileName()
+        {
+            Assert.AreEqual("bad\0name", BlueprintLibrary.DisplayName(directory, Path.Combine(directory, "bad\0name.blueprint")));
+        }
     }
 }
