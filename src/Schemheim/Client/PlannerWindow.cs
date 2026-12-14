@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Jotunn.Managers;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace PlanBuild.Client
@@ -38,10 +39,15 @@ namespace PlanBuild.Client
         private Button tagSave;
         private string tagTarget;
         private int shownTagsRevision = -1;
+        // The row under the pointer, whose details replace the hint under the list.
+        private string hoveredPath;
+        private string shownHover;
+        private static readonly Color BadgeColor = new Color(1f, 0.45f, 0.35f);
         private Text lockToggle;
         // Material swap: the chosen from/to pair in MaterialSwap.Directions.
         private Text swapLabel;
         private int swapDirection;
+        private Text exportButton;
         private MaterialsPanel materials;
         private CapturePanel capture;
         private string listedFiles;
@@ -236,9 +242,14 @@ namespace PlanBuild.Client
                 PlannerWidgets.Button(body, "Fit to ground", 326, 300, 155, planner.FitToGround),
                 PlannerWidgets.Button(body, "Clear hologram", 489, 300, 155, planner.Clear) })
                 PlannerWidgets.ShrinkToFit(button);
-            PlannerWidgets.Button(body, "Snap to target", 0, 342, 210, planner.SnapToTarget);
-            PlannerWidgets.Button(body, "Save as blueprint", 218, 342, 210, planner.SaveCopy);
-            PlannerWidgets.Button(body, "Mirror left/right", 436, 342, 208, planner.Mirror);
+            // PROPOSED: four to a row so Export and its format cycle (">") fit beside Save as blueprint.
+            var export = PlannerWidgets.Button(body, "Export .vbuild", 326, 342, 109, () => planner.ExportBlueprint(planner.ExportFormat));
+            exportButton = export.GetComponentInChildren<Text>();
+            foreach (var button in new[] { PlannerWidgets.Button(body, "Snap to target", 0, 342, 155, planner.SnapToTarget),
+                PlannerWidgets.Button(body, "Save as blueprint", 163, 342, 155, planner.SaveCopy), export,
+                PlannerWidgets.Button(body, ">", 441, 342, 40, planner.CycleExportFormat),
+                PlannerWidgets.Button(body, "Mirror left/right", 489, 342, 155, planner.Mirror) })
+                PlannerWidgets.ShrinkToFit(button);
             // PROPOSED layout: four to a row so material swap fits beside the overlay toggles. The colour
             // legend that sat here is in the status line Verify overlay writes when switched on.
             var verify = PlannerWidgets.Button(body, "Verify overlay: on", 0, 384, 155, planner.ToggleVerification);
@@ -307,6 +318,7 @@ namespace PlanBuild.Client
             layerModeToggle.text = $"Mode: {BlueprintLayers.ModeName(layers.Mode)}";
             rangeShrink.interactable = rangeGrow.interactable = layers.Mode == LayerMode.Range && layers.Selected.HasValue;
             lockToggle.text = projection.Locked ? "Locked" : "Unlocked";
+            exportButton.text = planner.ExportFormat == ExportFormat.BuildShare ? "Export .vbuild" : "Export IH";
             positionHints.text = projection.Locked ? "Position locked. Click Locked to move the hologram again." : ProjectionControls.Hints;
             positionLabel.text = $"Height {projection.Position.y:0.0} m | rotation {projection.Yaw:0.#}°";
             undoMove.interactable = planner.CanUndoMove && !projection.Locked;
@@ -326,6 +338,8 @@ namespace PlanBuild.Client
             tagLabel.resizeTextMinSize = 11;
             tagLabel.resizeTextMaxSize = 15;
             tagInput = PlannerWidgets.Input(parent, "Your tags, separated by spaces", 198, 446, 330);
+            // Room for the most tags a blueprint can hold, so editing never cuts the list short.
+            tagInput.characterLimit = BlueprintUserTags.MaxTagsPerBlueprint * (BlueprintTags.MaxTagLength + 1);
             tagSave = PlannerWidgets.Button(parent, "Save tags", 536, 446, 108, SaveTags);
             ShowTagEditor(null);
         }
@@ -337,12 +351,46 @@ namespace PlanBuild.Client
             public float Top;
             public RawImage Picture;
             public Text Detail;
+            public Text Badge;
             public int Revision = -1, TagsRevision = -1;
+        }
+
+        // Reports the pointer entering and leaving a row. Only these two handlers, so scrolling and
+        // dragging still reach the list (an EventTrigger would swallow them).
+        private sealed class RowHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+        {
+            public Action<bool> Changed;
+            public void OnPointerEnter(PointerEventData eventData) => Changed?.Invoke(true);
+            public void OnPointerExit(PointerEventData eventData) => Changed?.Invoke(false);
+        }
+
+        private void Hover(string path, bool inside)
+        {
+            if (inside) hoveredPath = path;
+            else if (hoveredPath == path) hoveredPath = null;
+            ShowHover();
+        }
+
+        // The hovered blueprint's details in the line under the list, unless the tag editor is open there.
+        private void ShowHover()
+        {
+            if (tagTarget != null || !tagLabel) return;
+            var entry = hoveredPath == null ? null : browser.Get(hoveredPath);
+            string key = entry == null ? null : $"{entry.Path}|{entry.Revision}";
+            if (key == shownHover) return;
+            shownHover = key;
+            if (entry == null) { ShowTagEditor(null); return; }
+            // Up to three lines; 48 px still ends above the status line at 620.
+            tagLabel.rectTransform.sizeDelta = new Vector2(PlannerWidgets.ContentWidth, 48);
+            tagLabel.text = entry.Details != null
+                ? entry.Name + ": " + string.Join("\n", entry.Details.Lines())
+                : entry.Name + ": " + Detail(entry);
         }
 
         private void ShowTagEditor(string name)
         {
             tagTarget = name;
+            shownHover = null;
             bool editing = name != null;
             if (tagInput) { tagInput.gameObject.SetActive(editing); tagInput.text = editing ? string.Join(" ", browser.UserTags(name)) : ""; }
             if (tagSave) tagSave.gameObject.SetActive(editing);
@@ -393,6 +441,7 @@ namespace PlanBuild.Client
                     row.Revision = entry.Revision;
                     row.TagsRevision = browser.UserTagsRevision;
                     row.Detail.text = Detail(entry);
+                    if (row.Badge) row.Badge.text = entry.Details?.Badge ?? "";
                     // The file may have changed: drop the old picture so the new one is fetched.
                     if (row.Picture) row.Picture.texture = null;
                 }
@@ -402,12 +451,13 @@ namespace PlanBuild.Client
                 // A texture evicted from the cache is destroyed: hide it rather than draw a white square.
                 row.Picture.enabled = row.Picture.texture;
             }
+            if (hoveredPath != null) ShowHover();
         }
 
         private string Detail(BlueprintBrowser.Entry entry)
         {
             string tags = string.Join(", ", browser.Tags(entry.Path));
-            string what = entry.State == BlueprintBrowser.State.Ready ? $"{entry.Pieces} pieces"
+            string what = entry.State == BlueprintBrowser.State.Ready ? entry.Details?.RowLine ?? $"{entry.Pieces} pieces"
                 : entry.State == BlueprintBrowser.State.TooLarge ? "Over 8 MB: no preview"
                 : entry.State == BlueprintBrowser.State.Failed ? "Cannot read: no preview"
                 : entry.State == BlueprintBrowser.State.Skipped ? "Library too large to preview"
@@ -469,10 +519,18 @@ namespace PlanBuild.Client
                 var open = PlannerWidgets.Button(library.content, name, 60, top + 2, 470,
                     () => { armedDelete = null; if (planner.Load(file)) Select(Tab.Build); }, 30);
                 PlannerWidgets.ShrinkToFit(open);
-                var detail = PlannerWidgets.Label(library.content, "", 66, top + 32, 464, 22, 14);
+                open.gameObject.AddComponent<RowHover>().Changed = inside => Hover(file, inside);
+                var detail = PlannerWidgets.Label(library.content, "", 66, top + 32, 352, 22, 14);
+                var badge = PlannerWidgets.Label(library.content, "", 422, top + 32, 108, 22, 14);
+                detail.resizeTextForBestFit = true;
+                detail.resizeTextMinSize = 11;
+                detail.resizeTextMaxSize = 14;
+                badge.alignment = TextAnchor.MiddleRight;
+                badge.color = BadgeColor;
                 PlannerWidgets.Button(library.content, "Tags", 538, top + 10, 78, () => ShowTagEditor(name));
-                rows.Add(new LibraryRow { Path = file, Top = top, Picture = picture, Detail = detail });
+                rows.Add(new LibraryRow { Path = file, Top = top, Picture = picture, Detail = detail, Badge = badge });
             }
+            if (hoveredPath != null && !rows.Any(listed => listed.Path == hoveredPath)) Hover(hoveredPath, false);
             if (row == 0) PlannerWidgets.Label(library.content, planner.Files.Length > 0
                 ? $"No blueprints match \"{query.Trim()}\". Clear the filter to see all {planner.Files.Length}." +
                     (browser.Complete ? "" : " Tags are still being read.")

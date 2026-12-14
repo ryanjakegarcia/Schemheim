@@ -270,5 +270,31 @@ namespace PlanBuildTest
             Assert.AreEqual(0, store.Count);
             Assert.AreNotEqual(null, error);
         }
+
+        [TestMethod]
+        public void AHandEditSinceLoadingIsNeverOverwritten()
+        {
+            var store = BlueprintUserTags.Load(directory, out var error);
+            Assert.IsTrue(store.TrySet("Hut", new[] { "cosy" }, out error), error);
+            Assert.IsTrue(store.TrySet("Hut", new[] { "cosy", "warm" }, out error), error);
+            string edited = File.ReadAllText(TagFile).Replace("cosy warm", "cosy warm coastal");
+            File.WriteAllText(TagFile, edited);
+            File.SetLastWriteTimeUtc(TagFile, DateTime.UtcNow.AddMinutes(1));
+            Assert.IsFalse(store.TrySet("Hall", new[] { "big" }, out error));
+            StringAssert.Contains(error, "changed on disk");
+            Assert.AreEqual(edited, File.ReadAllText(TagFile));
+            var reloaded = BlueprintUserTags.Load(directory, out error);
+            CollectionAssert.AreEqual(new[] { "cosy", "warm", "coastal" }, reloaded.For("Hut").ToArray());
+            Assert.IsTrue(reloaded.TrySet("Hall", new[] { "big" }, out error), error);
+        }
+
+        [TestMethod]
+        public void ATagFileCreatedSinceLoadingIsNeverOverwritten()
+        {
+            var store = BlueprintUserTags.Load(directory, out var error);
+            File.WriteAllText(TagFile, "{\"Version\":1,\"Names\":[\"Hut\"],\"Tags\":[\"mine\"]}");
+            Assert.IsFalse(store.TrySet("Hall", new[] { "big" }, out error));
+            StringAssert.Contains(File.ReadAllText(TagFile), "mine");
+        }
     }
 }

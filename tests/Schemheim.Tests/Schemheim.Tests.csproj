@@ -42,6 +42,7 @@
     <Compile Include="../../src/Schemheim/Client/BlueprintDrop.cs" Link="BlueprintDrop.cs" />
     <Compile Include="../../src/Schemheim/Client/PlacementSnapshot.cs" Link="PlacementSnapshot.cs" />
     <Compile Include="../../src/Schemheim/Client/MaterialExport.cs" Link="MaterialExport.cs" />
+    <Compile Include="../../src/Schemheim/Client/BlueprintExport.cs" Link="BlueprintExport.cs" />
     <Compile Include="../../src/Schemheim/Client/ShoppingList.cs" Link="ShoppingList.cs" />
     <Compile Include="../../src/Schemheim/Client/SupportEstimate.cs" Link="SupportEstimate.cs" />
     <Compile Include="../../src/Schemheim/Client/GroundCheck.cs" Link="GroundCheck.cs" />
@@ -53,6 +54,7 @@
     <Compile Include="../../src/Schemheim/Client/BoxMath.cs" Link="BoxMath.cs" />
     <Compile Include="../../src/Schemheim/Client/Numbers.cs" Link="Numbers.cs" />
     <Compile Include="../../src/Schemheim/Client/MissingPieces.cs" Link="MissingPieces.cs" />
+    <Compile Include="../../src/Schemheim/Client/BlueprintDetails.cs" Link="BlueprintDetails.cs" />
     <Compile Include="../../src/Schemheim/Client/BlueprintMirror.cs" Link="BlueprintMirror.cs" />
     <Compile Include="../../src/Schemheim/Client/PositioningKeys.cs" Link="PositioningKeys.cs" />
     <Compile Include="../../src/Schemheim/Client/MaterialSwap.cs" Link="MaterialSwap.cs" />

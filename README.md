@@ -29,7 +29,7 @@ Download a ZIP from [Releases](https://github.com/ryanjakegarcia/Schemheim/relea
 ## Your first build
 
 1. Press **End**, open **Blueprints**, and click **Open folder** to open your configured blueprint directory. Put `.blueprint` or `.vbuild` files there. Extract downloaded ZIPs first. Subfolders work too. Fresh installs use `BepInEx/config/Schemheim/blueprints` inside your profile.
-2. Return to the Blueprints tab and click **Refresh**. Choose a building to load its hologram and open the **Build** tab. Blueprints in subfolders show as `folder/name`. Each row shows a top-down footprint thumbnail, the piece count and tags: size (`small`, `medium`, `large`), main material such as `wood` or `stone`, `snap` for blueprints with snap points, and folder names. Click **Tags** on a row to add your own; they are saved in `.schemheim-tags.json` in the blueprint folder. With many files, type in the search box: every word must appear in the name, its folder path or a tag, in any order, ignoring case. `tag:wood` matches tags only.
+2. Return to the Blueprints tab and click **Refresh**. Choose a building to load its hologram and open the **Build** tab. Blueprints in subfolders show as `folder/name`. Each row shows a top-down footprint thumbnail, the size in metres, the piece count, a red **N unavailable** badge when the blueprint uses pieces your game does not have, and tags: size (`small`, `medium`, `large`), main material such as `wood` or `stone`, `snap` for blueprints with snap points, and folder names. Hover a row to see its piece types, snap points, creator, category, description and unavailable pieces under the list. Click **Tags** on a row to add your own; they are saved in `.schemheim-tags.json` in the blueprint folder. With many files, type in the search box: every word must appear in the name, its folder path or a tag, in any order, ignoring case. `tag:wood` matches tags only.
 3. Close the planner and position the hologram with the shortcuts below. Loading or moving a hologram does not spend materials.
    To align it with an existing building, aim at that building's snap point before opening the planner, then click **Snap to target** in the Build tab.
 4. Open **Materials** to see what you need. Gather supplies and carry the materials for the pieces you want to place.
@@ -214,10 +214,12 @@ Switching from Buildheim or PlanBuild preserves your setup: Schemheim copies `au
 Schemheim reads `.blueprint` and `.vbuild` files, up to **10,000 pieces** and **8 MB** per file:
 
 - PlanBuild `.blueprint`, both piece line versions (with and without scale). The `#Name`, `#Creator`, `#Description` and `#Category` headers are kept, and **Save as blueprint** writes them back.
-- `.blueprint` files from Infinity Hammer and the Expand World mods. Their extra headers, object data and spawn chance columns are ignored, so every piece is shown, and the PlanBuild center marker (`piece_bpcenterpoint`) is not loaded.
+- `.blueprint` files from Infinity Hammer and the Expand World mods. Their metadata headers, object data and spawn chance columns are ignored, so every piece is shown; rows under headers Schemheim does not know are skipped and counted in the load message; and the PlanBuild center marker (`piece_bpcenterpoint`) is not loaded.
 - BuildShare `.vbuild`.
 
 Files saved on any system language load the same way, including old files written with decimal commas. If a line can't be read, the message names its line number.
+
+**Export** in the Build tab writes the loaded blueprint for other mods to `BepInEx/config/Schemheim/exports/`, never overwriting (a second export is numbered, `Dock 2.vbuild`). The **>** button beside it switches the format: BuildShare `.vbuild` (names and transforms only, so snap points, scale, sign text and the creator, description and category headers are left out) or Infinity Hammer `.blueprint` (everything Schemheim loaded, with a `piece_bpcenterpoint` origin). The status line says what the chosen format left out. Copy the file into the other mod's blueprint folder.
 
 - Terrain edits (`#Terrain`, `#TerrainHeight`, `#TerrainPaint`) and container contents are not applied; loading says so when a file has terrain. Custom snap markers are preserved and used by **Snap to target**.
 - Pieces with nonstandard scales can be displayed but cannot be placed by hammer assistance.

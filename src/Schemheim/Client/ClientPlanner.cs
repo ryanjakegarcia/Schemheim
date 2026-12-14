@@ -345,6 +345,8 @@ namespace PlanBuild.Client
             Status = Projection.MissingPrefabs > 0 ? "Blueprint loaded." + Unavailable(Projection)
                 : "Blueprint loaded. Close the planner to position it with modifier keys and the wheel.";
             if (document.TerrainRows > 0) Status += " Its terrain section is not applied; level the ground yourself.";
+            if (document.SkippedRows > 0)
+                Status += $" {document.SkippedRows} {(document.SkippedRows == 1 ? "row" : "rows")} under unknown # headers were skipped; check the file if pieces are missing.";
             if (parked) { Status += " The previous placement is parked in Blueprints."; RefreshParked(); }
             SaveSession();
             return true;
@@ -425,7 +427,28 @@ namespace PlanBuild.Client
             if (!BlueprintLibrary.TryWriteCopy(Config.Directory.Value, document, mirrored ? "mirrored" : "copy", out var name, out var error))
             { Status = error; return; }
             Refresh();
-            Status = $"Saved {name}.blueprint in your blueprint folder.";
+            Status = $"Saved {name}.blueprint in your blueprint folder." +
+                (document.TerrainRows > 0 ? " Its terrain section is not copied." : "");
+        }
+
+        // PROPOSED: exports go to the "exports" folder beside the blueprint folder (with the material CSVs),
+        // not into the blueprint folder, so the library does not list a second copy of the building.
+        public ExportFormat ExportFormat { get; private set; } = ExportFormat.BuildShare;
+
+        public void CycleExportFormat()
+        {
+            ExportFormat = BlueprintExport.Next(ExportFormat);
+            Status = $"Export format: {BlueprintExport.Label(ExportFormat)}. Click Export to write the file.";
+        }
+
+        public void ExportBlueprint(ExportFormat format)
+        {
+            if (document == null) { Status = "Load a blueprint before exporting it."; return; }
+            var result = BlueprintExport.Serialize(document, format);
+            if (result.Exported == 0) { Status = $"No piece of {document.Name} can be written as {BlueprintExport.Label(format)}."; return; }
+            string directory = Path.Combine(Config.DataDirectory, "exports");
+            Status = BlueprintExport.TryWrite(directory, document.Name, format, result.Lines, out var path, out var error)
+                ? BlueprintExport.Describe(result, format, path) : error;
         }
 
         // Saves a copy of the loaded blueprint with its from-family pieces swapped for the to-family ones.
