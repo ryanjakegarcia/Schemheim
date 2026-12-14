@@ -50,6 +50,7 @@
 
 - List materials still to gather first in the Materials tab, and say how many are left.
 - Export the Materials tab as a CSV file to the `exports` folder, for the whole blueprint or the shown layers.
+- Copy a plain-text shopping list from the Materials tab to the clipboard, with totals and a section per crafting station.
 
 ## Buildheim history
 

@@ -164,7 +164,7 @@ Aim at any hologram piece, with or without a hammer, and the HUD names it, its s
 
 ## Materials and gathering
 
-The Materials tab lists costs for unfinished pieces. Switch between the whole blueprint and the layers the hologram shows (**Shown layers**). **Export CSV** saves the current view, with need, bag, chest and gather counts and your checkmarks, to `BepInEx/config/Schemheim/exports/` as a spreadsheet-ready file. Exports are never overwritten.
+The Materials tab lists costs for unfinished pieces. Switch between the whole blueprint and the layers the hologram shows (**Shown layers**). **Export CSV** saves the current view, with need, bag, chest and gather counts and your checkmarks, to `BepInEx/config/Schemheim/exports/` as a spreadsheet-ready file. Exports are never overwritten. **Copy list** puts a plain-text shopping list for the same view on the clipboard: material totals, then the materials and piece count for each crafting station, with pieces that need no station last.
 
 | Column | Meaning |
 | --- | --- |
