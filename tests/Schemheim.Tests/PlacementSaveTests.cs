@@ -195,5 +195,44 @@ namespace PlanBuildTest
             Assert.IsTrue(layers.Select(null));
             Assert.IsNull(layers.Selected);
         }
+
+        // Valid by line count, but over 8 MB once serialized: 2,000 pieces with 5,000-character notes.
+        private static string[] Oversized() =>
+            new[] { "#Name:House", "#Pieces" }.Concat(Enumerable.Repeat("wood_wall;Building;0;0;0;0;0;0;1;" + new string('x', 5000) + ";1;1;1", 2000)).ToArray();
+
+        [TestMethod]
+        public void ReadingRefusesFilesOverEightMegabytesAndKeepsThem()
+        {
+            string path = PlacementStore.PathFor(directory, 111, 222);
+            using (var stream = new FileStream(path, FileMode.Create)) stream.SetLength(8 * 1024 * 1024 + 1);
+            Assert.IsFalse(PlacementStore.TryRead(path, out var save, out var error));
+            Assert.IsNull(save);
+            StringAssert.Contains(error, "8 MB");
+            Assert.IsTrue(File.Exists(path));
+        }
+
+        [TestMethod]
+        public void WritingRefusesSavesOverEightMegabytesAndLeavesNoFile()
+        {
+            string path = PlacementStore.PathFor(directory, 111, 222);
+            var save = Sample();
+            save.Blueprint = Oversized();
+            Assert.IsFalse(PlacementStore.TryWrite(path, save, out var error));
+            StringAssert.Contains(error, "too large");
+            Assert.IsFalse(File.Exists(path));
+            Assert.IsFalse(File.Exists(path + ".tmp"));
+        }
+
+        [TestMethod]
+        public void AnOversizedWriteKeepsThePreviousSave()
+        {
+            string path = PlacementStore.PathFor(directory, 111, 222);
+            Assert.IsTrue(PlacementStore.TryWrite(path, Sample(), out var error), error);
+            var big = Sample();
+            big.Blueprint = Oversized();
+            Assert.IsFalse(PlacementStore.TryWrite(path, big, out error));
+            Assert.IsTrue(PlacementStore.TryRead(path, out var read, out error), error);
+            Assert.AreEqual(3, read.Blueprint.Length);
+        }
     }
 }

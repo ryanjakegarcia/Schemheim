@@ -3,7 +3,7 @@
 From a read-only crawl on 2026-12-13, after PRs #10–#34. Ranked worst first. Status: **fixed** (PR number), or
 **PROPOSED** (not done; needs a decision, a playtest, or a bigger change).
 
-Counts: 34 found, 32 fixed, 2 proposed.
+Counts: 34 found, 33 fixed, 1 proposed.
 
 ## Open (PROPOSED)
 
@@ -11,9 +11,10 @@ Counts: 34 found, 32 fixed, 2 proposed.
    `Piece.s_allPieces` but not their support, so damage to a built piece or a remove-and-place elsewhere keeps the old
    estimate. Fix: add a coarse time bucket such as `(int)(Time.time / 30)` to the signature. It is held back
    because each rerun costs about 50 to 100 ms on a 10,000-piece build; decide after the playtest measures it.
-2. **Coverage still missing:** the `PlacementStore` 8 MB read and write limits, `TryWriteCopy` reaching 99 copies,
-   and `SupportEstimate.Solve` running out of budget. The last cannot happen in practice: support only grows, so
-   the queue settles well before 200 evaluations per piece.
+Closed by tests (PR #39): the `PlacementStore` 8 MB read and write limits (a refused write keeps the previous
+save and leaves no `.tmp`), `TryWriteCopy` at 99 copies, and `MaterialExport` at 999 copies. `SupportEstimate.Solve`
+running out of budget stays untested: support only grows, so the queue settles long before 200 evaluations per
+piece, and reaching the limit would need a test-only hook.
 
 Not counted, and left alone on purpose:
 - The 52 files still in the `PlanBuild.Client` namespace (fork history; renaming every file is churn with no
