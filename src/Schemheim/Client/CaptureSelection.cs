@@ -115,7 +115,7 @@ namespace PlanBuild.Client
         private static bool SuppressPlacement(Player __instance)
         {
             if (instance == null || !instance.Editing || __instance != Player.m_localPlayer) return true;
-            __instance.m_placePressedTime = __instance.m_removePressedTime = -9999f;
+            __instance.m_placePressedTime = __instance.m_removePressedTime = HammerAssistance.NoPress;
             if (__instance.m_placementGhost) __instance.m_placementGhost.SetActive(false);
             if (__instance.m_placementMarkerInstance) __instance.m_placementMarkerInstance.SetActive(false);
             return false;

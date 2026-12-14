@@ -27,6 +27,9 @@ namespace PlanBuild.Client
         public string Status { get; private set; } = "Equip a hammer and aim at a missing piece.";
         public bool Ready { get; private set; }
 
+        // A press time long past, so Valheim sees no recent place or remove click.
+        internal const float NoPress = -9999f;
+
         // The world's free-build key; false while the world is torn down.
         internal static bool FreeBuild(Piece piece) => ZoneSystem.instance && ZoneSystem.instance.GetGlobalKey(piece.FreeBuildKey());
 
@@ -91,8 +94,8 @@ namespace PlanBuild.Client
             if (ProjectionControls.Adjusting)
             {
                 instance.selection = null;
-                __instance.m_placePressedTime = -9999f;
-                __instance.m_removePressedTime = -9999f;
+                __instance.m_placePressedTime = HammerAssistance.NoPress;
+                __instance.m_removePressedTime = HammerAssistance.NoPress;
                 if (__instance.m_placementGhost) __instance.m_placementGhost.SetActive(false);
                 if (__instance.m_placementMarkerInstance) __instance.m_placementMarkerInstance.SetActive(false);
                 return false;
@@ -193,7 +196,7 @@ namespace PlanBuild.Client
         private static void HideGhost(Player player)
         {
             if (!player) return;
-            player.m_placePressedTime = -9999f;
+            player.m_placePressedTime = HammerAssistance.NoPress;
             if (player.m_placementGhost) player.m_placementGhost.SetActive(false);
             if (player.m_placementMarkerInstance) player.m_placementMarkerInstance.SetActive(false);
         }
@@ -229,7 +232,7 @@ namespace PlanBuild.Client
         private static void ClearAutoClick(Player __instance, bool __state)
         {
             // An early return (for example, opening the hammer menu) must not leave a queued click.
-            if (__state) __instance.m_placePressedTime = -9999f;
+            if (__state) __instance.m_placePressedTime = HammerAssistance.NoPress;
         }
 
         [HarmonyPrefix, HarmonyPatch(typeof(Player), nameof(Player.TryPlacePiece))]

@@ -21,29 +21,25 @@ namespace PlanBuild.Blueprints
             Assert.AreEqual(pieceEntry.GetPosition(), new Vector3(-20.08298f, 1.177017f, 31.44012f));
         }
 
-        // [TestMethod]
-        // public void ParseBlueprint_V1()
-        // {
-        //     Blueprint.logLoading = false;
-        //     Blueprint blueprint = Blueprint.FromPath("resources/TestBox_V1.blueprint");
-        //     Assert.AreEqual(blueprint.Name, "TestBox_V1");
-        //     Assert.IsTrue(blueprint.Load());
-        //     Assert.AreEqual(blueprint.SnapPoints.Length, 0);
-        //     Assert.AreEqual(blueprint.PieceEntries.Length, 6);
-        // }
-        //  
-        // [TestMethod]
-        // public void ParseBlueprint_V2()
-        // {
-        //     Blueprint.logLoading = false;
-        //     Blueprint blueprint = Blueprint.FromPath("resources/TestBox_V2.blueprint");
-        //     Assert.AreEqual(blueprint.Name, "TestBox_V2");
-        //     Assert.IsTrue(blueprint.Load());
-        //     Assert.AreEqual(blueprint.Name, "Custom Name");
-        //     Assert.AreEqual(blueprint.Description, "Description with\nnewlines and such :)"); 
-        //     Assert.AreEqual(blueprint.SnapPoints.Length, 0);
-        //     Assert.AreEqual(blueprint.PieceEntries.Length, 6);
-        // }
+        [TestMethod]
+        public void ParseBlueprint_V1()
+        {
+            Assert.IsTrue(PlanBuild.Client.BlueprintDocument.TryParse("TestBox_V1", System.IO.File.ReadLines("resources/TestBox_V1.blueprint"), false,
+                out var document, out var error), error);
+            Assert.AreEqual(6, document.Pieces.Count);
+            Assert.AreEqual(0, document.SnapPoints.Count);
+        }
 
+        [TestMethod]
+        public void AdditionalInfoKeepsTextThatIsNotAJsonString()
+        {
+            foreach (string info in new[] { "hello", "5", "true", "{\"a\":1}", "{}", "\"unterminated" })
+            {
+                var entry = PieceEntry.FromBlueprint($"sign;Furniture;0;0;0;0;0;0;1;{info}");
+                Assert.AreEqual(info, entry.additionalInfo, info);
+            }
+            Assert.AreEqual("Welcome", PieceEntry.FromBlueprint("sign;Furniture;0;0;0;0;0;0;1;\"Welcome\"").additionalInfo);
+            Assert.IsNull(PieceEntry.FromBlueprint("sign;Furniture;0;0;0;0;0;0;1;\"\"").additionalInfo);
+        }
     }
 }

@@ -19,7 +19,7 @@ namespace PlanBuild.Client
         public MaterialsPanel(ClientPlanner planner, Transform parent)
         {
             this.planner = planner;
-            PlannerWidgets.Label(parent, "Materials for unfinished pieces", 0, 0, 644, 32, 22, true);
+            PlannerWidgets.Label(parent, "Materials for unfinished pieces", 0, 0, PlannerWidgets.ContentWidth, 32, 22, true);
             scope = PlannerWidgets.Button(parent, "Whole blueprint", 0, 44, 210,
                 () => { selectedLayer = !selectedLayer; signature = null; Refresh(); });
             summary = PlannerWidgets.Label(parent, "", 224, 40, 420, 48, 16);
@@ -28,14 +28,14 @@ namespace PlanBuild.Client
             PlannerWidgets.Label(parent, "Bag", 360, 100, 70, 28, 17, true);
             PlannerWidgets.Label(parent, "Chests", 444, 100, 82, 28, 17, true);
             PlannerWidgets.Label(parent, "Gather", 538, 100, 80, 28, 17, true);
-            list = PlannerWidgets.Scroll(parent, 0, 132, 644, 196);
+            list = PlannerWidgets.Scroll(parent, 0, 132, PlannerWidgets.ContentWidth, 196);
             PlannerWidgets.Button(parent, "Check stocked", 0, 340, 154, () => Check(rows.Where(row => row.Missing == 0)));
             PlannerWidgets.Button(parent, "Check all", 164, 340, 144, () => Check(rows));
             PlannerWidgets.Button(parent, "Reset checks", 318, 340, 154, () => { planner.Materials.ClearChecks(); Refresh(); });
             PlannerWidgets.Button(parent, "Forget chests", 482, 340, 162, () => { planner.ForgetChests(); Refresh(); });
             PlannerWidgets.Button(parent, "Export CSV", 0, 444, 154, () => planner.ExportMaterials(selectedLayer));
             PlannerWidgets.Label(parent, "Saves this view to the exports folder beside your blueprints.", 164, 444, 480, 36, 16);
-            PlannerWidgets.Label(parent, "Open chests to record their contents. Counts can become stale.\nCheckmarks are gathering notes. Building uses your inventory only.", 0, 388, 644, 52, 16);
+            PlannerWidgets.Label(parent, "Open chests to record their contents. Counts can become stale.\nCheckmarks are gathering notes. Building uses your inventory only.", 0, 388, PlannerWidgets.ContentWidth, 52, 16);
         }
 
         private void Check(IEnumerable<MaterialChecklist.Row> selection) { planner.Materials.CheckAll(selection); Refresh(); }

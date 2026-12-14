@@ -29,6 +29,6 @@ namespace PlanBuild.Blueprints
 
         private static bool TryCoordinate(string text, out float value) =>
             float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) &&
-            !float.IsNaN(value) && !float.IsInfinity(value);
+            Numbers.Finite(value);
     }
 }

@@ -125,7 +125,7 @@ namespace PlanBuild.Client
 
         public bool SetHeight(float height)
         {
-            if (float.IsNaN(height) || float.IsInfinity(height) || height < MinHeight || height > MaxHeight) return false;
+            if (!Numbers.Finite(height) || height < MinHeight || height > MaxHeight) return false;
             if (height == Height) return true;
             Height = height;
             available = GetAvailable();

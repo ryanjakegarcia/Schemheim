@@ -61,6 +61,9 @@ namespace PlanBuild.Client
             SaveSession();
         }
 
+        // A fit smaller than this is reported as already resting on the ground.
+        private const float RestingTolerance = 0.05f;
+
         public void FitToGround()
         {
             if (Projection == null || RefuseLocked()) return;
@@ -74,7 +77,7 @@ namespace PlanBuild.Client
             Projection.Position += Vector3.up * lift.Value;
             ProjectionProgress.Refresh(Projection);
             SaveSession();
-            Status = Math.Abs(lift.Value) < 0.05f ? "The bottom layer already rests on the ground."
+            Status = Math.Abs(lift.Value) < RestingTolerance ? "The bottom layer already rests on the ground."
                 : $"Moved the hologram {(lift.Value > 0 ? "up" : "down")} {Math.Abs(lift.Value):0.0} m so its bottom layer rests on the ground.";
         }
 

@@ -3,34 +3,15 @@
 From a read-only crawl on 2026-12-13, after PRs #10–#34. Ranked worst first. Status: **fixed** (PR number), or
 **PROPOSED** (not done; needs a decision, a playtest, or a bigger change).
 
-Counts: 33 found, 24 fixed, 9 proposed.
+Counts: 34 found, 32 fixed, 2 proposed.
 
 ## Open (PROPOSED)
 
-1. **Support estimate can go stale.** `src/Schemheim/Client/ClientPlanner.cs:144`: the rerun signature counts
+1. **Support estimate can go stale.** `src/Schemheim/Client/ClientPlanner.cs`, UpdateGround: the rerun signature counts
    `Piece.s_allPieces` but not their support, so damage to a built piece or a remove-and-place elsewhere keeps the old
    estimate. Fix: add a coarse time bucket such as `(int)(Time.time / 30)` to the signature. It is held back
    because each rerun costs about 50 to 100 ms on a 10,000-piece build; decide after the playtest measures it.
-2. **`ClientPlanner.cs` is 667 lines**, the only client file over 500. Fix: move the hologram move commands
-   (lock, undo, feet, fit, snap, about lines 480 to 600), parked placements (about 290 to 355) and session
-   save/restore (about 600 to 665) into their own classes.
-3. **Bare `catch`** at `src/Schemheim/Blueprints/PieceEntry.cs:54` swallows every exception while reading
-   `additionalInfo`. Fix: catch only the exceptions old blueprint formats actually throw. Held back until real
-   Buildheim and PlanBuild files can be checked against it.
-4. **The parked limit is enforced where tests cannot reach it.** `PlacementSession.cs:40` applies
-   `PlacementStore.MaxParked`. Fix: move the check into `PlacementStore` so the limit is unit-tested.
-5. **Finite-number checks are repeated** in `BlueprintDrop.cs:17`, `BlueprintLayers.cs:127`, `CaptureBounds.cs:32`,
-   `BlueprintDocument.cs:96`, `SnapPointEntry.cs:32` and `PlacementSave.cs:39`. Fix: one shared
-   `Finite(float)` helper.
-6. **The `-9999f` "no recent click" value is repeated** in `HammerAssistance.cs` (4 times), `ClientPlanner.cs`
-   (2 times) and `CaptureSelection.cs`. Fix: a `ClearPlaceInput(Player)` helper.
-7. **Unnamed small numbers.** The hologram alpha `0.3f` at `BlueprintProjection.cs:182,217` repeats the
-   `Hologram opacity` default from `ClientConfig.cs:53`. Unnamed tolerances: `0.05f` in `ClientPlanner.cs`
-   (fit "already rests") and `ProjectionProgress.cs:84` (grounded), and `0.15f` in hover. Fix: named constants.
-8. **Layout numbers are literals.** About 40 widget calls in `PlannerWindow.cs` and `MaterialsPanel.cs` repeat
-   644 (content width) and the 42 and 46 px row steps. Fix: `ContentWidth` and `RowStep` constants. This is
-   churn, so it is best done with a UI change.
-9. **Coverage still missing:** the `PlacementStore` 8 MB read and write limits, `TryWriteCopy` reaching 99 copies,
+2. **Coverage still missing:** the `PlacementStore` 8 MB read and write limits, `TryWriteCopy` reaching 99 copies,
    and `SupportEstimate.Solve` running out of budget. The last cannot happen in practice: support only grows, so
    the queue settles well before 200 evaluations per piece.
 
@@ -67,3 +48,11 @@ Not counted, and left alone on purpose:
 | 22 | `SupportEstimateTests` | A built piece that carries nothing, an unclamped reported support, and custom margin and cell untested | #36 |
 | 23 | `PoseHistoryTests` | Undo on an empty history and yaw rounding noise untested | #36 |
 | 24 | `MaterialChecklistTests`, `BlueprintLibraryTests` | Unchecking a mark and a display name for a bad path untested | #36 |
+| 25 | `ClientPlanner.cs` | 667 lines; split into `ClientPlanner.Moves.cs`, `.Parked.cs` and `.Session.cs` with the code unchanged | #37 |
+| 26 | `PieceEntry.cs` | Catch-everything handler around `additionalInfo`; now catches only what the JSON reader throws for old text, numbers and objects, and is tested | #38 |
+| 27 | `BlueprintParsing.cs` | Commented-out tests for an old loader; replaced with live tests | #38 |
+| 28 | `PlacementSession.cs` | Parked limit enforced where tests could not reach it; now `PlacementStore.CanPark`, tested | #38 |
+| 29 | six files | Finite-number check repeated; now `Numbers.Finite` | #38 |
+| 30 | `HammerAssistance.cs`, `ClientPlanner.cs`, `CaptureSelection.cs` | `-9999f` repeated seven times; now `HammerAssistance.NoPress` | #38 |
+| 31 | `BlueprintProjection.cs`, `ClientConfig.cs`, `ProjectionProgress.cs`, `ClientPlanner*.cs` | Hologram opacity default and three tolerances unnamed | #38 |
+| 32 | `PlannerWindow.cs`, `MaterialsPanel.cs`, `CapturePanel.cs` | Page width 644 repeated 18 times; now `PlannerWidgets.ContentWidth` | #38 |

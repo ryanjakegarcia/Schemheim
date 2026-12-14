@@ -66,5 +66,17 @@ namespace PlanBuildTest
             Assert.AreEqual(0, PlacementStore.ParkedNumber("/x/1-2-parked-9999999999.json", 1, 2));
             Assert.AreEqual(0, PlacementStore.ParkedNumber("/x/1-2.json", 1, 2));
         }
+
+        [TestMethod]
+        public void ParkingStopsAtTheLimitUnlessOneIsBeingFreed()
+        {
+            for (int i = 1; i < PlacementStore.MaxParked; i++) Touch($"1-2-parked-{i}.json");
+            Assert.IsTrue(PlacementStore.CanPark(directory, 1, 2, 0, out _));
+            Touch($"1-2-parked-{PlacementStore.MaxParked}.json");
+            Assert.IsFalse(PlacementStore.CanPark(directory, 1, 2, 0, out var error));
+            StringAssert.Contains(error, PlacementStore.MaxParked.ToString());
+            Assert.IsTrue(PlacementStore.CanPark(directory, 1, 2, 1, out _), "resuming one makes room for the current placement");
+            Assert.IsTrue(PlacementStore.CanPark(directory, 9, 2, 0, out _), "other worlds have their own limit");
+        }
     }
 }

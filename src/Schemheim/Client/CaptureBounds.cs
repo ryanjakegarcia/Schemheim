@@ -29,7 +29,7 @@ namespace PlanBuild.Client
         {
             bounds = null;
             foreach (float value in new[] { ax, ay, az, bx, by, bz })
-                if (float.IsNaN(value) || float.IsInfinity(value)) return false;
+                if (!Numbers.Finite(value)) return false;
             var candidate = new CaptureBounds(ax, ay, az, bx, by, bz);
             if (float.IsInfinity(candidate.Width) || float.IsInfinity(candidate.Height) || float.IsInfinity(candidate.Depth)) return false;
             bounds = candidate;

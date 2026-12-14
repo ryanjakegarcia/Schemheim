@@ -37,11 +37,7 @@ namespace PlanBuild.Client
         {
             error = string.Empty;
             if (!Active || projection == null || blueprint == null) return true;
-            if (ParkedPaths().Length - freeing >= PlacementStore.MaxParked)
-            {
-                error = $"{PlacementStore.MaxParked} placements are already parked in this world. Resume or delete one in Blueprints first.";
-                return false;
-            }
+            if (!PlacementStore.CanPark(directory, world, player, freeing, out error)) return false;
             return PlacementStore.TryWrite(PlacementStore.NextParkedPath(directory, world, player),
                 Snapshot(projection, mode, checklist, mirrored), out error);
         }

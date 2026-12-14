@@ -14,7 +14,7 @@ namespace PlanBuild.Client
             float lowest = 0;
             foreach (float height in originHeights)
             {
-                if (float.IsNaN(height) || float.IsInfinity(height)) continue;
+                if (!Numbers.Finite(height)) continue;
                 if (!any || height < lowest) lowest = height;
                 any = true;
             }

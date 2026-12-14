@@ -60,6 +60,9 @@ namespace PlanBuild.Client
 
         // Estimate whether each planned piece would stand once built, from the blueprint's own pieces,
         // the terrain, and the support the game reports for pieces already built.
+        // How far above the terrain a piece's bottom may be and still count as standing on it.
+        private const float GroundedTolerance = 0.05f;
+
         public static void EstimateSupport(BlueprintProjection projection)
         {
             int count = projection.Pieces.Count;
@@ -81,7 +84,7 @@ namespace PlanBuild.Client
                 structural[i] = true;
                 var com = position + projection.PieceRotation(piece) * wear.m_comOffset;
                 bool grounded = ZoneSystem.instance && ZoneSystem.instance.GetGroundHeight(box.center, out float ground) &&
-                    box.min.y <= ground + 0.05f;
+                    box.min.y <= ground + GroundedTolerance;
                 float? known = null;
                 if (piece.Completed && piece.Actual && piece.Actual.GetComponent<WearNTear>() is WearNTear real) known = real.GetSupport();
                 nodes.Add(new SupportEstimate.Node(com, position, SupportEstimate.For((int)wear.m_materialType), grounded, wear.m_supports, known));
