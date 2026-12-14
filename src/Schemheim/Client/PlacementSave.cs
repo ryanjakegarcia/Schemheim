@@ -36,7 +36,7 @@ namespace PlanBuild.Client
             LayerHeight >= 0.5f && LayerHeight <= 4f && LayerMode >= 0 && LayerMode <= 3 && CheckedMaterials != null && CheckedMaterials.Length <= 10000 &&
             CheckedMaterials.All(name => !string.IsNullOrWhiteSpace(name) && name.Length <= 512);
 
-        private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+        private static bool Finite(float value) => Numbers.Finite(value);
     }
 
     internal static class PlacementStore
@@ -64,6 +64,15 @@ namespace PlanBuild.Client
                     .ToArray();
             }
             catch (Exception ex) when (Expected(ex)) { return Array.Empty<string>(); }
+        }
+
+        // Room for one more parked placement; freeing counts files about to be removed, such as the one being resumed.
+        public static bool CanPark(string directory, long world, long player, int freeing, out string error)
+        {
+            error = string.Empty;
+            if (ParkedPaths(directory, world, player).Length - freeing < MaxParked) return true;
+            error = $"{MaxParked} placements are already parked in this world. Resume or delete one in Blueprints first.";
+            return false;
         }
 
         public static string NextParkedPath(string directory, long world, long player)

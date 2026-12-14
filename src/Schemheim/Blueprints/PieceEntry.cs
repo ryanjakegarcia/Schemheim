@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using UnityEngine;
 
@@ -51,7 +52,9 @@ namespace PlanBuild.Blueprints
                 {
                     additionalInfo = SimpleJson.SimpleJson.DeserializeObject<string>(additionalInfo);
                 }
-                catch
+                // Older blueprints store plain text, numbers or objects here; keep those as written.
+                catch (Exception ex) when (ex is System.Runtime.Serialization.SerializationException || ex is InvalidCastException ||
+                    ex is MissingMethodException || ex is FormatException || ex is OverflowException || ex is ArgumentException)
                 {
                     additionalInfo = parts[9];
                 }

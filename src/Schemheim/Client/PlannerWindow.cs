@@ -152,13 +152,13 @@ namespace PlanBuild.Client
             {
                 Tab tab = (Tab)i;
                 tabs[i] = PlannerWidgets.Button(root.transform, tab.ToString(), 28 + i * 164, 70, 152, () => Select(tab));
-                pages[i] = PlannerWidgets.Group(root.transform, 28, 124, 644, 484);
+                pages[i] = PlannerWidgets.Group(root.transform, 28, 124, PlannerWidgets.ContentWidth, 484);
             }
             CreateBuild(pages[0].transform);
             CreateLibrary(pages[1].transform);
             materials = new MaterialsPanel(planner, pages[2].transform);
             capture = new CapturePanel(planner, pages[3].transform);
-            status = PlannerWidgets.Label(root.transform, "", 28, 620, 644, 46, 16);
+            status = PlannerWidgets.Label(root.transform, "", 28, 620, PlannerWidgets.ContentWidth, 46, 16);
             hud = PlannerWidgets.Group(GUIManager.CustomGUIFront.transform, 0, 0, 820, 118);
             var rect = hud.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0);
@@ -188,8 +188,8 @@ namespace PlanBuild.Client
 
         private void CreateBuild(Transform parent)
         {
-            buildTitle = PlannerWidgets.Label(parent, "", 0, 0, 644, 48, 18, true);
-            buildControls = PlannerWidgets.Group(parent, 0, 58, 644, 426);
+            buildTitle = PlannerWidgets.Label(parent, "", 0, 0, PlannerWidgets.ContentWidth, 48, 18, true);
+            buildControls = PlannerWidgets.Group(parent, 0, 58, PlannerWidgets.ContentWidth, 426);
             var body = buildControls.transform;
             modes = new Button[3];
             for (int i = 0; i < 3; i++)
@@ -198,8 +198,8 @@ namespace PlanBuild.Client
                 modes[i] = PlannerWidgets.Button(body, mode == BuildMode.Automatic ? "Autobuild" : ModeName(mode),
                     i * 216, 0, 210, () => planner.SetMode(mode));
             }
-            modeDescription = PlannerWidgets.Label(body, "", 0, 42, 644, 48);
-            layerLabel = PlannerWidgets.Label(body, "", 0, 100, 644, 30, 18, true);
+            modeDescription = PlannerWidgets.Label(body, "", 0, 42, PlannerWidgets.ContentWidth, 48);
+            layerLabel = PlannerWidgets.Label(body, "", 0, 100, PlannerWidgets.ContentWidth, 30, 18, true);
             PlannerWidgets.Button(body, "Bottom", 0, 138, 120, () => planner.Projection.Layers.Bottom());
             PlannerWidgets.Button(body, "Previous", 130, 138, 120, () => planner.Projection.Layers.Move(-1));
             PlannerWidgets.Button(body, "Next", 260, 138, 120, () => planner.Projection.Layers.Move(1));
@@ -213,7 +213,7 @@ namespace PlanBuild.Client
             positionLabel = PlannerWidgets.Label(body, "", 0, 224, 396, 30, 18, true);
             undoMove = PlannerWidgets.Button(body, "Undo move", 406, 220, 114, planner.UndoMove);
             lockToggle = PlannerWidgets.Button(body, "Unlocked", 530, 220, 114, planner.ToggleLock).GetComponentInChildren<Text>();
-            positionHints = PlannerWidgets.Label(body, ProjectionControls.Hints, 0, 256, 644, 42, 16);
+            positionHints = PlannerWidgets.Label(body, ProjectionControls.Hints, 0, 256, PlannerWidgets.ContentWidth, 42, 16);
             // Four to a row: their labels shrink to fit.
             var placement = PlannerWidgets.Button(body, "Disable placement", 0, 300, 155,
                 () => planner.SetPlacementEnabled(!planner.PlacementEnabled));
@@ -296,7 +296,7 @@ namespace PlanBuild.Client
             PlannerWidgets.Button(parent, "Open folder", 0, 48, 162, planner.OpenBlueprintFolder);
             filter = PlannerWidgets.Input(parent, "Filter by name or folder", 174, 48, 470);
             filter.onValueChanged.AddListener(_ => listedFiles = null);
-            library = PlannerWidgets.Scroll(parent, 0, 96, 644, 342);
+            library = PlannerWidgets.Scroll(parent, 0, 96, PlannerWidgets.ContentWidth, 342);
         }
 
         private void RefreshLibrary()

@@ -48,6 +48,7 @@
     <Compile Include="../../src/Schemheim/Client/PoseHistory.cs" Link="PoseHistory.cs" />
     <Compile Include="../../src/Schemheim/Client/TimeAgo.cs" Link="TimeAgo.cs" />
     <Compile Include="../../src/Schemheim/Client/BoxMath.cs" Link="BoxMath.cs" />
+    <Compile Include="../../src/Schemheim/Client/Numbers.cs" Link="Numbers.cs" />
     <Compile Include="../../src/Schemheim/Client/MissingPieces.cs" Link="MissingPieces.cs" />
     <Compile Include="../../src/Schemheim/Client/BlueprintMirror.cs" Link="BlueprintMirror.cs" />
     <Compile Include="../../src/Schemheim/Client/PositioningKeys.cs" Link="PositioningKeys.cs" />

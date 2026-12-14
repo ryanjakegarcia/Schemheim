@@ -41,6 +41,9 @@ namespace PlanBuild.Client
             return label;
         }
 
+        // Width of a planner page: the 700 px window less its 28 px margins.
+        public const float ContentWidth = 644;
+
         public static Button Button(Transform parent, string text, float x, float y, float width, Action click, float height = 36)
         {
             var obj = GUIManager.Instance.CreateButton(text, parent, TopLeft, TopLeft, Vector2.zero, width, height);

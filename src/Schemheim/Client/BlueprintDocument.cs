@@ -93,7 +93,7 @@ namespace PlanBuild.Client
         {
             float[] values = { entry.posX, entry.posY, entry.posZ, entry.rotX, entry.rotY,
                 entry.rotZ, entry.rotW, entry.scaleX, entry.scaleY, entry.scaleZ };
-            return values.All(x => !float.IsNaN(x) && !float.IsInfinity(x)) &&
+            return values.All(Numbers.Finite) &&
                 entry.scaleX > 0 && entry.scaleY > 0 && entry.scaleZ > 0;
         }
 

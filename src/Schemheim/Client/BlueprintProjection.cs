@@ -137,6 +137,8 @@ namespace PlanBuild.Client
         public bool ShowVerification { get; set; } = true;
         public Quaternion Rotation => Quaternion.Euler(0, Yaw, 0);
         // Alpha of the plain cyan hologram. Read every frame, so only a change touches the material.
+        public const float DefaultOpacity = 0.3f;
+
         public float Opacity
         {
             get => material.color.a;
@@ -214,7 +216,7 @@ namespace PlanBuild.Client
                     ". Install the mods that add them.";
                 return false;
             }
-            var material = new Material(shader) { color = new Color(0.15f, 0.8f, 1f, 0.3f), renderQueue = 3000 };
+            var material = new Material(shader) { color = new Color(0.15f, 0.8f, 1f, DefaultOpacity), renderQueue = 3000 };
             material.SetOverrideTag("RenderType", "Transparent");
             material.SetFloat("_ZWrite", 0);
             material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);

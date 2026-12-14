@@ -25,6 +25,8 @@ namespace PlanBuild.Client
         // Seconds between progress, ground and support checks and session saves; and between terrain probes
         // when the hologram stands still, so hoe and pickaxe edits show up.
         private const float ProgressInterval = 0.5f, TerrainRecheck = 5f;
+        // Hover still finds a hologram piece this far behind the first real surface the crosshair hits.
+        private const float HoverReachPastObstacle = 0.15f;
         private BlueprintDocument document;
         private bool mirrored;
         public ClientConfig Config { get; }
@@ -165,7 +167,7 @@ namespace PlanBuild.Client
             var camera = GameCamera.instance.transform;
             var ray = new Ray(camera.position, camera.forward);
             float closest = 50f;
-            if (Physics.Raycast(ray, out var obstacle, closest, player.m_placeRayMask)) closest = obstacle.distance + 0.15f;
+            if (Physics.Raycast(ray, out var obstacle, closest, player.m_placeRayMask)) closest = obstacle.distance + HoverReachPastObstacle;
             foreach (var planned in projection.Pieces)
             {
                 if (planned.Completed || !projection.Layers.Contains(planned.Entry.posY)) continue;
@@ -240,8 +242,8 @@ namespace PlanBuild.Client
             GUIManager.BlockInput(value);
             if (Player.m_localPlayer)
             {
-                Player.m_localPlayer.m_placePressedTime = -9999f;
-                Player.m_localPlayer.m_removePressedTime = -9999f;
+                Player.m_localPlayer.m_placePressedTime = HammerAssistance.NoPress;
+                Player.m_localPlayer.m_removePressedTime = HammerAssistance.NoPress;
                 ZInput.ResetButtonStatus("Attack");
                 ZInput.ResetButtonStatus("JoyPlace");
             }

@@ -49,7 +49,7 @@ namespace PlanBuild.Client
             ShowHud = config.Bind("Client", "Show HUD", true, "Show Schemheim's build status and shortcut hints. Hiding the HUD does not stop autobuild or hide the hologram.");
             ShowVerification = config.Bind("Client", "Verify overlay", true, "Tint hologram pieces that have the wrong piece (red) or rotation (orange) built at their spot, and show real pieces inside the blueprint that it does not contain (magenta). Missing pieces that would lack support once built are violet.");
             RestrictPlacement = config.Bind("Client", "Restrict placement", false, "Refuse ordinary hammer placements inside the loaded blueprint unless they match a missing blueprint piece. Pieces outside the blueprint are unaffected.");
-            HologramOpacity = config.Bind("Client", "Hologram opacity", 0.3f,
+            HologramOpacity = config.Bind("Client", "Hologram opacity", BlueprintProjection.DefaultOpacity,
                 new ConfigDescription("Opacity of unbuilt hologram pieces. Lower values show more of the world behind them. Verifier tints keep their own opacity.",
                     new AcceptableValueRange<float>(0.05f, 0.9f)));
             EstimateSupport = config.Bind("Client", "Support estimate", true,
