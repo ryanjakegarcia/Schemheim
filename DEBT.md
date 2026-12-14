@@ -3,7 +3,7 @@
 From a read-only crawl on 2026-12-13, after PRs #10–#34. Ranked worst first. Status: **fixed** (PR number), or
 **PROPOSED** (not done; needs a decision, a playtest, or a bigger change).
 
-Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14): 11 found, 6 fixed (#47), 5 proposed.
+Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14): 10 found, 6 fixed (#47), 4 proposed.
 
 ## Open (PROPOSED)
 
