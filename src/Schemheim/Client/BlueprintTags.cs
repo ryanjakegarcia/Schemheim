@@ -101,7 +101,7 @@ namespace PlanBuild.Client
             }
         }
 
-        // TODO(category): pass BlueprintDocument.Category here once the PlanBuild #Category header is parsed.
+        // The PlanBuild #Category header, when a file has one, becomes a tag too.
         public static IReadOnlyList<string> Derive(IReadOnlyList<PieceEntry> pieces, int snapPoints, string displayName, string category = null)
         {
             var tags = new List<string>();
@@ -118,8 +118,8 @@ namespace PlanBuild.Client
             return Distinct(tags);
         }
 
-        public static IReadOnlyList<string> Derive(BlueprintDocument document, string displayName, string category = null) =>
-            document == null ? Distinct(FolderTags(displayName)) : Derive(document.Pieces, document.SnapPoints.Count, displayName, category);
+        public static IReadOnlyList<string> Derive(BlueprintDocument document, string displayName) =>
+            document == null ? Distinct(FolderTags(displayName)) : Derive(document.Pieces, document.SnapPoints.Count, displayName, document.Category);
 
         // Lower case; spaces become hyphens; only letters, digits, hyphens and underscores are kept.
         public static string Normalize(string tag)
