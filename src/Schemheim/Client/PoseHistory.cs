@@ -49,6 +49,9 @@ namespace PlanBuild.Client
             return pose;
         }
 
+        // The next change starts its own move even if it comes quickly, as for a button click.
+        public void Break() => changedAt = float.NegativeInfinity;
+
         public void Reset()
         {
             earlier.Clear();

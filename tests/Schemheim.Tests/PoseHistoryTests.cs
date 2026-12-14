@@ -82,5 +82,18 @@ namespace PlanBuildTest
             history.Observe(At(7), 11);
             Assert.IsFalse(history.CanUndo, "the first pose after a reset is the new start");
         }
+
+        [TestMethod]
+        public void ABreakKeepsQuickClicksApart()
+        {
+            var history = new PoseHistory();
+            history.Observe(At(0), 0);
+            history.Break();
+            history.Observe(At(1), 0.1f);
+            history.Break();
+            history.Observe(At(2), 0.2f);
+            Assert.AreEqual(2, history.Count);
+            Assert.AreEqual(1f, history.Undo().Position.x);
+        }
     }
 }

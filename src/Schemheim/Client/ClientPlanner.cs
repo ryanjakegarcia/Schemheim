@@ -512,6 +512,7 @@ namespace PlanBuild.Client
         public void MoveToFeet()
         {
             if (Projection == null || RefuseLocked()) return;
+            poses.Break();
             Projection.DropAt(Player.m_localPlayer.transform.position);
             ProjectionProgress.Refresh(Projection);
         }
@@ -525,6 +526,7 @@ namespace PlanBuild.Client
                 Status = "No loaded terrain under the hologram. Walk closer and try again.";
                 return;
             }
+            poses.Break();
             Projection.Position += Vector3.up * lift.Value;
             ProjectionProgress.Refresh(Projection);
             Status = Math.Abs(lift.Value) < 0.05f ? "The bottom layer already rests on the ground."
@@ -544,6 +546,7 @@ namespace PlanBuild.Client
                 Status = error;
                 return;
             }
+            poses.Break();
             Projection.SnapTo(target);
             ProjectionProgress.Refresh(Projection);
             Status = "Blueprint snapped to the aimed building point.";
