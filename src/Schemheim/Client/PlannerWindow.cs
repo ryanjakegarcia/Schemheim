@@ -44,6 +44,9 @@ namespace PlanBuild.Client
         private string shownHover;
         private static readonly Color BadgeColor = new Color(1f, 0.45f, 0.35f);
         private Text lockToggle;
+        // Material swap: the chosen from/to pair in MaterialSwap.Directions.
+        private Text swapLabel;
+        private int swapDirection;
         private Text exportButton;
         private MaterialsPanel materials;
         private CapturePanel capture;
@@ -247,9 +250,18 @@ namespace PlanBuild.Client
                 PlannerWidgets.Button(body, ">", 441, 342, 40, planner.CycleExportFormat),
                 PlannerWidgets.Button(body, "Mirror left/right", 489, 342, 155, planner.Mirror) })
                 PlannerWidgets.ShrinkToFit(button);
-            verifyToggle = PlannerWidgets.Button(body, "Verify overlay: on", 0, 384, 210, planner.ToggleVerification).GetComponentInChildren<Text>();
-            restrictToggle = PlannerWidgets.Button(body, "Restrict placement: off", 218, 384, 210, planner.ToggleRestriction).GetComponentInChildren<Text>();
-            PlannerWidgets.Label(body, "Red: wrong piece · Orange: wrong turn · Magenta: extra · Violet: weak support", 436, 384, 208, 40, 13);
+            // PROPOSED layout: four to a row so material swap fits beside the overlay toggles. The colour
+            // legend that sat here is in the status line Verify overlay writes when switched on.
+            var verify = PlannerWidgets.Button(body, "Verify overlay: on", 0, 384, 155, planner.ToggleVerification);
+            var restrict = PlannerWidgets.Button(body, "Restrict placement: off", 163, 384, 155, planner.ToggleRestriction);
+            verifyToggle = verify.GetComponentInChildren<Text>();
+            restrictToggle = restrict.GetComponentInChildren<Text>();
+            var swapChoice = PlannerWidgets.Button(body, MaterialSwap.Directions[0].Label, 326, 384, 155, () =>
+                swapDirection = (swapDirection + 1) % MaterialSwap.Directions.Count);
+            swapLabel = swapChoice.GetComponentInChildren<Text>();
+            var swap = PlannerWidgets.Button(body, "Swap & save", 489, 384, 155, () =>
+                planner.SwapMaterials(MaterialSwap.Directions[swapDirection].From, MaterialSwap.Directions[swapDirection].To));
+            foreach (var button in new[] { verify, restrict, swapChoice, swap }) PlannerWidgets.ShrinkToFit(button);
         }
 
         private void RefreshBuild()
@@ -290,6 +302,7 @@ namespace PlanBuild.Client
             placementToggle.text = planner.PlacementEnabled ? "Disable placement" : "Enable placement";
             verifyToggle.text = planner.VerificationShown ? "Verify overlay: on" : "Verify overlay: off";
             restrictToggle.text = planner.PlacementRestricted ? "Restrict placement: on" : "Restrict placement: off";
+            swapLabel.text = MaterialSwap.Directions[swapDirection].Label;
             for (int i = 0; i < modes.Length; i++) modes[i].interactable = planner.PlacementEnabled && i != (int)planner.Mode;
             modeDescription.text = !planner.PlacementEnabled
                 ? $"Placement disabled: hologram and assistance are off. Press {planner.Config.PlacementKey.Value} or Enable placement to resume."
