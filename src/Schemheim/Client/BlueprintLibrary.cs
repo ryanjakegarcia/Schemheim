@@ -81,10 +81,7 @@ namespace PlanBuild.Client
                 string path = Path.Combine(directory, name + ".blueprint");
                 // CreateNew preserves existing blueprints, including when names differ only by case on Windows.
                 using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write))
-                using (var writer = new StreamWriter(stream))
-                {
-                    foreach (string line in new BlueprintDocument(name, pieces).Serialize()) writer.WriteLine(line);
-                }
+                    WriteOrRemove(stream, path, new BlueprintDocument(name, pieces).Serialize());
                 return true;
             }
             catch (Exception ex) when (IsFileError(ex))
@@ -138,16 +135,11 @@ namespace PlanBuild.Client
                     string candidate = number == 1 ? stem : $"{stem} {number}";
                     string path = Path.Combine(directory, candidate + ".blueprint");
                     if (File.Exists(path)) continue;
-                    try
-                    {
-                        using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write))
-                        using (var writer = new StreamWriter(stream))
-                        {
-                            foreach (string line in new BlueprintDocument(candidate, document.Pieces, document.SnapPoints).Serialize())
-                                writer.WriteLine(line);
-                        }
-                    }
+                    FileStream stream;
+                    // Another save took the name between the check and the create: try the next number.
+                    try { stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write); }
                     catch (IOException) when (File.Exists(path)) { continue; }
+                    using (stream) WriteOrRemove(stream, path, new BlueprintDocument(candidate, document.Pieces, document.SnapPoints).Serialize());
                     name = candidate;
                     return true;
                 }
@@ -158,6 +150,25 @@ namespace PlanBuild.Client
             {
                 error = $"Cannot save a copy of {document.Name}: {ex.Message} Existing files were not overwritten. Check directory permissions.";
                 return false;
+            }
+        }
+
+        // Writes a file this call just created; if writing fails, removes it so no truncated blueprint
+        // is left behind to block the name.
+        private static void WriteOrRemove(FileStream stream, string path, IEnumerable<string> lines)
+        {
+            try
+            {
+                var writer = new StreamWriter(stream);
+                foreach (string line in lines) writer.WriteLine(line);
+                writer.Flush();
+            }
+            catch
+            {
+                stream.Dispose();
+                try { File.Delete(path); }
+                catch (Exception ex) when (IsFileError(ex)) { }
+                throw;
             }
         }
 

@@ -129,6 +129,8 @@ namespace PlanBuild.Client
             }
             catch (Exception ex) when (Expected(ex))
             {
+                try { File.Delete(pending); }
+                catch (Exception cleanup) when (Expected(cleanup)) { }
                 error = $"Cannot save hologram to {path}: {ex.Message} The previous save is preserved. Check disk space and permissions before leaving.";
                 return false;
             }

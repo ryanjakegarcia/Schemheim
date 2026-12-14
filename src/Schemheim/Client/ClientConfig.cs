@@ -31,10 +31,9 @@ namespace PlanBuild.Client
         private PositioningKeys BuildPositioning()
         {
             var keys = new PositioningKeys(MoveModifier.Value, HeightModifier.Value, SidewaysKey.Value, LargeStepModifier.Value);
-            if (keys.Valid) return keys;
-            Jotunn.Logger.LogWarning("Positioning keys must all be set and different (left and right Ctrl, Alt, Shift count as one). " +
+            if (!keys.Valid) Jotunn.Logger.LogWarning("Positioning keys must all be set and different (left and right Ctrl, Alt, Shift count as one). " +
                 "Using Ctrl, Alt, X and Shift until they are fixed.");
-            return PositioningKeys.Default;
+            return keys.OrDefault();
         }
 
         public ClientConfig(ConfigFile config)
