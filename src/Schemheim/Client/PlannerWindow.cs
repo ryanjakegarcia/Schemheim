@@ -209,10 +209,14 @@ namespace PlanBuild.Client
             undoMove = PlannerWidgets.Button(body, "Undo move", 406, 220, 114, planner.UndoMove);
             lockToggle = PlannerWidgets.Button(body, "Unlocked", 530, 220, 114, planner.ToggleLock).GetComponentInChildren<Text>();
             positionHints = PlannerWidgets.Label(body, ProjectionControls.Hints, 0, 256, 644, 42, 16);
-            placementToggle = PlannerWidgets.Button(body, "Disable placement", 0, 300, 210,
-                () => planner.SetPlacementEnabled(!planner.PlacementEnabled)).GetComponentInChildren<Text>();
-            PlannerWidgets.Button(body, "Move to my feet", 218, 300, 210, planner.MoveToFeet);
-            PlannerWidgets.Button(body, "Clear hologram", 436, 300, 208, planner.Clear);
+            // Four to a row: their labels shrink to fit.
+            var placement = PlannerWidgets.Button(body, "Disable placement", 0, 300, 155,
+                () => planner.SetPlacementEnabled(!planner.PlacementEnabled));
+            placementToggle = placement.GetComponentInChildren<Text>();
+            foreach (var button in new[] { placement, PlannerWidgets.Button(body, "Move to my feet", 163, 300, 155, planner.MoveToFeet),
+                PlannerWidgets.Button(body, "Fit to ground", 326, 300, 155, planner.FitToGround),
+                PlannerWidgets.Button(body, "Clear hologram", 489, 300, 155, planner.Clear) })
+                PlannerWidgets.ShrinkToFit(button);
             PlannerWidgets.Button(body, "Snap to target", 0, 342, 210, planner.SnapToTarget);
             PlannerWidgets.Button(body, "Save as blueprint", 218, 342, 210, planner.SaveCopy);
             PlannerWidgets.Button(body, "Mirror left/right", 436, 342, 208, planner.Mirror);

@@ -51,5 +51,29 @@ namespace PlanBuildTest
             Assert.AreEqual(2, GroundCheck.Stride(501));
             Assert.AreEqual(20, GroundCheck.Stride(10000));
         }
+
+        [TestMethod]
+        public void FitLowersSoTheHighestPieceTouchesTheGround()
+        {
+            // On a slope: one piece 1.5 m above ground, one 0.2 m buried.
+            float? lift = GroundCheck.FitLift(new[] { (10f, 8.5f), (10f, 10.2f), (10f, 9.6f) });
+            Assert.AreEqual(-1.5f, lift.Value, 1e-4f);
+            var after = GroundCheck.Measure(new[] { (8.5f, 8.5f), (8.5f, 10.2f), (8.5f, 9.6f) });
+            Assert.AreEqual(0, after.Floating);
+        }
+
+        [TestMethod]
+        public void FitRaisesABuriedHologram()
+        {
+            Assert.AreEqual(2f, GroundCheck.FitLift(new[] { (8f, 10f), (7f, 10f) }).Value, 1e-4f, "the least buried piece comes up to the surface");
+        }
+
+        [TestMethod]
+        public void FitNeedsAUsableSample()
+        {
+            Assert.IsNull(GroundCheck.FitLift(new (float, float)[0]));
+            Assert.IsNull(GroundCheck.FitLift(new[] { (float.NaN, 1f), (1f, float.PositiveInfinity) }));
+            Assert.AreEqual(0f, GroundCheck.FitLift(new[] { (float.NaN, 1f), (3f, 3f) }).Value, "bad samples are skipped");
+        }
     }
 }

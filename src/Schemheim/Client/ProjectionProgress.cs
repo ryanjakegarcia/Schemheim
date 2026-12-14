@@ -174,18 +174,21 @@ namespace PlanBuild.Client
 
         // Terrain under the bottom layer, from loaded terrain only. Ignores pieces, so foundations
         // already built do not hide a slope.
-        public static GroundCheck.Result Ground(BlueprintProjection projection)
+        public static GroundCheck.Result Ground(BlueprintProjection projection) => GroundCheck.Measure(GroundSamples(projection, true));
+
+        // Bottom-layer origin heights with the terrain under each, every stride-th piece when sparse.
+        public static List<(float bottom, float ground)> GroundSamples(BlueprintProjection projection, bool sparse)
         {
-            if (!ZoneSystem.instance) return default;
-            var bottom = projection.Pieces.Where(piece => GroundCheck.InBottomBand(piece.Entry.posY, projection.LowestOrigin)).ToList();
-            int stride = GroundCheck.Stride(bottom.Count);
             var samples = new List<(float, float)>();
+            if (!ZoneSystem.instance) return samples;
+            var bottom = projection.Pieces.Where(piece => GroundCheck.InBottomBand(piece.Entry.posY, projection.LowestOrigin)).ToList();
+            int stride = sparse ? GroundCheck.Stride(bottom.Count) : 1;
             for (int i = 0; i < bottom.Count; i += stride)
             {
                 var position = projection.PiecePosition(bottom[i]);
                 if (ZoneSystem.instance.GetGroundHeight(position, out float height)) samples.Add((position.y, height));
             }
-            return GroundCheck.Measure(samples);
+            return samples;
         }
     }
 }

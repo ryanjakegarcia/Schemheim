@@ -57,6 +57,14 @@ namespace PlanBuild.Client
             return button;
         }
 
+        public static void ShrinkToFit(Button button, int smallest = 12)
+        {
+            var label = button.GetComponentInChildren<Text>();
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = smallest;
+            label.resizeTextMaxSize = label.fontSize;
+        }
+
         public static InputField Input(Transform parent, string placeholder, float x, float y, float width)
         {
             var obj = GUIManager.Instance.CreateInputField(parent, TopLeft, TopLeft, Vector2.zero,
