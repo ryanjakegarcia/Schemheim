@@ -39,6 +39,7 @@ namespace PlanBuild.Client
         private string tagTarget;
         private int shownTagsRevision = -1;
         private Text lockToggle;
+        private Text exportButton;
         private MaterialsPanel materials;
         private CapturePanel capture;
         private string listedFiles;
@@ -233,9 +234,14 @@ namespace PlanBuild.Client
                 PlannerWidgets.Button(body, "Fit to ground", 326, 300, 155, planner.FitToGround),
                 PlannerWidgets.Button(body, "Clear hologram", 489, 300, 155, planner.Clear) })
                 PlannerWidgets.ShrinkToFit(button);
-            PlannerWidgets.Button(body, "Snap to target", 0, 342, 210, planner.SnapToTarget);
-            PlannerWidgets.Button(body, "Save as blueprint", 218, 342, 210, planner.SaveCopy);
-            PlannerWidgets.Button(body, "Mirror left/right", 436, 342, 208, planner.Mirror);
+            // PROPOSED: four to a row so Export and its format cycle (">") fit beside Save as blueprint.
+            var export = PlannerWidgets.Button(body, "Export .vbuild", 326, 342, 109, () => planner.ExportBlueprint(planner.ExportFormat));
+            exportButton = export.GetComponentInChildren<Text>();
+            foreach (var button in new[] { PlannerWidgets.Button(body, "Snap to target", 0, 342, 155, planner.SnapToTarget),
+                PlannerWidgets.Button(body, "Save as blueprint", 163, 342, 155, planner.SaveCopy), export,
+                PlannerWidgets.Button(body, ">", 441, 342, 40, planner.CycleExportFormat),
+                PlannerWidgets.Button(body, "Mirror left/right", 489, 342, 155, planner.Mirror) })
+                PlannerWidgets.ShrinkToFit(button);
             verifyToggle = PlannerWidgets.Button(body, "Verify overlay: on", 0, 384, 210, planner.ToggleVerification).GetComponentInChildren<Text>();
             restrictToggle = PlannerWidgets.Button(body, "Restrict placement: off", 218, 384, 210, planner.ToggleRestriction).GetComponentInChildren<Text>();
             PlannerWidgets.Label(body, "Red: wrong piece · Orange: wrong turn · Magenta: extra · Violet: weak support", 436, 384, 208, 40, 13);
@@ -294,6 +300,7 @@ namespace PlanBuild.Client
             layerModeToggle.text = $"Mode: {BlueprintLayers.ModeName(layers.Mode)}";
             rangeShrink.interactable = rangeGrow.interactable = layers.Mode == LayerMode.Range && layers.Selected.HasValue;
             lockToggle.text = projection.Locked ? "Locked" : "Unlocked";
+            exportButton.text = planner.ExportFormat == ExportFormat.BuildShare ? "Export .vbuild" : "Export IH";
             positionHints.text = projection.Locked ? "Position locked. Click Locked to move the hologram again." : ProjectionControls.Hints;
             positionLabel.text = $"Height {projection.Position.y:0.0} m | rotation {projection.Yaw:0.#}°";
             undoMove.interactable = planner.CanUndoMove && !projection.Locked;
