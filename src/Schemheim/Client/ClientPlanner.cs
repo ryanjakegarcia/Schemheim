@@ -428,6 +428,27 @@ namespace PlanBuild.Client
             Status = $"Saved {name}.blueprint in your blueprint folder.";
         }
 
+        // Saves a copy of the loaded blueprint with its from-family pieces swapped for the to-family ones.
+        // The hologram itself is untouched, so a locked position does not matter here.
+        public void SwapMaterials(string from, string to)
+        {
+            if (document == null) { Status = "Load a blueprint before swapping its materials."; return; }
+            string source = MaterialSwap.DisplayName(from).ToLowerInvariant(), target = MaterialSwap.DisplayName(to).ToLowerInvariant();
+            var result = MaterialSwap.Swap(document.Pieces, from, to,
+                name => ZNetScene.instance && ZNetScene.instance.GetPrefab(name));
+            string unavailable = result.Unavailable > 0 ? $" {result.Unavailable} had no {target} piece in this game and stayed {source}." : "";
+            if (result.Swapped == 0)
+            {
+                Status = $"No {source} pieces with a {target} match in {document.Name}; nothing was saved.{unavailable}";
+                return;
+            }
+            var swapped = document.With(document.Name, result.Pieces, document.SnapPoints);
+            if (!BlueprintLibrary.TryWriteCopy(Config.Directory.Value, swapped, to, out var name, out var error))
+            { Status = error; return; }
+            Refresh();
+            Status = $"Saved {name}.blueprint: {result.Swapped} pieces swapped to {target}, {result.Unchanged} left as they were.{unavailable}";
+        }
+
         public void ForgetChests() => chests.Dispose();
 
         public void Clear()

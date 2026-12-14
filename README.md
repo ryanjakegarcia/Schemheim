@@ -91,6 +91,8 @@ Loading a blueprint, and **Move to my feet** in the Build tab, put its lowest pi
 
 **Save as blueprint** writes the loaded blueprint, mirrored or not, to your blueprint folder as `<name> mirrored.blueprint` or `<name> copy.blueprint`, numbered if that name is taken. It never overwrites a file.
 
+**Swap & save** in the Build tab converts the loaded blueprint from one material to another, like Litematica's replace block, and saves the result as `<name> <material>.blueprint` beside the original. Click the button to its left to choose the pair: wood, darkwood and iron wood swap beams, 2 m poles and (wood and darkwood) roofs; stone swaps its 1x1 and 2x1 walls for black marble. Pieces without a same-size match keep their material, and the status line says how many were swapped, left alone, or missing from this game. The hologram you are building is not changed; load the copy from the Blueprints tab.
+
 ## Check the site before building
 
 The Build tab title compares the bottom layer with the terrain under it, for example `ground: 4 float ≤1.2 m, 2 buried ≤0.5 m` or `ground OK`. It counts pieces more than 0.3 m above or below the ground, so you know whether to raise the ground, dig, or move the hologram. Only loaded terrain is checked; built pieces do not count as ground.
