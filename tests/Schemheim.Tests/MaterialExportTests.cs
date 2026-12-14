@@ -82,5 +82,17 @@ namespace PlanBuildTest
             Assert.IsNull(path);
             StringAssert.Contains(error, "Cannot export materials");
         }
+
+        [TestMethod]
+        public void ExportsStopAfterNineHundredNinetyNineCopies()
+        {
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(Path.Combine(directory, "a.csv"), "keep");
+            for (int copy = 2; copy <= 999; copy++) File.WriteAllText(Path.Combine(directory, $"a-{copy}.csv"), "keep");
+            Assert.IsFalse(MaterialExport.TryWrite(directory, "a.csv", "x", out var path, out var error));
+            Assert.IsNull(path);
+            StringAssert.Contains(error, "Too many exports");
+            Assert.AreEqual(999, Directory.GetFiles(directory).Length);
+        }
     }
 }

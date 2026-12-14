@@ -226,5 +226,26 @@ namespace PlanBuildTest
         {
             Assert.AreEqual("bad\0name", BlueprintLibrary.DisplayName(directory, Path.Combine(directory, "bad\0name.blueprint")));
         }
+
+        [TestMethod]
+        public void CopiesStopAtTheMaximumWithoutOverwriting()
+        {
+            Write("Hall copy.blueprint", "keep");
+            for (int number = 2; number <= BlueprintLibrary.MaxCopies; number++) Write($"Hall copy {number}.blueprint", "keep");
+            Assert.IsFalse(BlueprintLibrary.TryWriteCopy(directory, new BlueprintDocument("Hall", Pieces(1)), "copy", out var name, out var error));
+            Assert.IsNull(name);
+            StringAssert.Contains(error, $"{BlueprintLibrary.MaxCopies} copies");
+            Assert.AreEqual(BlueprintLibrary.MaxCopies, Directory.GetFiles(directory).Length);
+            Assert.AreEqual("keep", File.ReadAllText(Path.Combine(directory, $"Hall copy {BlueprintLibrary.MaxCopies}.blueprint")).Trim());
+        }
+
+        [TestMethod]
+        public void TheLastFreeCopyNumberIsUsed()
+        {
+            Write("Hall copy.blueprint", "keep");
+            for (int number = 2; number < BlueprintLibrary.MaxCopies; number++) Write($"Hall copy {number}.blueprint", "keep");
+            Assert.IsTrue(BlueprintLibrary.TryWriteCopy(directory, new BlueprintDocument("Hall", Pieces(1)), "copy", out var name, out var error), error);
+            Assert.AreEqual($"Hall copy {BlueprintLibrary.MaxCopies}", name);
+        }
     }
 }
