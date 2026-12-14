@@ -3,7 +3,7 @@
 From a read-only crawl on 2026-12-13, after PRs #10–#34. Ranked worst first. Status: **fixed** (PR number), or
 **PROPOSED** (not done; needs a decision, a playtest, or a bigger change).
 
-Counts: 34 found, 33 fixed, 1 proposed.
+Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14): 11 found, 6 fixed (#47), 5 proposed.
 
 ## Open (PROPOSED)
 
@@ -11,10 +11,34 @@ Counts: 34 found, 33 fixed, 1 proposed.
    `Piece.s_allPieces` but not their support, so damage to a built piece or a remove-and-place elsewhere keeps the old
    estimate. Fix: add a coarse time bucket such as `(int)(Time.time / 30)` to the signature. It is held back
    because each rerun costs about 50 to 100 ms on a 10,000-piece build; decide after the playtest measures it.
+2. **Blueprints tab work grows with the whole library.** `PlannerWindow.cs` UpdateRows/RefreshLibrary: every row is
+   built (about 5 GameObjects each) and walked each frame, and with a search typed the list is rebuilt every 0.5 s
+   while tags are still being read. Fix: pool rows and build only those in the viewport; rebuild at most once per
+   indexing batch. A bigger UI change; measure in the playtest with a large library first.
+3. **One large file can hitch the browser.** `BlueprintBrowser.cs` Check: the 3 ms budget is checked between files,
+   but a single 8 MB / 10,000-piece file is parsed in one go on the main thread. Fix: parse on a worker thread
+   (TryLoad, Derive and BlueprintThumbnail use no Unity API) and make textures on the main thread.
+4. **`BlueprintBrowser` has no tests.** Sync resetting and re-checking unchanged files, Skipped becoming Ready
+   under the 5000 cap, and Failed/TooLarge falling back to folder tags. Its logic outside `Texture()` could be
+   tested with a temporary folder once it is split from the Unity texture cache.
+5. **Copies and placement saves drop terrain rows.** `BlueprintDocument.Serialize` writes no terrain section, so a
+   copy or mirror of a PlanBuild file with `#Terrain` loses it, and a restored placement no longer warns that the
+   terrain is not applied. Save as blueprint now says so. Fix: keep the raw terrain lines and write them back.
 Closed by tests (PR #39): the `PlacementStore` 8 MB read and write limits (a refused write keeps the previous
 save and leaves no `.tmp`), `TryWriteCopy` at 99 copies, and `MaterialExport` at 999 copies. `SupportEstimate.Solve`
 running out of budget stays untested: support only grows, so the queue settles long before 200 evaluations per
 piece, and reaching the limit would need a test-only hook.
+
+Fixed in the second pass (#47):
+- A bare or unknown `#word` header inside `#Pieces` silently dropped the rows after it. They are still skipped
+  (Infinity Hammer starts sections with such headers) but are now counted in `SkippedRows` and named in the load
+  message. PROPOSED: skip and report rather than read them as pieces.
+- A `#2 walls` line inside a plain `#Description` block ended the description; only known headers end it now.
+- `.schemheim-tags.json` edited by hand after loading was overwritten by the next in-game save. The store now
+  remembers the file's time and size and refuses to save over a changed or newly created file.
+- The tag editor's 80-character limit cut long tag lists; it now fits 12 tags of 24 characters.
+- Save as blueprint says when the terrain section is not copied.
+- `MissingPieces.Check` had no caller; the details PR (#45) uses it for the "N unavailable" badge.
 
 Not counted, and left alone on purpose:
 - The 52 files still in the `PlanBuild.Client` namespace (fork history; renaming every file is churn with no

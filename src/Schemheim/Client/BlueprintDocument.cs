@@ -26,10 +26,12 @@ namespace PlanBuild.Client
         public IReadOnlyList<SnapPointEntry> SnapPoints { get; }
         // Rows of terrain sections (#Terrain, #TerrainHeight, #TerrainPaint). Read but not applied.
         public int TerrainRows { get; }
+        // Rows under headers Schemheim does not know (for example "#Floor2"). Skipped, and reported on load.
+        public int SkippedRows { get; }
 
         public BlueprintDocument(string name, IReadOnlyList<PieceEntry> pieces,
             IReadOnlyList<SnapPointEntry> snapPoints = null, string creator = null, string description = null,
-            string category = null, int terrainRows = 0)
+            string category = null, int terrainRows = 0, int skippedRows = 0)
         {
             Name = name;
             Pieces = pieces;
@@ -38,6 +40,7 @@ namespace PlanBuild.Client
             Description = (description ?? string.Empty).Trim();
             Category = OneLine(category);
             TerrainRows = Math.Max(0, terrainRows);
+            SkippedRows = Math.Max(0, skippedRows);
         }
 
         // The same blueprint under another name or with changed pieces, keeping its metadata.
@@ -53,7 +56,7 @@ namespace PlanBuild.Client
             var snapPoints = new List<SnapPointEntry>();
             var description = new List<string>();
             string creator = string.Empty, category = string.Empty;
-            int terrainRows = 0;
+            int terrainRows = 0, skippedRows = 0;
             Section section = Section.Pieces;
             int lineNumber = 0;
             try
@@ -69,12 +72,15 @@ namespace PlanBuild.Client
                         int colon = line.IndexOf(':');
                         string header = (colon < 0 ? line : line.Substring(0, colon)).Trim().ToLowerInvariant();
                         string value = colon < 0 ? string.Empty : line.Substring(colon + 1).Trim();
+                        // Inside a plain description block, a line such as "#2 walls" is text, not a header.
+                        if (section == Section.Description && !KnownHeaders.Contains(header)) { description.Add(line); continue; }
                         section = ReadHeader(header, colon >= 0, value, section, ref name, ref creator, ref category, description);
                         continue;
                     }
                     switch (section)
                     {
                         case Section.Skip:
+                            skippedRows++;
                             continue;
                         case Section.Terrain:
                             terrainRows++;
@@ -123,18 +129,24 @@ namespace PlanBuild.Client
                 return false;
             }
             document = new BlueprintDocument(name, pieces, snapPoints, creator, string.Join("\n", description),
-                category, terrainRows);
+                category, terrainRows, skippedRows);
             return true;
         }
 
         private enum Section { Pieces, SnapPoints, Terrain, Description, Skip }
+
+        private static readonly HashSet<string> KnownHeaders = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "#pieces", "#snappoints", "#terrain", "#terrainheight", "#terrainpaint", "#name", "#creator", "#category",
+            "#description", "#center", "#coordinates", "#rotation",
+        };
 
         // "#" alone or followed by a space is a comment, as in the Expand World blueprint format.
         private static bool IsComment(string line) => line.Length == 1 || char.IsWhiteSpace(line[1]);
 
         // Headers are matched without case. Metadata keeps the current section, so files whose pieces
         // come without a #Pieces header still load; after a terrain or description block it ends that block.
-        // Unknown headers (such as a future section) skip their rows until the next header.
+        // Unknown headers skip their rows until the next header; the rows are counted and reported.
         private static Section ReadHeader(string header, bool hasValue, string value, Section current,
             ref string name, ref string creator, ref string category, List<string> description)
         {
@@ -169,6 +181,9 @@ namespace PlanBuild.Client
                 case "#rotation":
                     return afterMetadata;
                 default:
+                    // Unknown headers may start sections with their own rows (Infinity Hammer adds new ones
+                    // with values, like the terrain headers), so their rows are skipped, counted in SkippedRows,
+                    // and reported on load rather than read as pieces.
                     return Section.Skip;
             }
         }

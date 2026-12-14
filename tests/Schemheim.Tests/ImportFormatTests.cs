@@ -243,6 +243,32 @@ namespace PlanBuildTest
             var document = Parse("#Pieces", Floor, "#Thumbnail", "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk",
                 "#Pieces", Floor);
             Assert.AreEqual(2, document.Pieces.Count);
+            Assert.AreEqual(1, document.SkippedRows);
+        }
+
+        [TestMethod]
+        public void AWordHeaderInsidePiecesSkipsAndCountsTheRowsAfterIt()
+        {
+            var document = Parse("#Pieces", Floor, "#Floor2", Floor, Floor);
+            Assert.AreEqual(1, document.Pieces.Count);
+            Assert.AreEqual(2, document.SkippedRows);
+            Assert.AreEqual(0, Parse("#Pieces", Floor, "# Floor2", Floor).SkippedRows);
+        }
+
+        [TestMethod]
+        public void RowsAfterAnUnknownKeyValueHeaderAreSkippedAndCounted()
+        {
+            var document = Parse("#Pieces", Floor, "#Version:2", Floor, Floor);
+            Assert.AreEqual(1, document.Pieces.Count);
+            Assert.AreEqual(2, document.SkippedRows);
+        }
+
+        [TestMethod]
+        public void HashLinesInsideADescriptionBlockStayInTheDescription()
+        {
+            var document = Parse("#Description", "Two floors", "#2 walls on top", "#Pieces", Floor);
+            Assert.AreEqual("Two floors\n#2 walls on top", document.Description);
+            Assert.AreEqual(1, document.Pieces.Count);
         }
 
         [TestMethod]
