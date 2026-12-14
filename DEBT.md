@@ -58,12 +58,12 @@ Not counted, and left alone on purpose:
 | 13 | `README.md` | CSV export columns left out checkmarks | #35 |
 | 14 | `docs/DEVELOPMENT.md` | "identical workflow in each mod" copy-paste; an undo check under the wrong heading | #35 |
 | 15 | `IN-GAME-CHECKLIST.md` (outside the repo) | Section titles named old branches, PROPOSED and stacked PRs; an already-done rename | done directly |
-| 16 | `PlannerWindow.cs` | Blueprints list rebuilt while another tab was showing | this PR |
-| 17 | `BlueprintProjection.cs` (twice), `ProjectionProgress.cs` | Same 8-corner box code three times; now `BoxMath.Transform`, tested | this PR |
-| 18 | `GroundCheck.cs` | Fourfold NaN and infinity checks written out twice | this PR |
-| 19 | `BlueprintLayers.cs`, `PlannerWindow.cs` | Layer height limits 0.5, 4 and 2 written in two places | this PR |
-| 20 | `ClientPlanner.cs` | Unnamed 0.5 s and 5 s check intervals | this PR |
-| 21 | `AutoBuildQueueTests` | A preferred piece that is not eligible, and the 0.5 s rescan wait, untested | this PR |
-| 22 | `SupportEstimateTests` | A built piece that carries nothing, an unclamped reported support, and custom margin and cell untested | this PR |
-| 23 | `PoseHistoryTests` | Undo on an empty history and yaw rounding noise untested | this PR |
-| 24 | `MaterialChecklistTests`, `BlueprintLibraryTests` | Unchecking a mark and a display name for a bad path untested | this PR |
+| 16 | `PlannerWindow.cs` | Blueprints list rebuilt while another tab was showing | #36 |
+| 17 | `BlueprintProjection.cs` (twice), `ProjectionProgress.cs` | Same 8-corner box code three times; now `BoxMath.Transform`, tested | #36 |
+| 18 | `GroundCheck.cs` | Fourfold NaN and infinity checks written out twice | #36 |
+| 19 | `BlueprintLayers.cs`, `PlannerWindow.cs` | Layer height limits 0.5, 4 and 2 written in two places | #36 |
+| 20 | `ClientPlanner.cs` | Unnamed 0.5 s and 5 s check intervals | #36 |
+| 21 | `AutoBuildQueueTests` | A preferred piece that is not eligible, and the 0.5 s rescan wait, untested | #36 |
+| 22 | `SupportEstimateTests` | A built piece that carries nothing, an unclamped reported support, and custom margin and cell untested | #36 |
+| 23 | `PoseHistoryTests` | Undo on an empty history and yaw rounding noise untested | #36 |
+| 24 | `MaterialChecklistTests`, `BlueprintLibraryTests` | Unchecking a mark and a display name for a bad path untested | #36 |
