@@ -161,6 +161,8 @@ namespace PlanBuild.Client
         // A file that could not be read is never overwritten: the player may still fix it by hand.
         public bool ReadOnly { get; private set; }
         public int Count => tags.Count;
+        // The file as it was when read (or last written), so a hand edit made since is never overwritten.
+        private (bool exists, long ticks, long length) stamp;
 
         private BlueprintUserTags(string path) { Path = path; }
 
@@ -182,6 +184,7 @@ namespace PlanBuild.Client
             var store = new BlueprintUserTags(path);
             try
             {
+                store.stamp = Stamp(store.Path);
                 if (!File.Exists(store.Path)) return store;
                 if (new FileInfo(store.Path).Length > MaxBytes)
                     return store.Fail($"{FileName} exceeds 1 MB, so tags are not read or saved. Shorten it by hand.", out error);
@@ -217,6 +220,12 @@ namespace PlanBuild.Client
             error = string.Empty;
             if (ReadOnly) { error = $"{FileName} could not be read, so it is not overwritten. Fix or remove it, then refresh."; return false; }
             if (string.IsNullOrEmpty(displayName)) { error = "Choose a blueprint first."; return false; }
+            try
+            {
+                if (Stamp(Path) != stamp)
+                { error = $"{FileName} changed on disk since it was read. Refresh the list, then save your tags again."; return false; }
+            }
+            catch (Exception ex) when (Expected(ex)) { error = $"Cannot check {FileName}: {ex.Message}"; return false; }
             var cleaned = BlueprintTags.Distinct((newTags ?? Enumerable.Empty<string>()).Select(BlueprintTags.Normalize))
                 .Take(MaxTagsPerBlueprint).ToArray();
             var next = new Dictionary<string, string[]>(tags, StringComparer.Ordinal);
@@ -243,6 +252,7 @@ namespace PlanBuild.Client
                 }
                 if (File.Exists(Path)) File.Replace(pending, Path, null);
                 else File.Move(pending, Path);
+                stamp = Stamp(Path);
             }
             catch (Exception ex) when (Expected(ex))
             {
@@ -262,6 +272,12 @@ namespace PlanBuild.Client
             public int Version { get; set; }
             public string[] Names { get; set; }
             public string[] Tags { get; set; }
+        }
+
+        private static (bool, long, long) Stamp(string path)
+        {
+            var info = new FileInfo(path);
+            return info.Exists ? (true, info.LastWriteTimeUtc.Ticks, info.Length) : (false, 0L, 0L);
         }
 
         private static bool Expected(Exception ex) => ex is IOException || ex is UnauthorizedAccessException ||

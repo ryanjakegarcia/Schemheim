@@ -345,6 +345,8 @@ namespace PlanBuild.Client
             Status = Projection.MissingPrefabs > 0 ? "Blueprint loaded." + Unavailable(Projection)
                 : "Blueprint loaded. Close the planner to position it with modifier keys and the wheel.";
             if (document.TerrainRows > 0) Status += " Its terrain section is not applied; level the ground yourself.";
+            if (document.SkippedRows > 0)
+                Status += $" {document.SkippedRows} {(document.SkippedRows == 1 ? "row" : "rows")} under unknown # headers were skipped; check the file if pieces are missing.";
             if (parked) { Status += " The previous placement is parked in Blueprints."; RefreshParked(); }
             SaveSession();
             return true;
@@ -425,7 +427,8 @@ namespace PlanBuild.Client
             if (!BlueprintLibrary.TryWriteCopy(Config.Directory.Value, document, mirrored ? "mirrored" : "copy", out var name, out var error))
             { Status = error; return; }
             Refresh();
-            Status = $"Saved {name}.blueprint in your blueprint folder.";
+            Status = $"Saved {name}.blueprint in your blueprint folder." +
+                (document.TerrainRows > 0 ? " Its terrain section is not copied." : "");
         }
 
         // PROPOSED: exports go to the "exports" folder beside the blueprint folder (with the material CSVs),
