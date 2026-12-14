@@ -98,11 +98,19 @@ namespace PlanBuild.Client
         // with "/" between folders, so files of the same name in different subfolders stay apart.
         public static string DisplayName(string directory, string file)
         {
-            string name = Path.Combine(Path.GetDirectoryName(file) ?? string.Empty, Path.GetFileNameWithoutExtension(file));
-            string root = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            string full = Path.GetFullPath(name);
-            if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return Path.GetFileNameWithoutExtension(file);
-            return full.Substring(root.Length).Replace(Path.DirectorySeparatorChar, '/').Replace(Path.AltDirectorySeparatorChar, '/');
+            string plain = Path.GetFileNameWithoutExtension(file);
+            if (plain.Length == 0) plain = Path.GetFileName(file);
+            try
+            {
+                // Compare folders only: GetFullPath on Windows would drop trailing dots and spaces from the name.
+                string root = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                string parent = Path.GetFullPath(Path.GetDirectoryName(file) ?? string.Empty)
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                if (!parent.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return plain;
+                string folders = parent.Substring(root.Length).Replace(Path.DirectorySeparatorChar, '/').Replace(Path.AltDirectorySeparatorChar, '/');
+                return folders + plain;
+            }
+            catch (Exception ex) when (IsFileError(ex)) { return plain; }
         }
 
         public const int MaxCopies = 99;

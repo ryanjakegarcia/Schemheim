@@ -280,8 +280,9 @@ namespace PlanBuild.Client
             string folder = Config.Directory.Value;
             if (BlueprintLibrary.TryList(folder, out var found, out var error))
             {
+                var names = Array.ConvertAll(found, file => BlueprintLibrary.DisplayName(folder, file));
                 Files = found;
-                FileNames = Array.ConvertAll(found, file => BlueprintLibrary.DisplayName(folder, file));
+                FileNames = names;
             }
             else Status = error;
             RefreshParked();

@@ -212,5 +212,13 @@ namespace PlanBuildTest
             CollectionAssert.AreEqual(new[] { "castle/gate", "farm/gate" }, names);
             CollectionAssert.AreEqual(new[] { "farm/gate" }, BlueprintFilter.Apply(names, name => name, "gate FARM").ToList());
         }
+
+        [TestMethod]
+        public void DisplayNamesKeepOddFileNames()
+        {
+            Assert.AreEqual("hall ", BlueprintLibrary.DisplayName(directory, Path.Combine(directory, "hall .blueprint")));
+            Assert.AreEqual("old/.blueprint", BlueprintLibrary.DisplayName(directory, Path.Combine(directory, "old", ".blueprint")),
+                "a file with no name before the extension still gets a label");
+        }
     }
 }
