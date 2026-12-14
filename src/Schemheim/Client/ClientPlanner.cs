@@ -431,6 +431,26 @@ namespace PlanBuild.Client
                 (document.TerrainRows > 0 ? " Its terrain section is not copied." : "");
         }
 
+        // PROPOSED: exports go to the "exports" folder beside the blueprint folder (with the material CSVs),
+        // not into the blueprint folder, so the library does not list a second copy of the building.
+        public ExportFormat ExportFormat { get; private set; } = ExportFormat.BuildShare;
+
+        public void CycleExportFormat()
+        {
+            ExportFormat = BlueprintExport.Next(ExportFormat);
+            Status = $"Export format: {BlueprintExport.Label(ExportFormat)}. Click Export to write the file.";
+        }
+
+        public void ExportBlueprint(ExportFormat format)
+        {
+            if (document == null) { Status = "Load a blueprint before exporting it."; return; }
+            var result = BlueprintExport.Serialize(document, format);
+            if (result.Exported == 0) { Status = $"No piece of {document.Name} can be written as {BlueprintExport.Label(format)}."; return; }
+            string directory = Path.Combine(Config.DataDirectory, "exports");
+            Status = BlueprintExport.TryWrite(directory, document.Name, format, result.Lines, out var path, out var error)
+                ? BlueprintExport.Describe(result, format, path) : error;
+        }
+
         public void ForgetChests() => chests.Dispose();
 
         public void Clear()
