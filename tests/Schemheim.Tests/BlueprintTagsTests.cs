@@ -107,6 +107,15 @@ namespace PlanBuildTest
         }
 
         [TestMethod]
+        public void DeriveFromDocumentTagsItsCategoryHeader()
+        {
+            Assert.IsTrue(BlueprintDocument.TryParse("Hall", new[] { "#Name:Hall", "#Category:Great Halls", "#Pieces", "wood_floor;Building;0;0;0;0;0;0;1;;1;1;1" },
+                false, out var document, out var error), error);
+            Assert.AreEqual("Great Halls", document.Category);
+            CollectionAssert.AreEqual(new[] { "small", "wood", "great-halls", "viking" }, BlueprintTags.Derive(document, "Viking/Hall").ToArray());
+        }
+
+        [TestMethod]
         public void FolderNamedLikeAnAutomaticTagIsListedOnce()
         {
             CollectionAssert.AreEqual(new[] { "small", "wood" }, BlueprintTags.Derive(new[] { Piece("wood_floor") }, 0, "Wood/Shed").ToArray());

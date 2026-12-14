@@ -146,7 +146,6 @@ namespace PlanBuild.Client
             if (!BlueprintLibrary.TryLoad(entry.Path, out var document, out _)) { Set(entry, State.Failed, null, 0, ticks, length); return; }
             var positions = new List<Vector3>(document.Pieces.Count);
             foreach (var piece in document.Pieces) positions.Add(piece.GetPosition());
-            // TODO(category): pass document.Category to Derive once BlueprintDocument has it.
             entry.AutoTags = BlueprintTags.Derive(document, entry.Name);
             Set(entry, State.Ready, BlueprintThumbnail.From(positions), document.Pieces.Count, ticks, length);
         }
