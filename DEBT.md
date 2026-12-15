@@ -3,7 +3,7 @@
 From a read-only crawl on 2026-12-13, after PRs #10–#34. Ranked worst first. Status: **fixed** (PR number), or
 **PROPOSED** (not done; needs a decision, a playtest, or a bigger change).
 
-Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14): 10 found, 8 fixed (#47 and this PR), 2 proposed.
+Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14): 10 found, 8 fixed (#47, #50), 2 proposed.
 
 ## Open (PROPOSED)
 
@@ -34,7 +34,7 @@ Fixed in the second pass (#47):
 - Save as blueprint says when the terrain section is not copied.
 - `MissingPieces.Check` had no caller; the details PR (#45) uses it for the "N unavailable" badge.
 
-Fixed in this PR (second-pass items, untested in game):
+Fixed in #50 (second-pass items, untested in game):
 - One large file could hitch the browser: it was parsed on the main thread in one go. `BlueprintIndex` now parses
   one file at a time on a background worker (`SerialWorker`); the main thread only checks file stamps and applies
   results within its 3 ms budget, and counts unavailable pieces there because `ZNetScene` is a Unity object. A
