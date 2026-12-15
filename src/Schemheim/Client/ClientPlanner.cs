@@ -431,6 +431,34 @@ namespace PlanBuild.Client
                 (document.TerrainRows > 0 ? " Its terrain section is not copied." : "");
         }
 
+        // PROPOSED: Save as blueprint and Save remaining share one button, switched with the ">" beside it,
+        // because the Build tab has no free row for a fifth save-like button.
+        public bool SaveRemainingOnly { get; private set; }
+
+        public void CycleSaveScope()
+        {
+            SaveRemainingOnly = !SaveRemainingOnly;
+            Status = SaveRemainingOnly
+                ? "Save remaining: writes only the pieces not built yet as a new blueprint. Click > for a full copy."
+                : "Save as blueprint: writes the whole loaded blueprint as a new copy. Click > to save only what is left to build.";
+        }
+
+        // Writes the pieces not built yet as "<name> remaining.blueprint", keeping snap points and metadata.
+        public void SaveRemaining()
+        {
+            if (document == null || Projection == null) { Status = "Load a blueprint before saving what is left to build."; return; }
+            ProjectionProgress.Refresh(Projection);
+            var result = RemainingPieces.Select(document.Pieces,
+                Projection.Pieces.Where(piece => piece.Completed).Select(piece => piece.Entry));
+            if (result.Outcome == RemainingPieces.Outcome.AllBuilt) { Status = RemainingPieces.Describe(result, document.Name, null); return; }
+            var remaining = document.With(document.Name, result.Pieces, document.SnapPoints);
+            if (!BlueprintLibrary.TryWriteCopy(Config.Directory.Value, remaining, "remaining", out var name, out var error))
+            { Status = error; return; }
+            Refresh();
+            Status = RemainingPieces.Describe(result, document.Name, name) +
+                (document.TerrainRows > 0 ? " Its terrain section is not copied." : "");
+        }
+
         // PROPOSED: exports go to the "exports" folder beside the blueprint folder (with the material CSVs),
         // not into the blueprint folder, so the library does not list a second copy of the building.
         public ExportFormat ExportFormat { get; private set; } = ExportFormat.BuildShare;

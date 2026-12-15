@@ -29,7 +29,7 @@ Download a ZIP from [Releases](https://github.com/ryanjakegarcia/Schemheim/relea
 ## Your first build
 
 1. Press **End**, open **Blueprints**, and click **Open folder** to open your configured blueprint directory. Put `.blueprint` or `.vbuild` files there. Extract downloaded ZIPs first. Subfolders work too. Fresh installs use `BepInEx/config/Schemheim/blueprints` inside your profile.
-2. Return to the Blueprints tab and click **Refresh**. Choose a building to load its hologram and open the **Build** tab. Blueprints in subfolders show as `folder/name`. Each row shows a top-down footprint thumbnail, the size in metres, the piece count, a red **N unavailable** badge when the blueprint uses pieces your game does not have, and tags: size (`small`, `medium`, `large`), main material such as `wood` or `stone`, `snap` for blueprints with snap points, and folder names. Hover a row to see its piece types, snap points, creator, category, description and unavailable pieces under the list. Click **Tags** on a row to add your own; they are saved in `.schemheim-tags.json` in the blueprint folder. With many files, type in the search box: every word must appear in the name, its folder path or a tag, in any order, ignoring case. `tag:wood` matches tags only.
+2. Return to the Blueprints tab and click **Refresh**. Choose a building to load its hologram and open the **Build** tab. Blueprints in subfolders show as `folder/name`. Each row shows a top-down footprint thumbnail, the size in metres, the piece count, a red **N unavailable** badge when the blueprint uses pieces your game does not have, and tags: size (`small`, `medium`, `large`), main material such as `wood` or `stone`, `snap` for blueprints with snap points, and folder names. Hover a row to see its piece types, snap points, creator, category, description and unavailable pieces under the list. Click **Tags** on a row to add your own; they are saved in `.schemheim-tags.json` in the blueprint folder. With many files, type in the search box: every word must appear in the name, its folder path or a tag, in any order, ignoring case. `tag:wood` matches tags only. Click the star on a row to mark a favourite: favourites are listed first, and **Favourites only** beside the search box adds `tag:favourite` to the search (**Show all** removes it).
 3. Close the planner and position the hologram with the shortcuts below. Loading or moving a hologram does not spend materials.
    To align it with an existing building, aim at that building's snap point before opening the planner, then click **Snap to target** in the Build tab.
 4. Open **Materials** to see what you need. Gather supplies and carry the materials for the pieces you want to place.
@@ -90,6 +90,8 @@ Loading a blueprint, and **Move to my feet** in the Build tab, put its lowest pi
 **Mirror left/right** in the Build tab flips the loaded blueprint across its own left-right axis, in place: position, rotation and layer choice stay, and the mirrored copy is what the placement saves. Click it again to undo. Pieces that look the same from both sides (walls, floors, beams, stairs, most roofs) land exactly. One-sided pieces such as roof corners keep their own shape, so they may need turning by hand.
 
 **Save as blueprint** writes the loaded blueprint, mirrored or not, to your blueprint folder as `<name> mirrored.blueprint` or `<name> copy.blueprint`, numbered if that name is taken. It never overwrites a file.
+
+Click the **>** beside **Save as blueprint** to switch it to **Save remaining**, which writes only the pieces not built yet as `<name> remaining.blueprint`, with the original's snap points, creator, category and description. Use it to share a half-finished build or continue it elsewhere. Wrong pieces, wrong rotations and pieces your game cannot show count as not built. If every piece is built nothing is written; if none is, the copy matches the original and the status line says so.
 
 **Swap & save** in the Build tab converts the loaded blueprint from one material to another, like Litematica's replace block, and saves the result as `<name> <material>.blueprint` beside the original. Click the button to its left to choose the pair: wood, darkwood and iron wood swap beams, 2 m poles and (wood and darkwood) roofs; stone swaps its 1x1 and 2x1 walls for black marble. Pieces without a same-size match keep their material, and the status line says how many were swapped, left alone, or missing from this game. The hologram you are building is not changed; load the copy from the Blueprints tab.
 
@@ -230,7 +232,7 @@ When switching from the original PlanBuild, finish or remove its shared plans wi
 
 ## Build
 
-Use a **.NET 8 SDK**, a local Valheim installation, and BepInEx from your mod profile. From the repository root:
+Use a **.NET 8 SDK** (or newer), a local Valheim installation, and BepInEx from your mod profile. From the repository root:
 
 ```sh
 dotnet build src/Schemheim/Schemheim.csproj -c Release \
