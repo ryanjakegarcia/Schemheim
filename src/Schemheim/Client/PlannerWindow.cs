@@ -57,6 +57,9 @@ namespace PlanBuild.Client
         private MaterialsPanel materials;
         private CapturePanel capture;
         private string listedFiles;
+        // Labels of the parked rows on screen, updated in place as distances and ages change.
+        private sealed class ParkedRow { public ClientPlanner.ParkedPlacement Parked; public Text Label; }
+        private readonly List<ParkedRow> parkedRows = new List<ParkedRow>();
         private float nextRefresh;
         // Piece counts for the Build tab, recounted a few times a second instead of every frame.
         private float nextCount;
@@ -562,13 +565,29 @@ namespace PlanBuild.Client
             string Age(ClientPlanner.ParkedPlacement parked) => parked.SavedUtc.HasValue ? ", " + TimeAgo.Describe(now - parked.SavedUtc.Value) : "";
             string Away(ClientPlanner.ParkedPlacement parked) => parked.Position.HasValue && feet.HasValue
                 ? $"{Vector3.Distance(feet.Value, parked.Position.Value):0} m away" : "";
-            // Ages and distances are part of the signature so they move on while the tab is open.
+            string Detail(ClientPlanner.ParkedPlacement parked)
+            {
+                string where = Away(parked), age = Age(parked);
+                return where.Length > 0 ? $"  ({where}{age})" : age.Length > 0 ? $"  ({age.Substring(2)})" : "";
+            }
+            // Parked distances and ages change as the player walks, so they update their labels in place
+            // instead of being in the signature, which would rebuild every row twice a second.
             string signature = string.Join("\n", files.Select(i => planner.Files[i] + (Favourite(i) ? "*" : "") + Loaded(i))) + "\n|" +
-                string.Join("\n", parkedShown.Select(parked => parked.Path + Away(parked) + Age(parked))) + "\n|" + armedDelete;
-            if (signature == listedFiles) return;
+                string.Join("\n", parkedShown.Select(parked => parked.Path + (parked.Position.HasValue ? "@" : ""))) + "\n|" + armedDelete;
+            if (signature == listedFiles)
+            {
+                foreach (var shown in parkedRows)
+                {
+                    if (!shown.Label) continue;
+                    string text = "Resume " + shown.Parked.Name + Detail(shown.Parked);
+                    if (shown.Label.text != text) shown.Label.text = text;
+                }
+                return;
+            }
             listedFiles = signature;
             PlannerWidgets.Clear(library.content);
             rows.Clear();
+            parkedRows.Clear();
             float y = 4;
             if (parkedShown.Count > 0)
             {
@@ -576,13 +595,11 @@ namespace PlanBuild.Client
                 y += 36;
                 foreach (var parked in parkedShown)
                 {
-                    string where = Away(parked);
-                    string age = Age(parked);
-                    string detail = where.Length > 0 ? $"  ({where}{age})" : age.Length > 0 ? $"  ({age.Substring(2)})" : "";
-                    var resume = PlannerWidgets.Button(library.content, "Resume " + parked.Name + detail, 4, y, 500,
+                    var resume = PlannerWidgets.Button(library.content, "Resume " + parked.Name + Detail(parked), 4, y, 500,
                         () => { armedDelete = null; planner.Resume(parked); if (planner.Projection != null) Select(Tab.Build); });
                     resume.interactable = parked.Position.HasValue;
                     PlannerWidgets.ShrinkToFit(resume);
+                    parkedRows.Add(new ParkedRow { Parked = parked, Label = resume.GetComponentInChildren<Text>() });
                     bool armed = armedDelete == parked.Path;
                     PlannerWidgets.Button(library.content, armed ? "Confirm" : "Delete", 512, y, 104, () =>
                     {
