@@ -230,7 +230,7 @@ When switching from the original PlanBuild, finish or remove its shared plans wi
 
 ## Build
 
-Use a **.NET 8 SDK**, a local Valheim installation, and BepInEx from your mod profile. From the repository root:
+Use a **.NET 8 SDK** (or newer), a local Valheim installation, and BepInEx from your mod profile. From the repository root:
 
 ```sh
 dotnet build src/Schemheim/Schemheim.csproj -c Release \
