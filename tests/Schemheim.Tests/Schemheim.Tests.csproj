@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
+    <!-- Run on a newer runtime when .NET 8 is not installed; CI installs 8 and uses it. -->
+    <RollForward>Major</RollForward>
     <IsTestProject>true</IsTestProject>
     <IsPackable>false</IsPackable>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
@@ -49,6 +51,7 @@
     <Compile Include="../../src/Schemheim/Client/BlueprintFilter.cs" Link="BlueprintFilter.cs" />
     <Compile Include="../../src/Schemheim/Client/BlueprintThumbnail.cs" Link="BlueprintThumbnail.cs" />
     <Compile Include="../../src/Schemheim/Client/BlueprintTags.cs" Link="BlueprintTags.cs" />
+    <Compile Include="../../src/Schemheim/Client/BlueprintIndex.cs" Link="BlueprintIndex.cs" />
     <Compile Include="../../src/Schemheim/Client/PoseHistory.cs" Link="PoseHistory.cs" />
     <Compile Include="../../src/Schemheim/Client/TimeAgo.cs" Link="TimeAgo.cs" />
     <Compile Include="../../src/Schemheim/Client/BoxMath.cs" Link="BoxMath.cs" />
@@ -58,6 +61,8 @@
     <Compile Include="../../src/Schemheim/Client/BlueprintMirror.cs" Link="BlueprintMirror.cs" />
     <Compile Include="../../src/Schemheim/Client/PositioningKeys.cs" Link="PositioningKeys.cs" />
     <Compile Include="../../src/Schemheim/Client/MaterialSwap.cs" Link="MaterialSwap.cs" />
+    <Compile Include="../../src/Schemheim/Client/RemainingPieces.cs" Link="RemainingPieces.cs" />
+    <Compile Include="../../src/Schemheim/Client/BlueprintFavourites.cs" Link="BlueprintFavourites.cs" />
     <None Update="resources/*.blueprint" CopyToOutputDirectory="PreserveNewest" />
     <None Update="resources/*.vbuild" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
