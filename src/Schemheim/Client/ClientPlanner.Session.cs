@@ -17,7 +17,7 @@ namespace PlanBuild.Client
             session.SetDocument(document);
             RefreshParked();
             Status = (restoredLayer ? "Saved hologram restored. Autobuild is off." : "Saved hologram restored with all layers; its saved layer was invalid. Autobuild is off.") +
-                Unavailable(Projection);
+                Unavailable(Projection) + TerrainNotApplied(document);
             if (!PlacementEnabled) Status += $" Placement is disabled. Press {Config.PlacementKey.Value} or enable it in Build.";
         }
 
@@ -27,6 +27,10 @@ namespace PlanBuild.Client
             MissingPieces.Log(projection.Name, projection.MissingNames);
             return " " + MissingPieces.Status(projection.MissingNames, projection.Pieces.Count + projection.MissingPrefabs);
         }
+
+        // Saved placements keep the terrain section, so this shows again after a restore or a resume.
+        private static string TerrainNotApplied(BlueprintDocument document) =>
+            document.TerrainRows > 0 ? " Its terrain section is not applied; level the ground yourself." : string.Empty;
 
         private static bool TryPrepare(PlacementSave save, out BlueprintDocument document, out BlueprintProjection projection, out string error)
         {

@@ -11,9 +11,14 @@ namespace PlanBuild.Client
     {
         public const int MaxPieces = 10000;
         public const int MaxSnapPoints = 10000;
-        // Serialize writes at most #Name, #Creator, #Description, #Category, #SnapPoints and #Pieces besides the rows.
+        // Raw terrain sections kept for copies, headers included. A file with more is still loaded, but its
+        // terrain is not kept, so copies and saved placements leave it out (TerrainKept is false).
+        public const int MaxTerrainLines = 10000;
+        public const int MaxTerrainChars = 1024 * 1024;
+        // Serialize writes at most #Name, #Creator, #Description, #Category, #SnapPoints and #Pieces besides the rows
+        // and the kept terrain lines.
         public const int MaxHeaderLines = 6;
-        public const int MaxSerializedLines = MaxPieces + MaxSnapPoints + MaxHeaderLines;
+        public const int MaxSerializedLines = MaxPieces + MaxSnapPoints + MaxHeaderLines + MaxTerrainLines;
         // PlanBuild's center marker. It marks the origin and is never built, so it is not loaded as a piece.
         public const string CenterMarker = "piece_bpcenterpoint";
 
@@ -26,12 +31,17 @@ namespace PlanBuild.Client
         public IReadOnlyList<SnapPointEntry> SnapPoints { get; }
         // Rows of terrain sections (#Terrain, #TerrainHeight, #TerrainPaint). Read but not applied.
         public int TerrainRows { get; }
+        // Those sections as read, header lines included and in file order, written back after #Pieces.
+        // Empty when the file has none, when they exceed the limits above, or after a mirror.
+        public IReadOnlyList<string> TerrainLines { get; }
+        // False when the file has terrain rows that copies and saved placements leave out.
+        public bool TerrainKept => TerrainRows == 0 || TerrainLines.Count > 0;
         // Rows under headers Schemheim does not know (for example "#Floor2"). Skipped, and reported on load.
         public int SkippedRows { get; }
 
         public BlueprintDocument(string name, IReadOnlyList<PieceEntry> pieces,
             IReadOnlyList<SnapPointEntry> snapPoints = null, string creator = null, string description = null,
-            string category = null, int terrainRows = 0, int skippedRows = 0)
+            string category = null, int terrainRows = 0, int skippedRows = 0, IReadOnlyList<string> terrainLines = null)
         {
             Name = name;
             Pieces = pieces;
@@ -40,12 +50,17 @@ namespace PlanBuild.Client
             Description = (description ?? string.Empty).Trim();
             Category = OneLine(category);
             TerrainRows = Math.Max(0, terrainRows);
+            TerrainLines = terrainLines ?? Array.Empty<string>();
             SkippedRows = Math.Max(0, skippedRows);
         }
 
         // The same blueprint under another name or with changed pieces, keeping its metadata.
         public BlueprintDocument With(string name, IReadOnlyList<PieceEntry> pieces, IReadOnlyList<SnapPointEntry> snapPoints) =>
-            new BlueprintDocument(name, pieces, snapPoints, Creator, Description, Category, TerrainRows);
+            new BlueprintDocument(name, pieces, snapPoints, Creator, Description, Category, TerrainRows, 0, TerrainLines);
+
+        // The same blueprint without its terrain lines. TerrainRows still counts them, so TerrainKept is false.
+        public BlueprintDocument WithoutTerrain() =>
+            new BlueprintDocument(Name, Pieces, SnapPoints, Creator, Description, Category, TerrainRows, SkippedRows);
 
         public static bool TryParse(string name, IEnumerable<string> lines, bool vbuild,
             out BlueprintDocument document, out string error)
@@ -56,7 +71,9 @@ namespace PlanBuild.Client
             var snapPoints = new List<SnapPointEntry>();
             var description = new List<string>();
             string creator = string.Empty, category = string.Empty;
-            int terrainRows = 0, skippedRows = 0;
+            int terrainRows = 0, skippedRows = 0, terrainChars = 0;
+            var terrain = new List<string>();
+            bool terrainFits = true;
             Section section = Section.Pieces;
             int lineNumber = 0;
             try
@@ -75,6 +92,7 @@ namespace PlanBuild.Client
                         // Inside a plain description block, a line such as "#2 walls" is text, not a header.
                         if (section == Section.Description && !KnownHeaders.Contains(header)) { description.Add(line); continue; }
                         section = ReadHeader(header, colon >= 0, value, section, ref name, ref creator, ref category, description);
+                        if (section == Section.Terrain) KeepTerrain(raw ?? string.Empty, terrain, ref terrainChars, ref terrainFits);
                         continue;
                     }
                     switch (section)
@@ -84,6 +102,7 @@ namespace PlanBuild.Client
                             continue;
                         case Section.Terrain:
                             terrainRows++;
+                            KeepTerrain(raw ?? string.Empty, terrain, ref terrainChars, ref terrainFits);
                             continue;
                         case Section.Description:
                             description.Add(line);
@@ -129,8 +148,24 @@ namespace PlanBuild.Client
                 return false;
             }
             document = new BlueprintDocument(name, pieces, snapPoints, creator, string.Join("\n", description),
-                category, terrainRows, skippedRows);
+                category, terrainRows, skippedRows, terrainFits ? terrain : null);
             return true;
+        }
+
+        // Terrain lines are kept exactly as read. Past either limit none are kept, since part of a
+        // terrain section would change the ground differently from the whole.
+        private static void KeepTerrain(string raw, List<string> terrain, ref int chars, ref bool fits)
+        {
+            if (!fits) return;
+            chars += raw.Length + 1;
+            if (terrain.Count >= MaxTerrainLines || chars > MaxTerrainChars)
+            {
+                fits = false;
+                terrain.Clear();
+                terrain.TrimExcess();
+                return;
+            }
+            terrain.Add(raw);
         }
 
         private enum Section { Pieces, SnapPoints, Terrain, Description, Skip }
@@ -210,6 +245,7 @@ namespace PlanBuild.Client
         }
 
         // PlanBuild format. Metadata lines are written only when set, so files without them stay as they were.
+        // Kept terrain sections follow the pieces, as read.
         public IEnumerable<string> Serialize()
         {
             yield return "#Name:" + Name;
@@ -223,6 +259,7 @@ namespace PlanBuild.Client
             }
             yield return "#Pieces";
             foreach (var piece in Pieces) yield return piece.line;
+            foreach (string line in TerrainLines) yield return line;
         }
     }
 }

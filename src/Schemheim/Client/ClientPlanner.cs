@@ -344,7 +344,9 @@ namespace PlanBuild.Client
             ProjectionProgress.Refresh(Projection);
             Status = Projection.MissingPrefabs > 0 ? "Blueprint loaded." + Unavailable(Projection)
                 : "Blueprint loaded. Close the planner to position it with modifier keys and the wheel.";
-            if (document.TerrainRows > 0) Status += " Its terrain section is not applied; level the ground yourself.";
+            Status += TerrainNotApplied(document);
+            if (!document.TerrainKept)
+                Status += $" It is also over {BlueprintDocument.MaxTerrainLines} lines or 1 MB, so copies and saved placements leave it out.";
             if (document.SkippedRows > 0)
                 Status += $" {document.SkippedRows} {(document.SkippedRows == 1 ? "row" : "rows")} under unknown # headers were skipped; check the file if pieces are missing.";
             if (parked) { Status += " The previous placement is parked in Blueprints."; RefreshParked(); }
@@ -418,6 +420,7 @@ namespace PlanBuild.Client
             ProjectionProgress.Refresh(Projection);
             UpdateAssistance();
             Status = "Blueprint mirrored left to right. Mirror again to undo it. Corner and other one-sided pieces may need a manual turn.";
+            if (flipped.TerrainRows > 0) Status += " Its terrain section is not mirrored, so it is dropped from this placement and its copies.";
             SaveSession();
         }
 
@@ -427,8 +430,15 @@ namespace PlanBuild.Client
             if (!BlueprintLibrary.TryWriteCopy(Config.Directory.Value, document, mirrored ? "mirrored" : "copy", out var name, out var error))
             { Status = error; return; }
             Refresh();
-            Status = $"Saved {name}.blueprint in your blueprint folder." +
-                (document.TerrainRows > 0 ? " Its terrain section is not copied." : "");
+            Status = $"Saved {name}.blueprint in your blueprint folder." + TerrainNotCopied();
+        }
+
+        // Copies keep the terrain section as read, unless a mirror dropped it or it was too large to keep.
+        private string TerrainNotCopied()
+        {
+            if (document.TerrainKept) return string.Empty;
+            return mirrored ? " Its terrain section was dropped, since terrain is not mirrored."
+                : $" Its terrain section was left out: it is over {BlueprintDocument.MaxTerrainLines} lines or 1 MB, or a mirror dropped it.";
         }
 
         // PROPOSED: Save as blueprint and Save remaining share one button, switched with the ">" beside it,
@@ -455,8 +465,7 @@ namespace PlanBuild.Client
             if (!BlueprintLibrary.TryWriteCopy(Config.Directory.Value, remaining, "remaining", out var name, out var error))
             { Status = error; return; }
             Refresh();
-            Status = RemainingPieces.Describe(result, document.Name, name) +
-                (document.TerrainRows > 0 ? " Its terrain section is not copied." : "");
+            Status = RemainingPieces.Describe(result, document.Name, name) + TerrainNotCopied();
         }
 
         // PROPOSED: exports go to the "exports" folder beside the blueprint folder (with the material CSVs),
@@ -497,7 +506,8 @@ namespace PlanBuild.Client
             if (!BlueprintLibrary.TryWriteCopy(Config.Directory.Value, swapped, to, out var name, out var error))
             { Status = error; return; }
             Refresh();
-            Status = $"Saved {name}.blueprint: {result.Swapped} pieces swapped to {target}, {result.Unchanged} left as they were.{unavailable}";
+            Status = $"Saved {name}.blueprint: {result.Swapped} pieces swapped to {target}, {result.Unchanged} left as they were.{unavailable}" +
+                TerrainNotCopied();
         }
 
         public void ForgetChests() => chests.Dispose();
