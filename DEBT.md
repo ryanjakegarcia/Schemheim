@@ -31,11 +31,11 @@ Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14):
    two labels) with about 30 components and 5 Text meshes, so a rebuild creates about 10,000 GameObjects at 1,000
    blueprints and 50,000 at 5,000, roughly 0.3–0.5 s and 1.5–2.5 s at 30–50 µs each. UpdateRows makes about two
    native calls per row each frame (`Picture.texture`, `Picture.enabled`), so 2,000 / 10,000 calls a frame, about
-   0.2 / 1 ms, plus canvas work over every row while scrolling. The signature also includes each parked
-   placement's distance in whole metres, so with a parked placement listed, walking with the tab open rebuilds all
-   rows every 0.5 s. **Recommendation (PROPOSED): pool rows now** (about 16 rows covering the viewport), since by
-   the estimate a rebuild already hitches visibly past about 300 blueprints (3,000 GameObjects, about 100 ms); keep
-   the index as it is, and move the parked distances out of the signature into a per-frame label update.
+   0.2 / 1 ms, plus canvas work over every row while scrolling. The signature also included each parked
+   placement's distance in whole metres, so walking with the tab open rebuilt all rows every 0.5 s; fixed in #55,
+   which updates the parked labels in place. **Recommendation (PROPOSED): pool rows now** (about 16 rows covering
+   the viewport), since by the estimate a rebuild already hitches visibly past about 300 blueprints (3,000
+   GameObjects, about 100 ms); keep the index as it is.
 5. **Fixed (#51).** ~~Copies and placement saves drop terrain rows.~~ The terrain sections are kept as read (up
    to 10,000 lines and 1 MB) and written back after `#Pieces`, so copies, material swaps and saved placements keep
    them and a restored placement warns again. PROPOSED: a mirror drops them, since terrain is not mirrored.
