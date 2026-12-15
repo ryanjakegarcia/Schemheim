@@ -36,6 +36,11 @@ Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14):
    which updates the parked labels in place. **Recommendation (PROPOSED): pool rows now** (about 16 rows covering
    the viewport), since by the estimate a rebuild already hitches visibly past about 300 blueprints (3,000
    GameObjects, about 100 ms); keep the index as it is.
+   **Pooling built behind `Pool blueprint rows` (Client section), default off, pending a playtest A/B.** With it on,
+   20 rows (16 plus 2 overscan above and below) are built once and rebound as the list scrolls; only the slots whose
+   item changed are rebound (`RowPool.cs`, tested in `RowPoolTests`), the parked block stays built as before above
+   them, and the content height matches the old list. The search still rebuilds the list every 0.5 s while tags are
+   read, but a rebuild is now about 20 rows. PROPOSED: turn it on by default if the A/B shows no regressions.
 5. **Fixed (#51).** ~~Copies and placement saves drop terrain rows.~~ The terrain sections are kept as read (up
    to 10,000 lines and 1 MB) and written back after `#Pieces`, so copies, material swaps and saved placements keep
    them and a restored placement warns again. PROPOSED: a mirror drops them, since terrain is not mirrored.

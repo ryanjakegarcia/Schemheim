@@ -64,6 +64,7 @@
     <Compile Include="../../src/Schemheim/Client/RemainingPieces.cs" Link="RemainingPieces.cs" />
     <Compile Include="../../src/Schemheim/Client/BlueprintFavourites.cs" Link="BlueprintFavourites.cs" />
     <Compile Include="../../src/Schemheim/Client/RecentBlueprints.cs" Link="RecentBlueprints.cs" />
+    <Compile Include="../../src/Schemheim/Client/RowPool.cs" Link="RowPool.cs" />
     <None Update="resources/*.blueprint" CopyToOutputDirectory="PreserveNewest" />
     <None Update="resources/*.vbuild" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
