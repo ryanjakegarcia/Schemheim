@@ -3,7 +3,7 @@
 From a read-only crawl on 2026-12-13, after PRs #10–#34. Ranked worst first. Status: **fixed** (PR number), or
 **PROPOSED** (not done; needs a decision, a playtest, or a bigger change).
 
-Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14): 10 found, 6 fixed (#47), 4 proposed.
+Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14): 10 found, 8 fixed (#47 and this PR), 2 proposed.
 
 ## Open (PROPOSED)
 
@@ -15,12 +15,6 @@ Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14):
    built (about 5 GameObjects each) and walked each frame, and with a search typed the list is rebuilt every 0.5 s
    while tags are still being read. Fix: pool rows and build only those in the viewport; rebuild at most once per
    indexing batch. A bigger UI change; measure in the playtest with a large library first.
-3. **One large file can hitch the browser.** `BlueprintBrowser.cs` Check: the 3 ms budget is checked between files,
-   but a single 8 MB / 10,000-piece file is parsed in one go on the main thread. Fix: parse on a worker thread
-   (TryLoad, Derive and BlueprintThumbnail use no Unity API) and make textures on the main thread.
-4. **`BlueprintBrowser` has no tests.** Sync resetting and re-checking unchanged files, Skipped becoming Ready
-   under the 5000 cap, and Failed/TooLarge falling back to folder tags. Its logic outside `Texture()` could be
-   tested with a temporary folder once it is split from the Unity texture cache.
 5. **Copies and placement saves drop terrain rows.** `BlueprintDocument.Serialize` writes no terrain section, so a
    copy or mirror of a PlanBuild file with `#Terrain` loses it, and a restored placement no longer warns that the
    terrain is not applied. Save as blueprint now says so. Fix: keep the raw terrain lines and write them back.
@@ -39,6 +33,16 @@ Fixed in the second pass (#47):
 - The tag editor's 80-character limit cut long tag lists; it now fits 12 tags of 24 characters.
 - Save as blueprint says when the terrain section is not copied.
 - `MissingPieces.Check` had no caller; the details PR (#45) uses it for the "N unavailable" badge.
+
+Fixed in this PR (second-pass items, untested in game):
+- One large file could hitch the browser: it was parsed on the main thread in one go. `BlueprintIndex` now parses
+  one file at a time on a background worker (`SerialWorker`); the main thread only checks file stamps and applies
+  results within its 3 ms budget, and counts unavailable pieces there because `ZNetScene` is a Unity object. A
+  result is dropped when its entry was removed or its file changed and was sent again; a parse that throws reads
+  as an unreadable file. PROPOSED: a re-sync of an unchanged file keeps the parse already under way rather than
+  starting over, so a refresh every half second cannot starve a large file.
+- `BlueprintBrowser` had no tests. Its indexing moved to `BlueprintIndex` (no Texture2D, an injected piece lookup
+  and worker), tested in `BlueprintIndexTests` with a temporary folder; `BlueprintBrowser` keeps the texture cache.
 
 Not counted, and left alone on purpose:
 - The 52 files still in the `PlanBuild.Client` namespace (fork history; renaming every file is churn with no
