@@ -31,6 +31,11 @@ namespace PlanBuild.Client
         private string armedDelete;
         private InputField filter;
         private Text favouriteFilter;
+        private Text recentToggle;
+        // PROPOSED: the Recent order is a toggle for this game session, not a saved setting.
+        private bool recentFirst;
+        // Recent entries still in the library, as of the last list refresh; read by the detail line.
+        private IReadOnlyList<RecentBlueprints.Entry> recentShown = Array.Empty<RecentBlueprints.Entry>();
         private readonly BlueprintBrowser browser = new BlueprintBrowser();
         private readonly List<LibraryRow> rows = new List<LibraryRow>();
         private readonly List<string> visiblePaths = new List<string>();
@@ -339,8 +344,20 @@ namespace PlanBuild.Client
             PlannerWidgets.Button(parent, "Open folder", 0, 48, 162, planner.OpenBlueprintFolder);
             // PROPOSED: "Favourites only" types the search token tag:favourite (and removes it again) rather than
             // being a separate filter, so it combines with other words and the search box shows what is applied.
-            filter = PlannerWidgets.Input(parent, "Search name, folder or tag:wood", 174, 48, 338);
+            // PROPOSED: "Recent first" sits between the search box (narrowed from 338 to 254 px) and
+            // "Favourites only": 174-428, 436-516 and 524-644, so the row still ends at 644.
+            filter = PlannerWidgets.Input(parent, "Search name, folder or tag:wood", 174, 48, 254);
             filter.onValueChanged.AddListener(_ => { listedFiles = null; ShowFavouriteFilter(); });
+            var recent = PlannerWidgets.Button(parent, "Recent first", 436, 48, 80, () =>
+            {
+                recentFirst = !recentFirst;
+                ShowRecentToggle();
+                if (tagTarget == null) ShowTagEditor(null);
+                listedFiles = null;
+                nextRefresh = 0;
+            });
+            PlannerWidgets.ShrinkToFit(recent);
+            recentToggle = recent.GetComponentInChildren<Text>();
             var favourites = PlannerWidgets.Button(parent, "Favourites only", 524, 48, 120, () =>
             {
                 filter.text = BlueprintFavourites.ToggleFilter(filter.text);
@@ -414,12 +431,18 @@ namespace PlanBuild.Client
             tagLabel.rectTransform.sizeDelta = new Vector2(editing ? 190 : PlannerWidgets.ContentWidth, 36);
             tagLabel.text = editing ? "Tags for " + name
                 : browser.UserTagsError.Length > 0 ? browser.UserTagsError
+                : recentFirst && planner.Recent.Error.Length > 0 ? planner.Recent.Error
                 : "Tags on a row adds your own tags; the star marks a favourite. Search tag:wood to match tags only.";
         }
 
         private void ShowFavouriteFilter()
         {
             if (favouriteFilter) favouriteFilter.text = BlueprintFavourites.Filtering(filter ? filter.text : "") ? "Show all" : "Favourites only";
+        }
+
+        private void ShowRecentToggle()
+        {
+            if (recentToggle) recentToggle.text = recentFirst ? "Usual order" : "Recent first";
         }
 
         // The star on a row: adds or removes the user tag "favourite" through the tag sidecar.
@@ -515,6 +538,8 @@ namespace PlanBuild.Client
                 : entry.State == BlueprintBrowser.State.Failed ? "Cannot read: no preview"
                 : entry.State == BlueprintBrowser.State.Skipped ? "Library too large to preview"
                 : "Reading...";
+            if (recentFirst && RecentBlueprints.LoadedAt(recentShown, entry.Name) is DateTime loaded)
+                what += " | loaded " + TimeAgo.Describe(DateTime.UtcNow - loaded);
             return tags.Length > 0 ? $"{what} | {tags}" : what;
         }
 
@@ -526,14 +551,19 @@ namespace PlanBuild.Client
             bool Favourite(int i) => BlueprintFavourites.IsFavourite(browser.UserTags(planner.FileNames[i]));
             var files = BlueprintFavourites.SortFirst(BlueprintFilter.Apply(Enumerable.Range(0, planner.Files.Length), i => planner.FileNames[i],
                 i => browser.Tags(planner.Files[i]), query), Favourite).ToList();
-            var parkedShown = BlueprintFilter.Apply(planner.Parked, parked => parked.Name, query).ToList();
             var now = DateTime.UtcNow;
+            // Recent blueprints, newest first, above the favourites; names gone from this library are left out here only.
+            recentShown = recentFirst ? RecentBlueprints.Present(planner.Recent.Entries, planner.FileNames) : Array.Empty<RecentBlueprints.Entry>();
+            if (recentFirst) files = RecentBlueprints.SortFirst(files, i => planner.FileNames[i], recentShown).ToList();
+            string Loaded(int i) => recentFirst && RecentBlueprints.LoadedAt(recentShown, planner.FileNames[i]) is DateTime loaded
+                ? "@" + TimeAgo.Describe(now - loaded) : "";
+            var parkedShown = BlueprintFilter.Apply(planner.Parked, parked => parked.Name, query).ToList();
             var feet = Player.m_localPlayer ? Player.m_localPlayer.transform.position : (Vector3?)null;
             string Age(ClientPlanner.ParkedPlacement parked) => parked.SavedUtc.HasValue ? ", " + TimeAgo.Describe(now - parked.SavedUtc.Value) : "";
             string Away(ClientPlanner.ParkedPlacement parked) => parked.Position.HasValue && feet.HasValue
                 ? $"{Vector3.Distance(feet.Value, parked.Position.Value):0} m away" : "";
             // Ages and distances are part of the signature so they move on while the tab is open.
-            string signature = string.Join("\n", files.Select(i => planner.Files[i] + (Favourite(i) ? "*" : ""))) + "\n|" +
+            string signature = string.Join("\n", files.Select(i => planner.Files[i] + (Favourite(i) ? "*" : "") + Loaded(i))) + "\n|" +
                 string.Join("\n", parkedShown.Select(parked => parked.Path + Away(parked) + Age(parked))) + "\n|" + armedDelete;
             if (signature == listedFiles) return;
             listedFiles = signature;
