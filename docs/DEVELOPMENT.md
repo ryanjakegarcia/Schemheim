@@ -2,7 +2,7 @@
 
 ## Build
 
-Install .NET SDK 8 and Bun 1.4.1 or newer. Run `bun install --frozen-lockfile`
+Install .NET SDK 8 (a newer SDK also works: `global.json` and the test project roll forward) and Bun 1.4.1 or newer. Run `bun install --frozen-lockfile`
 from the repository root to install the release tooling. Use your Valheim
 installation and BepInEx 5 profile:
 

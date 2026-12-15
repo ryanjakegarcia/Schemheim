@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
+    <!-- Run on a newer runtime when .NET 8 is not installed; CI installs 8 and uses it. -->
+    <RollForward>Major</RollForward>
     <IsTestProject>true</IsTestProject>
     <IsPackable>false</IsPackable>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
