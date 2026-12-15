@@ -40,6 +40,8 @@ namespace PlanBuild.Client
         // Files as listed in the Blueprints tab, path under the blueprint folder; same order as Files.
         public string[] FileNames { get; private set; } = Array.Empty<string>();
         public IReadOnlyList<ParkedPlacement> Parked { get; private set; } = Array.Empty<ParkedPlacement>();
+        // Blueprints loaded lately, for the Recent order in the Blueprints tab.
+        public RecentBlueprints Recent { get; }
         public string Status { get; private set; } = "Choose a blueprint or select a box to capture a building.";
         public bool Visible { get; private set; }
         public string BuildStatus => controls.Held ? "Positioning hologram. Release modifiers to build." : assistance.Status;
@@ -64,6 +66,8 @@ namespace PlanBuild.Client
                 ? ActiveProjection : null, () => Config.Positioning);
             chests = new ChestObservation(Materials);
             guard = new PlacementGuard(() => Config.RestrictPlacement.Value ? ActiveProjection : null);
+            Recent = RecentBlueprints.Load(Config.DataDirectory);
+            if (Recent.Error.Length > 0) Jotunn.Logger.LogWarning(Recent.Error);
             view = new PlannerWindow(this);
         }
 
@@ -350,11 +354,22 @@ namespace PlanBuild.Client
             if (document.SkippedRows > 0)
                 Status += $" {document.SkippedRows} {(document.SkippedRows == 1 ? "row" : "rows")} under unknown # headers were skipped; check the file if pieces are missing.";
             if (parked) { Status += " The previous placement is parked in Blueprints."; RefreshParked(); }
+            RecordRecent(file);
             SaveSession();
             return true;
         }
 
-        // Costs of the unfinished pieces in this view, with the crafting station each one needs.
+        // A failed write never stops the load: it is reported in the status and the log.
+        private void RecordRecent(string file)
+        {
+            string name = BlueprintLibrary.DisplayName(Config.Directory.Value, file);
+            if (Recent.TryRecord(name, DateTime.UtcNow, out var error)) return;
+            Status += " " + error;
+            Jotunn.Logger.LogWarning(error);
+        }
+
+        // Costs of the unfinished pieces in this view, with the crafting station each one needs and the
+        // Build tab's layer number for it.
         private IEnumerable<ShoppingList.Piece> UnfinishedPieces(bool selectedLayer)
         {
             if (Projection == null) yield break;
@@ -366,7 +381,8 @@ namespace PlanBuild.Client
                 var costs = piece.m_resources.Where(resource => resource.m_resItem)
                     .Select(resource => new KeyValuePair<string, int>(resource.m_resItem.m_itemData.m_shared.m_name, resource.GetAmount(0)))
                     .ToList();
-                yield return new ShoppingList.Piece(piece.m_craftingStation ? piece.m_craftingStation.m_name : null, costs);
+                yield return new ShoppingList.Piece(piece.m_craftingStation ? piece.m_craftingStation.m_name : null, costs,
+                    Projection.Layers.OrdinalOf(planned.Entry.posY));
             }
         }
 
@@ -378,7 +394,7 @@ namespace PlanBuild.Client
         {
             if (Projection == null) { Status = "Load a blueprint before copying its shopping list."; return; }
             GUIUtility.systemCopyBuffer = ShoppingList.Text(Projection.Name, selectedLayer, UnfinishedPieces(selectedLayer),
-                token => Localization.instance.Localize(token));
+                token => Localization.instance.Localize(token), Projection.Layers.RangeOf);
             Status = $"Shopping list for {Projection.Name} copied to the clipboard.";
         }
 
@@ -392,6 +408,17 @@ namespace PlanBuild.Client
             string name = MaterialExport.FileName(Projection.Name, selectedLayer, DateTime.Now);
             Status = MaterialExport.TryWrite(directory, name, MaterialExport.Csv(rows), out var path, out var error)
                 ? $"Materials exported to {path}." : error;
+        }
+
+        public void ExportLayerMaterials(bool selectedLayer)
+        {
+            if (Projection == null) { Status = "Load a blueprint before exporting its materials."; return; }
+            var layers = ShoppingList.Layers(UnfinishedPieces(selectedLayer), Projection.Layers.RangeOf,
+                token => Localization.instance.Localize(token));
+            string directory = Path.Combine(Config.DataDirectory, "exports");
+            string name = MaterialExport.FileName(Projection.Name, selectedLayer, DateTime.Now, byLayer: true);
+            Status = MaterialExport.TryWrite(directory, name, MaterialExport.LayerCsv(layers), out var path, out var error)
+                ? $"Materials by layer exported to {path}." : error;
         }
 
         public void Mirror()

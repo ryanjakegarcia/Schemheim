@@ -28,6 +28,17 @@ namespace PlanBuild.Client
             (Mode == LayerMode.Above && Ordinal == Count) || (Mode == LayerMode.Below && Ordinal == 1));
         // 1-based layer number a piece at this origin height belongs to.
         public int OrdinalOf(float originHeight) => Array.IndexOf(available, Index(originHeight)) + 1;
+        // Height range of a 1-based layer, measured from the blueprint origin, like "0.0–2.0 m".
+        // Null for a layer number this blueprint does not have.
+        public string RangeOf(int ordinal)
+        {
+            if (ordinal < 1 || ordinal > available.Length) return null;
+            double bottom = (double)available[ordinal - 1] * Height, top = bottom + Height;
+            return $"{Metres(bottom)}–{Metres(top)} m";
+        }
+
+        private static string Metres(double value) =>
+            (value == 0 ? 0 : value).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
 
         public BlueprintLayers(System.Collections.Generic.IEnumerable<float> origins)
         {

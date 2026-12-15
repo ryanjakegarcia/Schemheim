@@ -94,5 +94,32 @@ namespace PlanBuildTest
             StringAssert.Contains(error, "Too many exports");
             Assert.AreEqual(999, Directory.GetFiles(directory).Length);
         }
+
+        [TestMethod]
+        public void LayerCsvHasARowPerLayerAndMaterial()
+        {
+            var pieces = new[]
+            {
+                new ShoppingList.Piece("$ws", new[] { new KeyValuePair<string, int>("Wood", 4), new KeyValuePair<string, int>("Iron, scrap", 1) }, 2),
+                new ShoppingList.Piece(null, new[] { new KeyValuePair<string, int>("Stone", 6) }, 1),
+                new ShoppingList.Piece(null, new KeyValuePair<string, int>[0], 3),
+            };
+            var ranges = new Dictionary<int, string> { [1] = "-2.0–0.0 m", [2] = "0.0–2.0 m", [3] = "2.0–4.0 m" };
+            string csv = MaterialExport.LayerCsv(ShoppingList.Layers(pieces, layer => ranges[layer], null));
+            Assert.AreEqual(MaterialExport.LayerHeader + "\n" +
+                "1,'-2.0–0.0 m,1,Stone,6\n" +
+                "2,0.0–2.0 m,1,Wood,4\n" +
+                "2,0.0–2.0 m,1,\"Iron, scrap\",1\n" +
+                "3,2.0–4.0 m,1,,0\n", csv);
+            Assert.AreEqual(MaterialExport.LayerHeader + "\n", MaterialExport.LayerCsv(null));
+        }
+
+        [TestMethod]
+        public void LayerCsvFileNamesNameTheScope()
+        {
+            var time = new DateTime(2026, 12, 12, 9, 5, 7);
+            Assert.AreEqual("Hall-by-layer-20261212-090507.csv", MaterialExport.FileName("Hall", false, time, byLayer: true));
+            Assert.AreEqual("Hall-shown-by-layer-20261212-090507.csv", MaterialExport.FileName("Hall", true, time, byLayer: true));
+        }
     }
 }
