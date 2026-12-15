@@ -35,7 +35,8 @@ namespace PlanBuild.Client
             PlannerWidgets.Button(parent, "Forget chests", 482, 340, 162, () => { planner.ForgetChests(); Refresh(); });
             PlannerWidgets.Button(parent, "Export CSV", 0, 444, 154, () => planner.ExportMaterials(selectedLayer));
             PlannerWidgets.Button(parent, "Copy list", 164, 444, 144, () => planner.CopyShoppingList(selectedLayer));
-            PlannerWidgets.Label(parent, "CSV to the exports folder, or a list\nby crafting station to the clipboard.", 318, 440, 326, 44, 16);
+            PlannerWidgets.Button(parent, "CSV by layer", 318, 444, 154, () => planner.ExportLayerMaterials(selectedLayer));
+            PlannerWidgets.Label(parent, "CSVs to exports. List\nto the clipboard.", 482, 440, 162, 44, 15);
             PlannerWidgets.Label(parent, "Open chests to record their contents. Counts can become stale.\nCheckmarks are gathering notes. Building uses your inventory only.", 0, 388, PlannerWidgets.ContentWidth, 52, 16);
         }
 
