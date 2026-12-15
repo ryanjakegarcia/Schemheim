@@ -60,6 +60,31 @@ namespace PlanBuild.Client
         // Labels of the parked rows on screen, updated in place as distances and ages change.
         private sealed class ParkedRow { public ClientPlanner.ParkedPlacement Parked; public Text Label; }
         private readonly List<ParkedRow> parkedRows = new List<ParkedRow>();
+        // Pooled rows (config "Pool blueprint rows", experimental): a fixed set of row objects, rebound to
+        // other blueprints as the list scrolls, instead of one set of objects per blueprint.
+        // PROPOSED: 16 rows plus 2 above and 2 below the window; the 342 px viewport shows about 7.
+        private const int PoolRows = 16, PoolOverscan = 2;
+        private sealed class PooledRow
+        {
+            public GameObject Root;
+            public RectTransform Rect;
+            public RawImage Picture;
+            public Text Name, Detail, Badge, Star;
+            public Color StarColor;
+            public int Item = RowPool.NoItem;
+            // The bound blueprint; callbacks read these when clicked, so they never act on an older one.
+            public string Path, FileName;
+            // The pointer is over this row's name button, so the hover follows the row when it is rebound.
+            public bool Inside;
+            public int Revision = -1, TagsRevision = -1;
+        }
+        private RowPool pool;
+        private GameObject poolHeader, poolBody;
+        private readonly List<PooledRow> pooledRows = new List<PooledRow>();
+        private string[] pooledPaths = Array.Empty<string>(), pooledNames = Array.Empty<string>();
+        private bool[] pooledFavourite = Array.Empty<bool>();
+        // Whether the list on screen was built pooled: the setting is read at each rebuild.
+        private bool pooledList;
         private float nextRefresh;
         // Piece counts for the Build tab, recounted a few times a second instead of every frame.
         private float nextCount;
@@ -501,6 +526,7 @@ namespace PlanBuild.Client
         // Every frame on the Blueprints tab: read a few files, then fill in rows on screen.
         private void UpdateRows()
         {
+            if (pooledList) { UpdatePooledRows(); return; }
             browser.Sync(planner.Config.Directory.Value, planner.Files, planner.FileNames);
             if (!library || !library.content || !library.viewport) return;
             float top = library.content.anchoredPosition.y;
@@ -574,6 +600,9 @@ namespace PlanBuild.Client
             // instead of being in the signature, which would rebuild every row twice a second.
             string signature = string.Join("\n", files.Select(i => planner.Files[i] + (Favourite(i) ? "*" : "") + Loaded(i))) + "\n|" +
                 string.Join("\n", parkedShown.Select(parked => parked.Path + (parked.Position.HasValue ? "@" : ""))) + "\n|" + armedDelete;
+            bool pooling = planner.Config.PoolRows.Value;
+            // Switching the setting rebuilds the list the other way within half a second.
+            if (pooling) signature += "\n|pooled";
             if (signature == listedFiles)
             {
                 foreach (var shown in parkedRows)
@@ -585,31 +614,35 @@ namespace PlanBuild.Client
                 return;
             }
             listedFiles = signature;
+            if (pooling) { RebuildPooled(files, Favourite, ParkedBlock, query); return; }
+            ForgetPool();
             PlannerWidgets.Clear(library.content);
             rows.Clear();
             parkedRows.Clear();
-            float y = 4;
-            if (parkedShown.Count > 0)
+            float y = ParkedBlock(library.content);
+            float ParkedBlock(Transform content)
             {
-                PlannerWidgets.Label(library.content, "Parked placements: resume one to build it again", 8, y, 600, 30, 17, true);
-                y += 36;
+                float at = 4;
+                if (parkedShown.Count == 0) return at;
+                PlannerWidgets.Label(content, "Parked placements: resume one to build it again", 8, at, 600, 30, 17, true);
+                at += 36;
                 foreach (var parked in parkedShown)
                 {
-                    var resume = PlannerWidgets.Button(library.content, "Resume " + parked.Name + Detail(parked), 4, y, 500,
+                    var resume = PlannerWidgets.Button(content, "Resume " + parked.Name + Detail(parked), 4, at, 500,
                         () => { armedDelete = null; planner.Resume(parked); if (planner.Projection != null) Select(Tab.Build); });
                     resume.interactable = parked.Position.HasValue;
                     PlannerWidgets.ShrinkToFit(resume);
                     parkedRows.Add(new ParkedRow { Parked = parked, Label = resume.GetComponentInChildren<Text>() });
                     bool armed = armedDelete == parked.Path;
-                    PlannerWidgets.Button(library.content, armed ? "Confirm" : "Delete", 512, y, 104, () =>
+                    PlannerWidgets.Button(content, armed ? "Confirm" : "Delete", 512, at, 104, () =>
                     {
                         if (armedDelete == parked.Path) { armedDelete = null; planner.DeleteParked(parked); }
                         else armedDelete = parked.Path;
                     });
-                    y += 44;
+                    at += 44;
                 }
-                PlannerWidgets.Label(library.content, "Blueprints", 8, y + 4, 600, 30, 17, true);
-                y += 40;
+                PlannerWidgets.Label(content, "Blueprints", 8, at + 4, 600, 30, 17, true);
+                return at + 40;
             }
             int row = 0;
             foreach (int index in files)
@@ -640,12 +673,176 @@ namespace PlanBuild.Client
                 rows.Add(new LibraryRow { Path = file, Top = top, Picture = picture, Detail = detail, Badge = badge });
             }
             if (hoveredPath != null && !rows.Any(listed => listed.Path == hoveredPath)) Hover(hoveredPath, false);
-            if (row == 0) PlannerWidgets.Label(library.content, planner.Files.Length > 0
+            if (row == 0) EmptyMessage(library.content, y, query);
+            library.content.sizeDelta = new Vector2(0, Math.Max(100, y + Math.Max(row * RowHeight, 94) + 4));
+            if (tagTarget != null && !files.Any(i => planner.FileNames[i] == tagTarget)) ShowTagEditor(null);
+        }
+
+        private void EmptyMessage(Transform content, float y, string query) =>
+            PlannerWidgets.Label(content, planner.Files.Length > 0
                 ? $"No blueprints match \"{query.Trim()}\". Clear the filter to see all {planner.Files.Length}." +
                     (browser.Complete ? "" : " Tags are still being read.")
                 : "No blueprints yet. Choose New blueprint to capture a building, or add .blueprint or .vbuild files to your blueprint folder and refresh.", 8, y + 4, 592, 90);
-            library.content.sizeDelta = new Vector2(0, Math.Max(100, y + Math.Max(row * RowHeight, 94) + 4));
-            if (tagTarget != null && !files.Any(i => planner.FileNames[i] == tagTarget)) ShowTagEditor(null);
+
+        // The list on screen is about to be built row by row: the pooled objects go with it.
+        private void ForgetPool()
+        {
+            pooledList = false;
+            pool = null;
+            poolHeader = poolBody = null;
+            pooledRows.Clear();
+            pooledPaths = pooledNames = Array.Empty<string>();
+            pooledFavourite = Array.Empty<bool>();
+        }
+
+        private void RebuildPooled(List<int> files, Func<int, bool> favourite, Func<Transform, float> parkedBlock, string query)
+        {
+            if (!pooledList || !poolBody || !poolHeader)
+            {
+                // First pooled build, or the list was built row by row: make the pooled rows once.
+                PlannerWidgets.Clear(library.content);
+                rows.Clear();
+                pooledRows.Clear();
+                poolHeader = PlannerWidgets.Group(library.content, 0, 0, PlannerWidgets.ContentWidth, 0);
+                poolHeader.name = "Planner list header";
+                poolBody = PlannerWidgets.Group(library.content, 0, 0, PlannerWidgets.ContentWidth, 0);
+                poolBody.name = "Planner pooled rows";
+                pool = new RowPool(PoolRows + 2 * PoolOverscan, RowHeight, PoolOverscan);
+                for (int i = 0; i < pool.Size; i++) pooledRows.Add(CreatePooledRow(poolBody.transform));
+                pooledList = true;
+            }
+            else PlannerWidgets.Clear(poolHeader.transform);
+            parkedRows.Clear();
+            float y = parkedBlock(poolHeader.transform);
+            pooledPaths = files.Select(i => planner.Files[i]).ToArray();
+            pooledNames = files.Select(i => planner.FileNames[i]).ToArray();
+            pooledFavourite = files.Select(favourite).ToArray();
+            pool.Reset(files.Count, y);
+            if (files.Count == 0) EmptyMessage(poolHeader.transform, y, query);
+            library.content.sizeDelta = new Vector2(0, pool.ContentHeight);
+            if (hoveredPath != null && Array.IndexOf(pooledPaths, hoveredPath) < 0) Hover(hoveredPath, false);
+            if (tagTarget != null && Array.IndexOf(pooledNames, tagTarget) < 0) ShowTagEditor(null);
+            // Bind and fill now so the old rows never show for a frame under the new list.
+            LayoutPool();
+            FillPooledRows();
+        }
+
+        private PooledRow CreatePooledRow(Transform parent)
+        {
+            var row = new PooledRow { Root = PlannerWidgets.Group(parent, 0, 0, PlannerWidgets.ContentWidth, RowHeight) };
+            row.Root.name = "Planner blueprint row";
+            row.Rect = row.Root.GetComponent<RectTransform>();
+            var at = row.Root.transform;
+            // The same layout as a row built for one blueprint, measured from the row's top.
+            row.Picture = PlannerWidgets.Picture(at, 4, 4, 48);
+            var open = PlannerWidgets.Button(at, "", 60, 2, 434, () =>
+            {
+                if (row.Path == null) return;
+                armedDelete = null;
+                if (planner.Load(row.Path)) Select(Tab.Build);
+            }, 30);
+            PlannerWidgets.ShrinkToFit(open);
+            row.Name = open.GetComponentInChildren<Text>();
+            open.gameObject.AddComponent<RowHover>().Changed = inside =>
+            {
+                row.Inside = inside;
+                if (row.Path != null) Hover(row.Path, inside);
+            };
+            row.Detail = PlannerWidgets.Label(at, "", 66, 32, 352, 22, 14);
+            row.Badge = PlannerWidgets.Label(at, "", 422, 32, 108, 22, 14);
+            row.Detail.resizeTextForBestFit = true;
+            row.Detail.resizeTextMinSize = 11;
+            row.Detail.resizeTextMaxSize = 14;
+            row.Badge.alignment = TextAnchor.MiddleRight;
+            row.Badge.color = BadgeColor;
+            var star = PlannerWidgets.Button(at, "", 500, 2, 30, () => { if (row.FileName != null) ToggleFavourite(row.FileName); }, 30);
+            row.Star = star.GetComponentInChildren<Text>();
+            row.StarColor = row.Star.color;
+            PlannerWidgets.Button(at, "Tags", 538, 10, 78, () => { if (row.FileName != null) ShowTagEditor(row.FileName); });
+            row.Root.SetActive(false);
+            return row;
+        }
+
+        // Rebinds only the pooled rows whose blueprint changed with the scroll position or the list.
+        private void LayoutPool()
+        {
+            if (pool == null || !library || !library.content || !library.viewport) return;
+            var changed = pool.Layout(library.content.anchoredPosition.y, library.viewport.rect.height);
+            foreach (int slot in changed) Bind(pooledRows[slot], pool.ItemAt(slot));
+        }
+
+        private void Bind(PooledRow row, int item)
+        {
+            string previous = row.Path;
+            row.Item = item;
+            if (item == RowPool.NoItem || item >= pooledPaths.Length)
+            {
+                row.Item = RowPool.NoItem;
+                row.Path = row.FileName = null;
+                // A hidden row gets no pointer exit, so let go of its hover here.
+                if (row.Inside && previous != null) Hover(previous, false);
+                row.Inside = false;
+                row.Root.SetActive(false);
+                return;
+            }
+            row.Path = pooledPaths[item];
+            row.FileName = pooledNames[item];
+            row.Rect.anchoredPosition = new Vector2(0, -pool.ItemTop(item));
+            row.Name.text = row.FileName;
+            bool favourite = pooledFavourite[item];
+            row.Star.text = Star(row.Star, favourite);
+            row.Star.color = favourite ? PlannerWidgets.Gold : row.StarColor;
+            row.Detail.text = "";
+            row.Badge.text = "";
+            row.Revision = row.TagsRevision = -1;
+            row.Picture.texture = null;
+            row.Picture.enabled = false;
+            if (!row.Root.activeSelf) row.Root.SetActive(true);
+            // The pointer stays put while the list scrolls under it: the hover moves to the new blueprint.
+            if (row.Inside && previous != row.Path)
+            {
+                if (previous != null) Hover(previous, false);
+                Hover(row.Path, true);
+            }
+        }
+
+        // Every frame on the Blueprints tab with pooled rows: the same work as UpdateRows, for about 20 rows.
+        private void UpdatePooledRows()
+        {
+            browser.Sync(planner.Config.Directory.Value, planner.Files, planner.FileNames);
+            if (pool == null || !library || !library.content || !library.viewport) return;
+            LayoutPool();
+            visiblePaths.Clear();
+            for (int item = pool.FirstVisible; item < pool.EndVisible && item < pooledPaths.Length; item++)
+                visiblePaths.Add(pooledPaths[item]);
+            browser.Work(visiblePaths);
+            if (tagTarget == null && shownTagsRevision != browser.UserTagsRevision) ShowTagEditor(null);
+            shownTagsRevision = browser.UserTagsRevision;
+            FillPooledRows();
+            if (hoveredPath != null) ShowHover();
+        }
+
+        // Detail, badge and thumbnail for the bound rows, refreshed when the file or the tags change.
+        private void FillPooledRows()
+        {
+            foreach (var row in pooledRows)
+            {
+                if (row.Path == null) continue;
+                var entry = browser.Get(row.Path);
+                if (entry == null) continue;
+                if (row.Revision != entry.Revision || row.TagsRevision != browser.UserTagsRevision)
+                {
+                    row.Revision = entry.Revision;
+                    row.TagsRevision = browser.UserTagsRevision;
+                    row.Detail.text = Detail(entry);
+                    row.Badge.text = entry.Details?.Badge ?? "";
+                    // The file may have changed: drop the old picture so the new one is fetched.
+                    row.Picture.texture = null;
+                }
+                if (pool.Visible(row.Item) && !row.Picture.texture) row.Picture.texture = browser.Texture(entry);
+                // A texture evicted from the cache is destroyed: hide it rather than draw a white square.
+                row.Picture.enabled = row.Picture.texture;
+            }
         }
 
         public void Hide() { presentation?.Hide(); if (hud) hud.SetActive(false); }

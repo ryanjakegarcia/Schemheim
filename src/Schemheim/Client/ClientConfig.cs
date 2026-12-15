@@ -18,6 +18,7 @@ namespace PlanBuild.Client
         public ConfigEntry<bool> RestrictPlacement { get; }
         public ConfigEntry<float> HologramOpacity { get; }
         public ConfigEntry<bool> EstimateSupport { get; }
+        public ConfigEntry<bool> PoolRows { get; }
         public ConfigEntry<KeyCode> MoveModifier { get; }
         public ConfigEntry<KeyCode> HeightModifier { get; }
         public ConfigEntry<KeyCode> SidewaysKey { get; }
@@ -54,6 +55,10 @@ namespace PlanBuild.Client
                     new AcceptableValueRange<float>(0.05f, 0.9f)));
             EstimateSupport = config.Bind("Client", "Support estimate", true,
                 "Estimate which hologram pieces would lack structural support once built: count them in the Build tab, tint them violet, and let autobuild build supports first. Turn off if it slows very large blueprints.");
+            // PROPOSED: off by default until a playtest compares it with the full list.
+            PoolRows = config.Bind("Client", "Pool blueprint rows", false,
+                "Experimental: build only the rows on screen in the Blueprints tab. Faster for large libraries. " +
+                "Takes effect within half a second while the tab is open (the list is rebuilt).");
             const string twins = " Ctrl, Alt, Shift and Cmd work from either side of the keyboard.";
             MoveModifier = config.Bind("Positioning", "Move modifier", KeyCode.LeftControl,
                 "Hold with the mouse wheel to move the hologram forward and back. Hold with the height modifier to rotate it." + twins);
