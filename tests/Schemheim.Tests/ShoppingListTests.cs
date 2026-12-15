@@ -162,5 +162,130 @@ namespace PlanBuildTest
         {
             StringAssert.Contains(Text(Piece(null, ("Wood", 2), ("Wood", 3)), Piece(null, ("Wood", 5))), "Total (2 pieces)\n  10 x Wood\n");
         }
+
+        private static ShoppingList.Piece At(int layer, string station, params (string name, int amount)[] costs) =>
+            new ShoppingList.Piece(station, costs.Select(cost => new KeyValuePair<string, int>(cost.name, cost.amount)).ToList(), layer);
+
+        // Pieces at these origin heights, layered and numbered as the Build tab does.
+        private static (BlueprintLayers layers, ShoppingList.Piece[] pieces) Layered(params (float y, string name, int amount)[] pieces)
+        {
+            var layers = new BlueprintLayers(pieces.Select(piece => piece.y));
+            return (layers, pieces.Select(piece => At(layers.OrdinalOf(piece.y), "$ws", (piece.name, piece.amount))).ToArray());
+        }
+
+        [TestMethod]
+        public void LayersAreListedBottomToTopAfterTheStations()
+        {
+            var (layers, pieces) = Layered((4.5f, "Thatch", 6), (0.2f, "Wood", 2), (2.1f, "Wood", 3), (0.9f, "Stone", 5));
+            string text = ShoppingList.Text("Hall", false, pieces, null, layers.RangeOf);
+            Assert.AreEqual(
+                "Shopping list: Hall (whole blueprint)\n" +
+                "Total (4 pieces)\n  6 x Thatch\n  5 x Stone\n  5 x Wood\n" +
+                "\n$ws (4 pieces)\n  6 x Thatch\n  5 x Stone\n  5 x Wood\n" +
+                "\nBy layer\n" +
+                "Layer 1 (0.0–2.0 m, 2 pieces)\n  5 x Stone\n  2 x Wood\n" +
+                "Layer 2 (2.0–4.0 m, 1 piece)\n  3 x Wood\n" +
+                "Layer 3 (4.0–6.0 m, 1 piece)\n  6 x Thatch\n", text);
+        }
+
+        [TestMethod]
+        public void LayersWithNothingLeftAreOmittedButKeepTheirNumbers()
+        {
+            // Layer 2 (2-4 m) is fully built, so only its finished pieces are absent from the input.
+            var layers = new BlueprintLayers(new[] { 0f, 3f, 5f });
+            var pieces = new[] { At(layers.OrdinalOf(0f), null, ("Wood", 1)), At(layers.OrdinalOf(5f), null, ("Iron", 2)) };
+            string text = ShoppingList.Text("Hall", false, pieces, null, layers.RangeOf);
+            StringAssert.EndsWith(text, "\nBy layer\nLayer 1 (0.0–2.0 m, 1 piece)\n  1 x Wood\nLayer 3 (4.0–6.0 m, 1 piece)\n  2 x Iron\n");
+            Assert.IsFalse(text.Contains("Layer 2"));
+            CollectionAssert.AreEqual(new[] { 1, 3 }, ShoppingList.Layers(pieces, layers.RangeOf, null).Select(layer => layer.Layer).ToArray());
+        }
+
+        [TestMethod]
+        public void OneLayerOrNoLayerDataKeepsTheListUnchanged()
+        {
+            var plain = new[] { Piece("$ws", ("Wood", 2)), Piece(null, ("Stone", 1)) };
+            string expected = ShoppingList.Text("Hall", false, plain, null);
+            var oneLayer = new[] { At(1, "$ws", ("Wood", 2)), At(1, null, ("Stone", 1)) };
+            Assert.AreEqual(expected, ShoppingList.Text("Hall", false, oneLayer, null, layer => "0.0–2.0 m"));
+            Assert.AreEqual(expected, ShoppingList.Text("Hall", false, plain, null, layer => "0.0–2.0 m"));
+            Assert.IsFalse(expected.Contains(ShoppingList.ByLayer));
+        }
+
+        [TestMethod]
+        public void PiecesOnABoundaryBelongToTheLayerAboveLikeTheBuildTab()
+        {
+            var (layers, pieces) = Layered((0f, "Wood", 1), (2f, "Stone", 1), (1.999f, "Resin", 1), (-0.5f, "Flint", 1));
+            string text = ShoppingList.Text("Hall", false, pieces, null, layers.RangeOf);
+            StringAssert.Contains(text, "\nBy layer\n" +
+                "Layer 1 (-2.0–0.0 m, 1 piece)\n  1 x Flint\n" +
+                "Layer 2 (0.0–2.0 m, 2 pieces)\n  1 x Resin\n  1 x Wood\n" +
+                "Layer 3 (2.0–4.0 m, 1 piece)\n  1 x Stone\n");
+            Assert.AreEqual(3, layers.OrdinalOf(2f));
+            Assert.AreEqual(2, layers.OrdinalOf(0f));
+        }
+
+        [TestMethod]
+        public void RangesFollowTheLayerHeight()
+        {
+            var layers = new BlueprintLayers(new[] { 0f, 1.5f, 3.2f });
+            Assert.IsTrue(layers.SetHeight(1.5f));
+            Assert.AreEqual("0.0–1.5 m", layers.RangeOf(1));
+            Assert.AreEqual("1.5–3.0 m", layers.RangeOf(2));
+            Assert.AreEqual("3.0–4.5 m", layers.RangeOf(3));
+            Assert.IsNull(layers.RangeOf(0));
+            Assert.IsNull(layers.RangeOf(4));
+        }
+
+        [TestMethod]
+        public void ShownLayersScopeListsOnlyShownLayersWithTheirBuildTabNumbers()
+        {
+            var heights = new[] { 0.5f, 2.5f, 4.5f, 6.5f };
+            var layers = new BlueprintLayers(heights);
+            layers.SetMode(LayerMode.Range);
+            layers.Move(1);
+            Assert.IsTrue(layers.MoveEnd(1));
+            Assert.AreEqual("Layers 2-3/4", layers.Describe());
+            var pieces = heights.Where(layers.Contains).Select(y => At(layers.OrdinalOf(y), null, ("Wood", (int)y + 1))).ToArray();
+            string text = ShoppingList.Text("Hall", true, pieces, null, layers.RangeOf);
+            StringAssert.StartsWith(text, "Shopping list: Hall (shown layers)\nTotal (2 pieces)\n  8 x Wood\n");
+            StringAssert.EndsWith(text, "\nBy layer\nLayer 2 (2.0–4.0 m, 1 piece)\n  3 x Wood\nLayer 3 (4.0–6.0 m, 1 piece)\n  5 x Wood\n");
+
+            layers.SetMode(LayerMode.Single);
+            pieces = heights.Where(layers.Contains).Select(y => At(layers.OrdinalOf(y), null, ("Wood", 1))).ToArray();
+            Assert.IsFalse(ShoppingList.Text("Hall", true, pieces, null, layers.RangeOf).Contains(ShoppingList.ByLayer));
+        }
+
+        [TestMethod]
+        public void LayerNumbersAndRangesUseInvariantFormatting()
+        {
+            var culture = Thread.CurrentThread.CurrentCulture;
+            try
+            {
+                Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE") { NumberFormat = { NumberGroupSeparator = "." } };
+                var layers = new BlueprintLayers(new[] { 0f, 2.5f });
+                Assert.IsTrue(layers.SetHeight(2.5f));
+                var pieces = Enumerable.Range(0, 1000).Select(_ => At(1, null, ("Wood", 2)))
+                    .Append(At(layers.OrdinalOf(2.5f), null, ("Stone", 1))).ToArray();
+                string text = ShoppingList.Text("Hall", false, pieces, null, layers.RangeOf);
+                StringAssert.Contains(text, "\nLayer 1 (0.0–2.5 m, 1000 pieces)\n  2000 x Wood\nLayer 2 (2.5–5.0 m, 1 piece)\n  1 x Stone\n");
+            }
+            finally { Thread.CurrentThread.CurrentCulture = culture; }
+        }
+
+        [TestMethod]
+        public void LayerTotalsAreLocalizedAndSkipPiecesWithoutALayer()
+        {
+            var layers = ShoppingList.Layers(new[] { At(2, null, ("$wood", 3)), At(0, null, ("$wood", 9)), null, At(-4, null, ("$wood", 1)) },
+                null, token => token == "$wood" ? "Wood" : null);
+            Assert.AreEqual(1, layers.Count);
+            Assert.AreEqual(2, layers[0].Layer);
+            Assert.IsNull(layers[0].Range);
+            Assert.AreEqual(1, layers[0].Pieces);
+            Assert.AreEqual("Wood", layers[0].Materials[0].Key);
+            Assert.AreEqual(3L, layers[0].Materials[0].Value);
+            Assert.AreEqual("Shopping list: Hall (whole blueprint)\nTotal (2 pieces)\n  3 x a\n\nNo station (2 pieces)\n  3 x a\n\nBy layer\n" +
+                "Layer 1 (1 piece)\n  1 x a\nLayer 2 (1 piece)\n  2 x a\n",
+                ShoppingList.Text("Hall", false, new[] { At(2, null, ("a", 2)), At(1, null, ("a", 1)) }, null));
+        }
     }
 }
