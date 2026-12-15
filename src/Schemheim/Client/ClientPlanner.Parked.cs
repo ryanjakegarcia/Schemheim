@@ -61,7 +61,8 @@ namespace PlanBuild.Client
             string removal = PlacementStore.TryClear(placement.Path, out error) ? "" : " " + error;
             RefreshParked();
             Status = $"Resumed {save.Name}." + (parked ? " The previous placement is parked." : "") +
-                (restoredLayer ? "" : " Its saved layer was invalid, so all layers show.") + removal + Unavailable(Projection);
+                (restoredLayer ? "" : " Its saved layer was invalid, so all layers show.") + removal + Unavailable(Projection) +
+                TerrainNotApplied(document);
         }
 
         public void DeleteParked(ParkedPlacement placement)

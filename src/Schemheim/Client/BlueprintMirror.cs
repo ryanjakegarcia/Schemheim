@@ -9,9 +9,12 @@ namespace PlanBuild.Client
     // X axis (walls, floors, beams, stairs) exactly. Applying it twice restores the original.
     internal static class BlueprintMirror
     {
+        // PROPOSED (2026-12-14): terrain sections are dropped, not mirrored. Their coordinates are in formats
+        // (PlanBuild modifiers, Infinity Hammer height and paint snapshots) with no documented transform, and
+        // unmirrored terrain would reshape the ground on the wrong side. TerrainRows still counts them.
         public static BlueprintDocument Apply(BlueprintDocument document) =>
             document.With(document.Name, document.Pieces.Select(Piece).ToList(),
-                document.SnapPoints.Select(SnapPoint).ToList());
+                document.SnapPoints.Select(SnapPoint).ToList()).WithoutTerrain();
 
         public static PieceEntry Piece(PieceEntry entry) =>
             new PieceEntry(entry.name, entry.category, new Vector3(-entry.posX, entry.posY, entry.posZ),

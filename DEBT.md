@@ -3,7 +3,7 @@
 From a read-only crawl on 2026-12-13, after PRs #10–#34. Ranked worst first. Status: **fixed** (PR number), or
 **PROPOSED** (not done; needs a decision, a playtest, or a bigger change).
 
-Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14): 10 found, 6 fixed (#47), 4 proposed.
+Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14): 10 found, 7 fixed (#47, terrain round trip), 3 proposed.
 
 ## Open (PROPOSED)
 
@@ -21,9 +21,9 @@ Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14):
 4. **`BlueprintBrowser` has no tests.** Sync resetting and re-checking unchanged files, Skipped becoming Ready
    under the 5000 cap, and Failed/TooLarge falling back to folder tags. Its logic outside `Texture()` could be
    tested with a temporary folder once it is split from the Unity texture cache.
-5. **Copies and placement saves drop terrain rows.** `BlueprintDocument.Serialize` writes no terrain section, so a
-   copy or mirror of a PlanBuild file with `#Terrain` loses it, and a restored placement no longer warns that the
-   terrain is not applied. Save as blueprint now says so. Fix: keep the raw terrain lines and write them back.
+5. **Fixed (this PR).** ~~Copies and placement saves drop terrain rows.~~ The terrain sections are kept as read (up
+   to 10,000 lines and 1 MB) and written back after `#Pieces`, so copies, material swaps and saved placements keep
+   them and a restored placement warns again. PROPOSED: a mirror drops them, since terrain is not mirrored.
 Closed by tests (PR #39): the `PlacementStore` 8 MB read and write limits (a refused write keeps the previous
 save and leaves no `.tmp`), `TryWriteCopy` at 99 copies, and `MaterialExport` at 999 copies. `SupportEstimate.Solve`
 running out of budget stays untested: support only grows, so the queue settles long before 200 evaluations per

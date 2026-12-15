@@ -221,7 +221,7 @@ Files saved on any system language load the same way, including old files writte
 
 **Export** in the Build tab writes the loaded blueprint for other mods to `BepInEx/config/Schemheim/exports/`, never overwriting (a second export is numbered, `Dock 2.vbuild`). The **>** button beside it switches the format: BuildShare `.vbuild` (names and transforms only, so snap points, scale, sign text and the creator, description and category headers are left out) or Infinity Hammer `.blueprint` (everything Schemheim loaded, with a `piece_bpcenterpoint` origin). The status line says what the chosen format left out. Copy the file into the other mod's blueprint folder.
 
-- Terrain edits (`#Terrain`, `#TerrainHeight`, `#TerrainPaint`) and container contents are not applied; loading says so when a file has terrain. Custom snap markers are preserved and used by **Snap to target**.
+- Terrain edits (`#Terrain`, `#TerrainHeight`, `#TerrainPaint`) and container contents are not applied; loading says so when a file has terrain. Copies, material swaps and saved placements keep the terrain lines as read (mirrored copies drop them). Custom snap markers are preserved and used by **Snap to target**.
 - Pieces with nonstandard scales can be displayed but cannot be placed by hammer assistance.
 - Modded pieces require their original piece mods, including on the server when those mods require it. When some are missing, loading names them, most frequent first, and `BepInEx/LogOutput.log` lists them all.
 - Assisted building requires resource costs. Disable the world's free-build setting to use it.
