@@ -60,6 +60,7 @@
 - List materials still to gather first in the Materials tab, and say how many are left.
 - Export the Materials tab as a CSV file to the `exports` folder, for the whole blueprint or the shown layers.
 - Copy a plain-text shopping list from the Materials tab to the clipboard, with totals and a section per crafting station.
+- Break the shopping list down by build layer: after the stations, **Copy list** adds a **By layer** part, bottom to top, with each layer that still has unfinished pieces headed like `Layer 1 (0.0–2.0 m, 34 pieces)`, numbered and banded like the Build tab. A blueprint on one layer gets the same list as before. **CSV by layer** saves the same breakdown as a CSV (`Layer,Range,Pieces,Material,Need`) beside the main export, which is unchanged.
 
 ## Buildheim history
 

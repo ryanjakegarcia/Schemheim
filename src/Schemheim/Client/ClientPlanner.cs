@@ -354,7 +354,8 @@ namespace PlanBuild.Client
             return true;
         }
 
-        // Costs of the unfinished pieces in this view, with the crafting station each one needs.
+        // Costs of the unfinished pieces in this view, with the crafting station each one needs and the
+        // Build tab's layer number for it.
         private IEnumerable<ShoppingList.Piece> UnfinishedPieces(bool selectedLayer)
         {
             if (Projection == null) yield break;
@@ -366,7 +367,8 @@ namespace PlanBuild.Client
                 var costs = piece.m_resources.Where(resource => resource.m_resItem)
                     .Select(resource => new KeyValuePair<string, int>(resource.m_resItem.m_itemData.m_shared.m_name, resource.GetAmount(0)))
                     .ToList();
-                yield return new ShoppingList.Piece(piece.m_craftingStation ? piece.m_craftingStation.m_name : null, costs);
+                yield return new ShoppingList.Piece(piece.m_craftingStation ? piece.m_craftingStation.m_name : null, costs,
+                    Projection.Layers.OrdinalOf(planned.Entry.posY));
             }
         }
 
@@ -378,7 +380,7 @@ namespace PlanBuild.Client
         {
             if (Projection == null) { Status = "Load a blueprint before copying its shopping list."; return; }
             GUIUtility.systemCopyBuffer = ShoppingList.Text(Projection.Name, selectedLayer, UnfinishedPieces(selectedLayer),
-                token => Localization.instance.Localize(token));
+                token => Localization.instance.Localize(token), Projection.Layers.RangeOf);
             Status = $"Shopping list for {Projection.Name} copied to the clipboard.";
         }
 
@@ -392,6 +394,17 @@ namespace PlanBuild.Client
             string name = MaterialExport.FileName(Projection.Name, selectedLayer, DateTime.Now);
             Status = MaterialExport.TryWrite(directory, name, MaterialExport.Csv(rows), out var path, out var error)
                 ? $"Materials exported to {path}." : error;
+        }
+
+        public void ExportLayerMaterials(bool selectedLayer)
+        {
+            if (Projection == null) { Status = "Load a blueprint before exporting its materials."; return; }
+            var layers = ShoppingList.Layers(UnfinishedPieces(selectedLayer), Projection.Layers.RangeOf,
+                token => Localization.instance.Localize(token));
+            string directory = Path.Combine(Config.DataDirectory, "exports");
+            string name = MaterialExport.FileName(Projection.Name, selectedLayer, DateTime.Now, byLayer: true);
+            Status = MaterialExport.TryWrite(directory, name, MaterialExport.LayerCsv(layers), out var path, out var error)
+                ? $"Materials by layer exported to {path}." : error;
         }
 
         public void Mirror()

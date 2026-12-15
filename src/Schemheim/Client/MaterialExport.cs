@@ -29,6 +29,24 @@ namespace PlanBuild.Client
             return text.ToString();
         }
 
+        // PROPOSED: a separate per-layer CSV, one row per layer and material, rather than a Layer column
+        // in the main export: bag and chest counts are shared by every layer, so only Need splits.
+        public const string LayerHeader = "Layer,Range,Pieces,Material,Need";
+
+        public static string LayerCsv(IEnumerable<ShoppingList.LayerTotals> layers)
+        {
+            var text = new StringBuilder(LayerHeader).Append('\n');
+            foreach (var layer in layers ?? Enumerable.Empty<ShoppingList.LayerTotals>())
+            {
+                if (layer == null) continue;
+                string prefix = Number(layer.Layer) + "," + Field(layer.Range) + "," + Number(layer.Pieces) + ",";
+                if (layer.Materials.Count == 0) text.Append(prefix).Append(",0\n");
+                foreach (var material in layer.Materials)
+                    text.Append(prefix).Append(Field(material.Key)).Append(',').Append(Number(material.Value)).Append('\n');
+            }
+            return text.ToString();
+        }
+
         // RFC 4180 quoting, plus a leading apostrophe on text a spreadsheet would run as a formula.
         public static string Field(string value)
         {
@@ -39,13 +57,14 @@ namespace PlanBuild.Client
 
         private static string Number(long value) => value.ToString(CultureInfo.InvariantCulture);
 
-        public static string FileName(string blueprint, bool selectedLayer, DateTime time)
+        public static string FileName(string blueprint, bool selectedLayer, DateTime time, bool byLayer = false)
         {
             var invalid = new HashSet<char>(Path.GetInvalidFileNameChars().Concat(new[] { '/', '\\', ':', '*', '?', '"', '<', '>', '|' }));
             string safe = new string((blueprint ?? string.Empty).Select(c => invalid.Contains(c) || char.IsControl(c) ? '_' : c).ToArray()).Trim(' ', '.');
             if (safe.Length == 0) safe = "blueprint";
             if (safe.Length > 80) safe = safe.Substring(0, 80);
-            return $"{safe}-{(selectedLayer ? "layer" : "materials")}-{time.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}.csv";
+            string kind = byLayer ? (selectedLayer ? "shown-by-layer" : "by-layer") : (selectedLayer ? "layer" : "materials");
+            return $"{safe}-{kind}-{time.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}.csv";
         }
 
         // Never overwrites: a second export in the same second gets a numbered name.
