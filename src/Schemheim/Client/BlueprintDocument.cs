@@ -89,8 +89,10 @@ namespace PlanBuild.Client
                         int colon = line.IndexOf(':');
                         string header = (colon < 0 ? line : line.Substring(0, colon)).Trim().ToLowerInvariant();
                         string value = colon < 0 ? string.Empty : line.Substring(colon + 1).Trim();
-                        // Inside a plain description block, a line such as "#2 walls" is text, not a header.
-                        if (section == Section.Description && !KnownHeaders.Contains(header)) { description.Add(line); continue; }
+                        // Inside a plain description block, a line such as "#2 walls" is text, not a header;
+                        // a known header or any "#Key:value" line ends the block.
+                        if (section == Section.Description && !KnownHeaders.Contains(header) && !IsKeyValue(header, colon))
+                        { description.Add(line); continue; }
                         section = ReadHeader(header, colon >= 0, value, section, ref name, ref creator, ref category, description);
                         if (section == Section.Terrain) KeepTerrain(raw ?? string.Empty, terrain, ref terrainChars, ref terrainFits);
                         continue;
@@ -144,7 +146,9 @@ namespace PlanBuild.Client
             }
             if (pieces.Count == 0)
             {
-                error = "This file contains no building pieces. Choose another blueprint.";
+                error = skippedRows > 0
+                    ? $"This file has no building pieces Schemheim can read: {skippedRows} {(skippedRows == 1 ? "row" : "rows")} under unknown # headers were skipped. Add a #Pieces header above the pieces, or choose another blueprint."
+                    : "This file contains no building pieces. Choose another blueprint.";
                 return false;
             }
             document = new BlueprintDocument(name, pieces, snapPoints, creator, string.Join("\n", description),
@@ -175,6 +179,10 @@ namespace PlanBuild.Client
             "#pieces", "#snappoints", "#terrain", "#terrainheight", "#terrainpaint", "#name", "#creator", "#category",
             "#description", "#center", "#coordinates", "#rotation",
         };
+
+        // "#Version:2": a single-word header with a value, as metadata lines are written.
+        private static bool IsKeyValue(string header, int colon) =>
+            colon > 1 && header.Skip(1).All(c => char.IsLetterOrDigit(c) || c == '_' || c == '-');
 
         // "#" alone or followed by a space is a comment, as in the Expand World blueprint format.
         private static bool IsComment(string line) => line.Length == 1 || char.IsWhiteSpace(line[1]);

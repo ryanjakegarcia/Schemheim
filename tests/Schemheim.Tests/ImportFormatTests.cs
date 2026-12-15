@@ -264,6 +264,23 @@ namespace PlanBuildTest
         }
 
         [TestMethod]
+        public void AKeyValueLineEndsADescriptionBlock()
+        {
+            var document = Parse("#Description", "a", "#Version:2", "#Pieces", Floor);
+            Assert.AreEqual("a", document.Description);
+            Assert.AreEqual(1, document.Pieces.Count);
+        }
+
+        [TestMethod]
+        public void PiecesOnlyUnderUnknownHeadersNameTheSkippedRows()
+        {
+            Assert.IsFalse(BlueprintDocument.TryParse("x", new[] { "#Name:x", "#Version:2", Floor }, false, out _, out var error));
+            StringAssert.Contains(error, "1 row under unknown # headers were skipped");
+            Assert.IsFalse(BlueprintDocument.TryParse("x", new[] { "#Name:x" }, false, out _, out error));
+            StringAssert.Contains(error, "contains no building pieces");
+        }
+
+        [TestMethod]
         public void HashLinesInsideADescriptionBlockStayInTheDescription()
         {
             var document = Parse("#Description", "Two floors", "#2 walls on top", "#Pieces", Floor);
