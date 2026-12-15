@@ -30,6 +30,7 @@ namespace PlanBuild.Client
         // A parked placement is deleted on the second click, so one stray click cannot lose it.
         private string armedDelete;
         private InputField filter;
+        private Text favouriteFilter;
         private readonly BlueprintBrowser browser = new BlueprintBrowser();
         private readonly List<LibraryRow> rows = new List<LibraryRow>();
         private readonly List<string> visiblePaths = new List<string>();
@@ -47,7 +48,7 @@ namespace PlanBuild.Client
         // Material swap: the chosen from/to pair in MaterialSwap.Directions.
         private Text swapLabel;
         private int swapDirection;
-        private Text exportButton;
+        private Text exportButton, saveButton;
         private MaterialsPanel materials;
         private CapturePanel capture;
         private string listedFiles;
@@ -243,10 +244,15 @@ namespace PlanBuild.Client
                 PlannerWidgets.Button(body, "Clear hologram", 489, 300, 155, planner.Clear) })
                 PlannerWidgets.ShrinkToFit(button);
             // PROPOSED: four to a row so Export and its format cycle (">") fit beside Save as blueprint.
+            // The rows end at 420 of 426, so Save remaining shares the save button: its own ">" switches between
+            // a full copy and only the pieces not built yet, the same way Export switches format.
             var export = PlannerWidgets.Button(body, "Export .vbuild", 326, 342, 109, () => planner.ExportBlueprint(planner.ExportFormat));
             exportButton = export.GetComponentInChildren<Text>();
+            var save = PlannerWidgets.Button(body, "Save as blueprint", 163, 342, 109, () =>
+            { if (planner.SaveRemainingOnly) planner.SaveRemaining(); else planner.SaveCopy(); });
+            saveButton = save.GetComponentInChildren<Text>();
             foreach (var button in new[] { PlannerWidgets.Button(body, "Snap to target", 0, 342, 155, planner.SnapToTarget),
-                PlannerWidgets.Button(body, "Save as blueprint", 163, 342, 155, planner.SaveCopy), export,
+                save, PlannerWidgets.Button(body, ">", 278, 342, 40, planner.CycleSaveScope), export,
                 PlannerWidgets.Button(body, ">", 441, 342, 40, planner.CycleExportFormat),
                 PlannerWidgets.Button(body, "Mirror left/right", 489, 342, 155, planner.Mirror) })
                 PlannerWidgets.ShrinkToFit(button);
@@ -318,6 +324,7 @@ namespace PlanBuild.Client
             layerModeToggle.text = $"Mode: {BlueprintLayers.ModeName(layers.Mode)}";
             rangeShrink.interactable = rangeGrow.interactable = layers.Mode == LayerMode.Range && layers.Selected.HasValue;
             lockToggle.text = projection.Locked ? "Locked" : "Unlocked";
+            saveButton.text = planner.SaveRemainingOnly ? "Save remaining" : "Save as blueprint";
             exportButton.text = planner.ExportFormat == ExportFormat.BuildShare ? "Export .vbuild" : "Export IH";
             positionHints.text = projection.Locked ? "Position locked. Click Locked to move the hologram again." : ProjectionControls.Hints;
             positionLabel.text = $"Height {projection.Position.y:0.0} m | rotation {projection.Yaw:0.#}°";
@@ -330,8 +337,17 @@ namespace PlanBuild.Client
             PlannerWidgets.Button(parent, "New blueprint", 350, 0, 162, SelectCapture);
             PlannerWidgets.Button(parent, "Refresh", 524, 0, 120, planner.Refresh);
             PlannerWidgets.Button(parent, "Open folder", 0, 48, 162, planner.OpenBlueprintFolder);
-            filter = PlannerWidgets.Input(parent, "Search name, folder or tag (tag:wood)", 174, 48, 470);
-            filter.onValueChanged.AddListener(_ => listedFiles = null);
+            // PROPOSED: "Favourites only" types the search token tag:favourite (and removes it again) rather than
+            // being a separate filter, so it combines with other words and the search box shows what is applied.
+            filter = PlannerWidgets.Input(parent, "Search name, folder or tag:wood", 174, 48, 338);
+            filter.onValueChanged.AddListener(_ => { listedFiles = null; ShowFavouriteFilter(); });
+            var favourites = PlannerWidgets.Button(parent, "Favourites only", 524, 48, 120, () =>
+            {
+                filter.text = BlueprintFavourites.ToggleFilter(filter.text);
+                nextRefresh = 0;
+            });
+            PlannerWidgets.ShrinkToFit(favourites);
+            favouriteFilter = favourites.GetComponentInChildren<Text>();
             library = PlannerWidgets.Scroll(parent, 0, 96, PlannerWidgets.ContentWidth, 342);
             tagLabel = PlannerWidgets.Label(parent, "", 0, 446, 190, 36, 15);
             tagLabel.resizeTextForBestFit = true;
@@ -398,7 +414,44 @@ namespace PlanBuild.Client
             tagLabel.rectTransform.sizeDelta = new Vector2(editing ? 190 : PlannerWidgets.ContentWidth, 36);
             tagLabel.text = editing ? "Tags for " + name
                 : browser.UserTagsError.Length > 0 ? browser.UserTagsError
-                : "Tags on a row adds your own tags. Search tag:wood to match tags only.";
+                : "Tags on a row adds your own tags; the star marks a favourite. Search tag:wood to match tags only.";
+        }
+
+        private void ShowFavouriteFilter()
+        {
+            if (favouriteFilter) favouriteFilter.text = BlueprintFavourites.Filtering(filter ? filter.text : "") ? "Show all" : "Favourites only";
+        }
+
+        // The star on a row: adds or removes the user tag "favourite" through the tag sidecar.
+        private void ToggleFavourite(string name)
+        {
+            var tags = BlueprintFavourites.Toggled(browser.UserTags(name));
+            bool added = BlueprintFavourites.IsFavourite(tags);
+            if (!browser.TrySetUserTags(name, string.Join(" ", tags), out var error))
+            {
+                if (!tagLabel) return;
+                tagLabel.rectTransform.sizeDelta = new Vector2(tagTarget != null ? 190 : PlannerWidgets.ContentWidth, 36);
+                tagLabel.text = error;
+                return;
+            }
+            if (tagTarget == name) ShowTagEditor(name);
+            else if (tagTarget == null && tagLabel)
+            {
+                shownHover = null;
+                tagLabel.rectTransform.sizeDelta = new Vector2(PlannerWidgets.ContentWidth, 36);
+                tagLabel.text = added ? $"{name} is a favourite: it is listed first." : $"{name} is no longer a favourite.";
+            }
+            shownTagsRevision = browser.UserTagsRevision;
+            listedFiles = null;
+            nextRefresh = 0;
+        }
+
+        // Star glyphs when the game font has them, otherwise plain text that still reads as on and off.
+        private static string Star(Text label, bool favourite)
+        {
+            char glyph = favourite ? '\u2605' : '\u2606';
+            if (label && label.font && label.font.HasCharacter(glyph)) return glyph.ToString();
+            return favourite ? "*" : "+";
         }
 
         private void SaveTags()
@@ -469,8 +522,10 @@ namespace PlanBuild.Client
         {
             string query = filter ? filter.text : "";
             browser.Sync(planner.Config.Directory.Value, planner.Files, planner.FileNames);
-            var files = BlueprintFilter.Apply(Enumerable.Range(0, planner.Files.Length), i => planner.FileNames[i],
-                i => browser.Tags(planner.Files[i]), query).ToList();
+            ShowFavouriteFilter();
+            bool Favourite(int i) => BlueprintFavourites.IsFavourite(browser.UserTags(planner.FileNames[i]));
+            var files = BlueprintFavourites.SortFirst(BlueprintFilter.Apply(Enumerable.Range(0, planner.Files.Length), i => planner.FileNames[i],
+                i => browser.Tags(planner.Files[i]), query), Favourite).ToList();
             var parkedShown = BlueprintFilter.Apply(planner.Parked, parked => parked.Name, query).ToList();
             var now = DateTime.UtcNow;
             var feet = Player.m_localPlayer ? Player.m_localPlayer.transform.position : (Vector3?)null;
@@ -478,7 +533,7 @@ namespace PlanBuild.Client
             string Away(ClientPlanner.ParkedPlacement parked) => parked.Position.HasValue && feet.HasValue
                 ? $"{Vector3.Distance(feet.Value, parked.Position.Value):0} m away" : "";
             // Ages and distances are part of the signature so they move on while the tab is open.
-            string signature = string.Join("\n", files.Select(i => planner.Files[i])) + "\n|" +
+            string signature = string.Join("\n", files.Select(i => planner.Files[i] + (Favourite(i) ? "*" : ""))) + "\n|" +
                 string.Join("\n", parkedShown.Select(parked => parked.Path + Away(parked) + Age(parked))) + "\n|" + armedDelete;
             if (signature == listedFiles) return;
             listedFiles = signature;
@@ -516,7 +571,9 @@ namespace PlanBuild.Client
                 string name = planner.FileNames[index];
                 float top = y + row++ * RowHeight;
                 var picture = PlannerWidgets.Picture(library.content, 4, top + 4, 48);
-                var open = PlannerWidgets.Button(library.content, name, 60, top + 2, 470,
+                // PROPOSED: the star takes the right end of the name button (500 to 530), above the badge
+                // line, so the Tags button and the 644 px width stay as they were.
+                var open = PlannerWidgets.Button(library.content, name, 60, top + 2, 434,
                     () => { armedDelete = null; if (planner.Load(file)) Select(Tab.Build); }, 30);
                 PlannerWidgets.ShrinkToFit(open);
                 open.gameObject.AddComponent<RowHover>().Changed = inside => Hover(file, inside);
@@ -527,6 +584,11 @@ namespace PlanBuild.Client
                 detail.resizeTextMaxSize = 14;
                 badge.alignment = TextAnchor.MiddleRight;
                 badge.color = BadgeColor;
+                bool favourite = Favourite(index);
+                var star = PlannerWidgets.Button(library.content, "", 500, top + 2, 30, () => ToggleFavourite(name), 30);
+                var starLabel = star.GetComponentInChildren<Text>();
+                starLabel.text = Star(starLabel, favourite);
+                if (favourite) starLabel.color = PlannerWidgets.Gold;
                 PlannerWidgets.Button(library.content, "Tags", 538, top + 10, 78, () => ShowTagEditor(name));
                 rows.Add(new LibraryRow { Path = file, Top = top, Picture = picture, Detail = detail, Badge = badge });
             }
