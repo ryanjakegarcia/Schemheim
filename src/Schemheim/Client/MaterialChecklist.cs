@@ -37,6 +37,7 @@ namespace PlanBuild.Client
         public string[] CheckedNames => marked.OrderBy(name => name, StringComparer.Ordinal).ToArray();
         public void Observe(string chest, IEnumerable<KeyValuePair<string, int>> items) => chests[chest] = BuildMaterials.Total(items);
         public void ForgetChests() => chests.Clear();
+        public void Forget(string chest) => chests.Remove(chest);
         public void ClearChecks() => marked.Clear();
         public void Check(string name, bool value) { if (value) marked.Add(name); else marked.Remove(name); }
         public void CheckAll(IEnumerable<Row> rows) { foreach (var row in rows) marked.Add(row.Name); }

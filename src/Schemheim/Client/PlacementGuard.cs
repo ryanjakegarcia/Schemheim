@@ -27,6 +27,8 @@ namespace PlanBuild.Client
             if (instance == null || __instance != Player.m_localPlayer || !piece || !__instance.m_placementGhost) return true;
             var projection = instance.restrictedProjection();
             if (projection == null) return true;
+            // The planner refreshes piece states every half second; a click needs the current world.
+            ProjectionProgress.Refresh(projection);
             var ghost = __instance.m_placementGhost.transform;
             string message = instance.Describe(projection, piece, ghost.position, ghost.rotation);
             if (message == null) return true;

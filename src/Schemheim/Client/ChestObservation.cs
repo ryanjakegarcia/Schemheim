@@ -12,11 +12,13 @@ namespace PlanBuild.Client
         private sealed class Subscription : IDisposable
         {
             public Container Container { get; }
+            public ZDOID Uid { get; }
             private readonly Inventory inventory;
             private readonly Action refresh;
-            public Subscription(Container container, Action refresh)
+            public Subscription(Container container, ZDOID uid, Action refresh)
             {
                 Container = container;
+                Uid = uid;
                 inventory = container.GetInventory();
                 this.refresh = refresh;
                 inventory.m_onChanged += refresh;
@@ -36,15 +38,19 @@ namespace PlanBuild.Client
             {
                 entry.Value.Dispose();
                 subscriptions.Remove(entry.Key);
+                // A chest that was only unloaded keeps its ZDO and its contents. One that was broken is
+                // gone from ZDOMan, and its items are now on the ground or in a bag, so stop counting them.
+                if (ZDOMan.instance != null && ZDOMan.instance.GetZDO(entry.Value.Uid) == null) checklist.Forget(entry.Key);
             }
             // Only a chest the player actually opened is observed. No radius scans or access bypasses.
             var container = InventoryGui.instance ? InventoryGui.instance.m_currentContainer : null;
             if (!container || !InventoryGui.IsVisible() || !container.IsOwner()) return;
             var view = container.GetComponent<ZNetView>();
             if (!view || !view.IsValid()) return;
-            string key = view.GetZDO().m_uid.ToString();
+            var uid = view.GetZDO().m_uid;
+            string key = uid.ToString();
             if (subscriptions.ContainsKey(key)) return;
-            subscriptions.Add(key, new Subscription(container, () => checklist.Observe(key, Items(container.GetInventory()))));
+            subscriptions.Add(key, new Subscription(container, uid, () => checklist.Observe(key, Items(container.GetInventory()))));
         }
 
         public void Dispose()
