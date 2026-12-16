@@ -27,20 +27,51 @@ namespace PlanBuild.Client
             public void Dispose() => inventory.m_onChanged -= refresh;
         }
 
+        // Every chest whose items are counted, also after it unloads, so its destruction can be noticed.
+        private readonly Dictionary<ZDOID, string> counted = new Dictionary<ZDOID, string>();
+        private ZDOMan hooked;
+
         public ChestObservation(MaterialChecklist checklist) { this.checklist = checklist; }
+
+        // ZDOMan reports a destroyed ZDO in the frame it is removed, whatever order the breaking ran in.
+        private void Hook()
+        {
+            if (hooked == ZDOMan.instance) return;
+            Unhook();
+            hooked = ZDOMan.instance;
+            if (hooked != null) hooked.m_onZDODestroyed += Destroyed;
+        }
+
+        private void Unhook()
+        {
+            if (hooked != null) hooked.m_onZDODestroyed -= Destroyed;
+            hooked = null;
+        }
+
+        private void Destroyed(ZDO zdo)
+        {
+            if (zdo == null || !counted.TryGetValue(zdo.m_uid, out string key)) return;
+            counted.Remove(zdo.m_uid);
+            checklist.Forget(key);
+        }
 
         public static IEnumerable<KeyValuePair<string, int>> Items(Inventory inventory) => inventory.GetAllItems()
             .Select(item => new KeyValuePair<string, int>(item.m_shared.m_name, item.m_stack));
 
         public void Update()
         {
+            Hook();
             foreach (var entry in subscriptions.Where(entry => !entry.Value.Container).ToArray())
             {
                 entry.Value.Dispose();
                 subscriptions.Remove(entry.Key);
-                // A chest that was only unloaded keeps its ZDO and its contents. One that was broken is
-                // gone from ZDOMan, and its items are now on the ground or in a bag, so stop counting them.
-                if (ZDOMan.instance != null && ZDOMan.instance.GetZDO(entry.Value.Uid) == null) checklist.Forget(entry.Key);
+                // A chest that was only unloaded keeps its ZDO and its contents. A broken one is forgotten by
+                // Destroyed; this catches one whose ZDO went before the hook was in place.
+                if (ZDOMan.instance != null && ZDOMan.instance.GetZDO(entry.Value.Uid) == null)
+                {
+                    counted.Remove(entry.Value.Uid);
+                    checklist.Forget(entry.Key);
+                }
             }
             // Only a chest the player actually opened is observed. No radius scans or access bypasses.
             var container = InventoryGui.instance ? InventoryGui.instance.m_currentContainer : null;
@@ -50,6 +81,7 @@ namespace PlanBuild.Client
             var uid = view.GetZDO().m_uid;
             string key = uid.ToString();
             if (subscriptions.ContainsKey(key)) return;
+            counted[uid] = key;
             subscriptions.Add(key, new Subscription(container, uid, () => checklist.Observe(key, Items(container.GetInventory()))));
         }
 
@@ -57,6 +89,8 @@ namespace PlanBuild.Client
         {
             foreach (var subscription in subscriptions.Values) subscription.Dispose();
             subscriptions.Clear();
+            counted.Clear();
+            Unhook();
             checklist.ForgetChests();
         }
     }

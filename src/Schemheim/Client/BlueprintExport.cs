@@ -82,8 +82,12 @@ namespace PlanBuild.Client
                 string description = OneLine(document.Description);
                 if (description != document.Description) dropped.Add("line breaks in the description");
                 // TryParse decodes a quote-wrapped description as JSON, so such text is written as JSON to read back as written.
+                // PROPOSED: Schemheim's round trip wins; Infinity Hammer shows such a description with its escapes.
                 if (description.Length >= 2 && description[0] == '"' && description[description.Length - 1] == '"')
+                {
                     description = SimpleJson.SimpleJson.SerializeObject(description);
+                    dropped.Add("plain quotes around the description (written escaped)");
+                }
                 lines.Add("#Description:" + description);
             }
             if (document.Category.Length > 0) lines.Add("#Category:" + document.Category);

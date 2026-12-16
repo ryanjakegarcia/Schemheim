@@ -50,8 +50,9 @@ namespace PlanBuildTest
         {
             var floor = PieceEntry.FromBlueprint("wood_floor;Building;0;0;0;0;0;0;1;;1;1;1");
             var source = new BlueprintDocument("Hall", new List<PieceEntry> { floor }, description: "\"Built for Odin\"");
-            var lines = BlueprintExport.InfinityHammer(source).Lines;
-            var back = Parse(false, lines.ToArray());
+            var result = BlueprintExport.InfinityHammer(source);
+            Assert.IsTrue(result.Dropped.Any(item => item.Contains("quotes around the description")), string.Join("; ", result.Dropped));
+            var back = Parse(false, result.Lines.ToArray());
             Assert.AreEqual("\"Built for Odin\"", back.Description);
         }
 
