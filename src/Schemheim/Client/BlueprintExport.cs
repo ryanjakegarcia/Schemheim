@@ -81,6 +81,9 @@ namespace PlanBuild.Client
                 // Infinity Hammer reads the description as one plain line.
                 string description = OneLine(document.Description);
                 if (description != document.Description) dropped.Add("line breaks in the description");
+                // TryParse decodes a quote-wrapped description as JSON, so such text is written as JSON to read back as written.
+                if (description.Length >= 2 && description[0] == '"' && description[description.Length - 1] == '"')
+                    description = SimpleJson.SimpleJson.SerializeObject(description);
                 lines.Add("#Description:" + description);
             }
             if (document.Category.Length > 0) lines.Add("#Category:" + document.Category);

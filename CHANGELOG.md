@@ -35,6 +35,9 @@
 - Add **Export** to the Build tab: writes the loaded blueprint as a BuildShare `.vbuild` or an Infinity Hammer / Expand World `.blueprint` (switch with **>**) to the `exports` folder, numbered and never overwriting. Numbers are written in invariant notation, every export reads back into Schemheim, and the status says what the format left out (for `.vbuild`: snap points, scale, piece text and metadata).
 - Name the pieces a blueprint needs but the game cannot show (missing piece mods) when it loads or restores, most frequent first, and log the full list.
 - Import more community files: keep PlanBuild's `#Creator`, `#Description` (also the old multi-line section) and `#Category` headers and write them back in copies; read Infinity Hammer / Expand World files (lowercase headers, `#Center`, `#Coordinates`, `#Rotation`, data and chance columns, `#TerrainHeight`/`#TerrainPaint` and unknown sections are skipped); skip comment lines, byte order marks and Windows line endings; keep commas in sign text. A bad line names its line number and the field that is wrong. Loading says when a file's terrain section is not applied, and the missing-piece warning says how many of the blueprint's pieces it is.
+- Fix saved lines for sign text holding `;`: the semicolon was stripped from the text but kept in the line, so a saved copy or placement could not be read back.
+- Refuse `.vbuild` files with `;` in a piece name, which would save as an unreadable line.
+- Keep a description wrapped in quotes as written when exporting for Infinity Hammer.
 
 ### Layers
 
@@ -56,6 +59,7 @@
 - Autobuild prefers pieces that would hold if built now, so it builds supports before what they carry. It never stalls: when only unsupported pieces are left it takes them anyway.
 - Add `Restrict placement`, off by default: inside the blueprint the hammer only places a piece where the blueprint wants that piece, and says what it wants instead.
 - Hammer assistance skips spots occupied by a wrong piece or rotation and explains why.
+- **Restrict placement** checks the world as it is at the click, not as of the last half-second refresh.
 
 ### Materials
 
@@ -63,6 +67,7 @@
 - Export the Materials tab as a CSV file to the `exports` folder, for the whole blueprint or the shown layers.
 - Copy a plain-text shopping list from the Materials tab to the clipboard, with totals and a section per crafting station.
 - Break the shopping list down by build layer: after the stations, **Copy list** adds a **By layer** part, bottom to top, with each layer that still has unfinished pieces headed like `Layer 1 (0.0–2.0 m, 34 pieces)`, numbered and banded like the Build tab. A blueprint on one layer gets the same list as before. **CSV by layer** saves the same breakdown as a CSV (`Layer,Range,Pieces,Material,Need`) beside the main export, which is unchanged.
+- Stop counting a chest's items once the chest is broken. A chest that was only unloaded keeps its count.
 
 ## Buildheim history
 

@@ -68,6 +68,11 @@ namespace PlanBuild.Blueprints
                 throw new FormatException($"Expected at least 8 fields separated by spaces (name, rotation, position), found {parts.Length}.");
             }
             string name = parts[0];
+            // PlanBuild lines separate fields with ';', so such a name could not be saved or restored.
+            if (name.IndexOf(';') >= 0)
+            {
+                throw new FormatException($"Piece name '{name}' contains ';', which no Valheim piece name has.");
+            }
             Quaternion rot = new Quaternion(Number(parts, 1, 0f), Number(parts, 2, 0f), Number(parts, 3, 0f), Number(parts, 4, 0f)).normalized;
             Vector3 pos = new Vector3(Number(parts, 5, 0f), Number(parts, 6, 0f), Number(parts, 7, 0f));
             string category = "Building";
@@ -113,7 +118,7 @@ namespace PlanBuild.Blueprints
                 this.name, this.category,
                 InvariantString(posX), InvariantString(posY), InvariantString(posZ),
                 InvariantString(rotX), InvariantString(rotY), InvariantString(rotZ), InvariantString(rotW),
-                SimpleJson.SimpleJson.SerializeObject(additionalInfo),
+                SimpleJson.SimpleJson.SerializeObject(this.additionalInfo),
                 InvariantString(scaleX), InvariantString(scaleY), InvariantString(scaleZ));
         }
 
