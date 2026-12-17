@@ -234,11 +234,7 @@ namespace PlanBuild.Client
         // PlanBuild writes the description as a JSON string so it can hold line breaks; older files hold plain text.
         internal static string DecodeDescription(string value)
         {
-            if (value.Length < 2 || value[0] != '"' || value[value.Length - 1] != '"') return value;
-            try { return SimpleJson.SimpleJson.DeserializeObject<string>(value) ?? string.Empty; }
-            catch (Exception ex) when (ex is System.Runtime.Serialization.SerializationException || ex is InvalidCastException ||
-                ex is FormatException || ex is ArgumentException)
-            { return value; }
+            return PlanBuild.Blueprints.JsonText.TryDecodeString(value, out var decoded) ? decoded : value;
         }
 
         private static string OneLine(string text) =>

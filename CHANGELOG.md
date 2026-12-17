@@ -41,6 +41,12 @@
 - Fix saved lines for sign text holding `;`: the semicolon was stripped from the text but kept in the line, so a saved copy or placement could not be read back.
 - Refuse `.vbuild` files with `;` in a piece name, which would save as an unreadable line.
 - Keep a description wrapped in quotes as written when exporting for Infinity Hammer.
+- Sign text and descriptions that only start like JSON load whole: `nullify the gate` used to load as no text, and `"Odin" watches you` as `Odin`. A value is decoded only when all of it is one JSON string, and the Infinity Hammer export quotes any text that would otherwise read back differently.
+- A copy, capture, export or material CSV that fails part way (for example on a full disk) no longer leaves a truncated file behind to block the name.
+- Saving a copy says how many rows under unknown `#` headers were not copied.
+- One unreadable subfolder no longer empties the Blueprints tab: it is skipped, and the status says how many folders could not be read.
+- Folder tags follow a changed `Directory` setting instead of keeping the old folder names.
+- Piece positions and rotations are written with round-trip precision on the game's runtime (it kept 7 digits).
 
 ### Layers
 

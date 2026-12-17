@@ -56,6 +56,22 @@ namespace PlanBuildTest
         }
 
         [TestMethod]
+        public void ARenamedFileGetsItsFolderTagsAgain()
+        {
+            string a = Write("vikings/cabin.blueprint", Floor, Wall);
+            var index = Synchronous();
+            index.Sync(directory, new[] { a }, new[] { "old/vikings/cabin" });
+            Drain(index);
+            CollectionAssert.Contains(index.Get(a).AutoTags.ToList(), "old");
+            index.Sync(directory, new[] { a }, new[] { "vikings/cabin" });
+            Drain(index);
+            var tags = index.Get(a).AutoTags.ToList();
+            CollectionAssert.DoesNotContain(tags, "old");
+            CollectionAssert.Contains(tags, "vikings");
+            Assert.AreEqual(State.Ready, index.Get(a).State);
+        }
+
+        [TestMethod]
         public void SyncThenWorkReadsFilesAndBecomesReady()
         {
             string a = Write("houses/cabin.blueprint", Floor, Wall);

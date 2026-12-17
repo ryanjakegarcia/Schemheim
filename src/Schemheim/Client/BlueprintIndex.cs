@@ -99,6 +99,13 @@ namespace PlanBuild.Client
                 if (kept.ContainsKey(files[i])) continue;
                 if (!entries.TryGetValue(files[i], out var entry))
                     entry = new Entry { Path = files[i], AutoTags = BlueprintTags.Distinct(BlueprintTags.FolderTags(names[i])) };
+                else if (entry.Name != names[i])
+                {
+                    // Same file under a new name (the Directory setting moved): its folder tags come from
+                    // the name, so read it again; the old tags stay on screen until then.
+                    Cancel(entry);
+                    entry.Ticks = -1;
+                }
                 entry.Name = names[i];
                 // Files past the cap are listed by name only.
                 entry.Checked = i >= MaxIndexed;
