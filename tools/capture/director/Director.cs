@@ -1,4 +1,4 @@
-// Throwaway capture director for the Schemheim showcase. Never shipped, never committed.
+// Throwaway capture director for the Schemheim showcase. Never shipped in the mod.
 // Starts a throwaway local world with a throwaway character, places a blueprint with the real
 // Schemheim planner, lets Schemheim's Automatic mode build it, and writes one JPEG per frame
 // at a fixed capture frame rate (game time advances 1/30 s per rendered frame, however slow).
@@ -9,6 +9,7 @@ using System.Linq;
 using System.Reflection;
 using BepInEx;
 using HarmonyLib;
+using SchemheimCapture;
 using UnityEngine;
 
 [BepInPlugin("fenari.SchemheimDirector", "SchemheimDirector", "0.0.1")]
@@ -167,19 +168,11 @@ public class Director : BaseUnityPlugin
 
         site = FindSite(p.transform.position);
         Log("site " + site);
-        // Stand at the long side of the site, facing it; workbench beside the player.
+        // Stand south of the site for the opening shots; the stations go up once the blueprint is
+        // loaded and its footprint known (PlaceStations).
         var stand = site + new Vector3(0, 0, -11);
         stand.y = ZoneSystem.instance.GetGroundHeight(stand);
         Place(p, site + Vector3.up * 0.5f);
-        var bench = ZNetScene.instance.GetPrefab("piece_workbench");
-        var benchPos = stand + new Vector3(3, 0, -1.5f);
-        benchPos.y = ZoneSystem.instance.GetGroundHeight(benchPos);
-        Instantiate(bench, benchPos, Quaternion.Euler(0, 0, 0));
-        foreach (var off in new[] { new Vector3(-3, 0, 13.5f), new Vector3(15, 0, 0), new Vector3(-15, 0, 0) })
-        {
-            var bp = site + off; bp.y = ZoneSystem.instance.GetGroundHeight(bp);
-            Instantiate(bench, bp, Quaternion.LookRotation(-off));
-        }
         camCenter = site + Vector3.up * 2;
 
         var info = BepInEx.Bootstrap.Chainloader.PluginInfos["fenari.Schemheim"];
@@ -188,7 +181,49 @@ public class Director : BaseUnityPlugin
         pendingStand = stand;
     }
 
-    Vector3 pendingStand; float walkStart;
+    Vector3 pendingStand;
+    readonly WalkPlan walk = new WalkPlan();
+    Footprint footprint;
+    Vector3 framePos; Quaternion frameRot = Quaternion.identity;
+    Vector3 ToWorld(Vector3 local) => framePos + frameRot * local;
+
+    // Reads the loaded blueprint's footprint in its own frame, moves the hologram so the footprint
+    // is centred on the site, and puts a workbench by each side and a stonecutter by the south one.
+    void FrameBlueprint()
+    {
+        var proj = Prop(planner, "Projection");
+        var pieces = ((System.Collections.IEnumerable)Prop(proj, "Pieces")).Cast<object>().ToList();
+        var matrix = proj.GetType().GetMethod("PieceMatrix");
+        var pos = (Vector3)Prop(proj, "Position");
+        var rot = (Quaternion)Prop(proj, "Rotation");
+        var inv = Quaternion.Inverse(rot);
+        footprint = Footprint.Of(pieces.Select(pc => inv * (((Matrix4x4)matrix.Invoke(proj, new[] { pc })).MultiplyPoint3x4(Vector3.zero) - pos)));
+        var shift = site - (pos + rot * footprint.Centre); shift.y = 0;
+        proj.GetType().GetProperty("Position").SetValue(proj, pos + shift);
+        framePos = pos + shift; frameRot = rot;
+        Log($"footprint x {footprint.MinX:F1}..{footprint.MaxX:F1} z {footprint.MinZ:F1}..{footprint.MaxZ:F1}, moved {shift}");
+        foreach (var (kind, local) in CaptureLayout.Stations(footprint))
+        {
+            var at = ToWorld(local); at.y = ZoneSystem.instance.GetGroundHeight(at);
+            var prefab = ZNetScene.instance.GetPrefab(kind == Station.Workbench ? "piece_workbench" : "piece_stonecutter");
+            var face = ToWorld(footprint.Centre) - at; face.y = 0;
+            Instantiate(prefab, at, Quaternion.LookRotation(face));
+            Log($"{kind} at {at}");
+        }
+        pendingStand = ToWorld(CaptureLayout.Stand(footprint));
+        pendingStand.y = ZoneSystem.instance.GetGroundHeight(pendingStand);
+    }
+
+    // Stand on whatever is underfoot: a built floor indoors, else the terrain.
+    static Vector3 Grounded(Vector3 at)
+    {
+        float ground = ZoneSystem.instance.GetGroundHeight(at);
+        var from = new Vector3(at.x, ground + 1.8f, at.z);
+        if (Physics.Raycast(from, Vector3.down, out var hit, 3f, Player.m_localPlayer.m_placeRayMask, QueryTriggerInteraction.Ignore))
+            ground = Mathf.Max(ground, hit.point.y);
+        at.y = ground;
+        return at;
+    }
 
     Vector3 FindSite(Vector3 spawn)
     {
@@ -197,10 +232,11 @@ public class Director : BaseUnityPlugin
         for (int r = 30; r <= 150; r += 10)
             for (int a = 0; a < 360; a += 15)
             {
+                // The site's centre: the blueprint is moved onto it once loaded (FrameBlueprint).
                 var c = spawn + Quaternion.Euler(0, a, 0) * Vector3.forward * r;
                 float min = float.MaxValue, max = float.MinValue;
-                for (float x = -10; x <= 10; x += 2)
-                    for (float z = -13; z <= 6; z += 2)
+                for (float x = -12; x <= 12; x += 2)
+                    for (float z = -12; z <= 12; z += 2)
                     {
                         float h = ZoneSystem.instance.GetGroundHeight(c + new Vector3(x, 0, z));
                         min = Mathf.Min(min, h); max = Mathf.Max(max, h);
@@ -240,8 +276,22 @@ public class Director : BaseUnityPlugin
         var p = Player.m_localPlayer;
         p.AddStamina(1000);
         foreach (var it in p.GetInventory().GetAllItems()) if (it.m_shared.m_useDurability) it.m_durability = it.GetMaxDurability(); // capture setup: tools never wear out
+        TopUp(p.GetInventory());
         foreach (var c in global::Character.GetAllCharacters().ToList())
             if (c && !c.IsPlayer() && Vector3.Distance(c.transform.position, site) < 80) { c.m_nview.ClaimOwnership(); ZNetScene.instance.Destroy(c.gameObject); }
+    }
+
+    // Capture setup: keep at least two stacks of every building material, so no blueprint runs out.
+    static readonly string[] Materials = { "Wood", "RoundLog", "Stone", "Coal", "FineWood", "Resin", "Flint" };
+    void TopUp(Inventory inv)
+    {
+        foreach (var name in Materials)
+        {
+            var prefab = ObjectDB.instance.GetItemPrefab(name);
+            if (prefab == null) continue;
+            var shared = prefab.GetComponent<ItemDrop>().m_itemData.m_shared;
+            if (inv.CountItems(shared.m_name) < shared.m_maxStackSize * 2) inv.AddItem(prefab, shared.m_maxStackSize);
+        }
     }
 
     object Call(string name, params object[] args)
@@ -270,13 +320,13 @@ public class Director : BaseUnityPlugin
             var at = pendingStand;
             if (shot >= 4)
             {
-                // walk a loop around the footprint so every piece has a surface within real reach
-                float a = -Mathf.PI / 2 + (Now - walkStart) * 0.12f;
-                at = site + new Vector3(Mathf.Cos(a) * 13f, 0, Mathf.Sin(a) * 11f);
-                at.y = ZoneSystem.instance.GetGroundHeight(at);
+                // Walk outside, and inside the walls when outside stalls (WalkPlan), so every piece
+                // has a surface the hammer can see from the eye (facing does not matter to it).
+                at = Grounded(ToWorld(walk.At(footprint, Now)));
             }
             Place(p, at + Vector3.up * 0.1f);
-            p.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(site - at, Vector3.up));
+            var face = Vector3.ProjectOnPlane(site - at, Vector3.up);
+            if (face.sqrMagnitude > 1e-4f) p.transform.rotation = Quaternion.LookRotation(face);
         }
         switch (shot)
         {
@@ -298,6 +348,7 @@ public class Director : BaseUnityPlugin
                 Place(p, site + Vector3.up * 0.2f); // Load drops the hologram at the feet
                 bool ok = (bool)Call("Load", file);
                 Log("load " + ok + ": " + Prop(planner, "Status"));
+                FrameBlueprint();
                 Call("FitToGround");
                 Log("fit: " + Prop(planner, "Status"));
                 Place(p, pendingStand + Vector3.up * 0.2f);
@@ -318,15 +369,18 @@ public class Director : BaseUnityPlugin
                 if (ST < 6) break;
                 var modeType = plannerType.Assembly.GetType("PlanBuild.Client.BuildMode");
                 Call("SetMode", Enum.Parse(modeType, "Automatic"));
-                Log("mode automatic"); walkStart = Now;
+                Log("mode automatic"); walk.Start(Now);
                 NextShot();
                 break;
             case 4: // autobuild, camera orbits slowly
                 Orbit(3f);
                 var pr = Prop(planner, "Projection");
                 int built = (int)pr.GetType().GetMethod("Count").Invoke(pr, new object[] { Enum.Parse(plannerType.Assembly.GetType("PlanBuild.Client.PieceState"), "Built") });
+                bool wasInside = walk.Inside;
+                walk.Update(Now, built);
+                if (walk.Inside != wasInside) Log($"walk {(walk.Inside ? "inside" : "outside")} at {built}/{totalPieces}");
                 if (Mathf.FloorToInt(ST) % 5 == 0 && Mathf.FloorToInt(ST) != lastLogged) { lastLogged = Mathf.FloorToInt(ST); Log($"built {built}/{totalPieces} status: {Prop(planner, "BuildStatus")}"); Diag(p, pr); }
-                if (built >= totalPieces || ST > float.Parse(Environment.GetEnvironmentVariable("DIRECTOR_BUILD_MAX") ?? "200"))
+                if (built >= totalPieces || walk.Finished || ST > float.Parse(Environment.GetEnvironmentVariable("DIRECTOR_BUILD_MAX") ?? "200"))
                 { Log($"build end {built}/{totalPieces}"); NextShot(); }
                 break;
             case 5:
