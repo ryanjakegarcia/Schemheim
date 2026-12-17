@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 
 namespace PlanBuild.Client
@@ -5,9 +6,22 @@ namespace PlanBuild.Client
     internal sealed class AutoBuilder
     {
         private readonly AutoBuildQueue queue = new AutoBuildQueue();
+        private BlueprintProjection orderedFor;
 
         public HammerTarget Find(BlueprintProjection projection, Player player)
         {
+            if (orderedFor != projection)
+            {
+                orderedFor = projection;
+                queue.SetOrder(AutoBuildOrder.Compute(projection.Pieces.Select(piece => piece.Entry.GetPosition()).ToList(),
+                    projection.Layers.OrdinalOf));
+            }
+            // Report how the last attempt went: a placement marks its piece Built straight away.
+            if (queue.Attempted is int attempted)
+            {
+                if (attempted < projection.Pieces.Count && projection.Pieces[attempted].Completed) queue.Placed();
+                else queue.Missed(Time.time);
+            }
             HammerTarget selected = null;
             queue.Next(projection.Pieces.Count, Time.time, index =>
             {
@@ -30,6 +44,6 @@ namespace PlanBuild.Client
                 Time.time - player.m_lastToolUseTime > player.m_placeDelay && queue.TryAttempt(Time.time);
         }
 
-        public void Reset() => queue.Reset();
+        public void Reset() { queue.Reset(); orderedFor = null; }
     }
 }
