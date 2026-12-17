@@ -11,7 +11,8 @@ namespace PlanBuild.Client
     {
         // PROPOSED (2026-12-14): terrain sections are dropped, not mirrored. Their coordinates are in formats
         // (PlanBuild modifiers, Infinity Hammer height and paint snapshots) with no documented transform, and
-        // unmirrored terrain would reshape the ground on the wrong side. TerrainRows still counts them.
+        // unmirrored terrain would reshape the ground on the wrong side. TerrainRows still counts them. Sections under
+        // unknown headers are dropped for the same reason: nothing says whether they hold coordinates.
         public static BlueprintDocument Apply(BlueprintDocument document) =>
             document.With(document.Name, document.Pieces.Select(Piece).ToList(),
                 document.SnapPoints.Select(SnapPoint).ToList()).WithoutTerrain();
