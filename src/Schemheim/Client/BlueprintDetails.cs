@@ -27,6 +27,9 @@ namespace PlanBuild.Client
         public string Creator { get; }
         public string Description { get; }
         public string Category { get; }
+        // Same for two blueprints with the same pieces in the same places, whatever their order in the file, where
+        // the blueprint sits in the world or what the file is called; 0 for a blueprint with no pieces.
+        public ulong Fingerprint { get; private set; }
         // Whether the unavailable count below has been worked out (false until the game's piece list exists).
         public bool Checked { get; private set; }
         public int UnavailablePieces { get; private set; }
@@ -68,8 +71,44 @@ namespace PlanBuild.Client
                 pieces.Count(piece => piece != null), document.SnapPoints?.Count ?? 0,
                 MissingPieces.Count(pieces.Where(piece => piece != null).Select(piece => piece.name)),
                 document.Creator, document.Description, document.Category);
+            details.Fingerprint = FingerprintOf(pieces);
             details.Recheck(known);
             return details;
+        }
+
+        // Each piece as name, position from the lowest corner in centimetres and rotation in thousandths (q and -q
+        // are the same rotation, so the sign is fixed first), sorted, then hashed with 64-bit FNV-1a.
+        // Scale, the info text and the category are left out: copies made by other tools change them freely.
+        internal static ulong FingerprintOf(IEnumerable<PlanBuild.Blueprints.PieceEntry> pieces)
+        {
+            var list = (pieces ?? Enumerable.Empty<PlanBuild.Blueprints.PieceEntry>())
+                .Where(piece => piece != null && Numbers.Finite(piece.posX) && Numbers.Finite(piece.posY) && Numbers.Finite(piece.posZ))
+                .ToList();
+            if (list.Count == 0) return 0;
+            float minX = list.Min(piece => piece.posX), minY = list.Min(piece => piece.posY), minZ = list.Min(piece => piece.posZ);
+            long Cm(float value) => (long)Math.Round(value * 100.0);
+            long Milli(float value) => Numbers.Finite(value) ? (long)Math.Round(value * 1000.0) : 0;
+            var lines = new List<string>(list.Count);
+            foreach (var piece in list)
+            {
+                float x = piece.rotX, y = piece.rotY, z = piece.rotZ, w = piece.rotW;
+                float first = w != 0 ? w : z != 0 ? z : y != 0 ? y : x;
+                if (first < 0) { x = -x; y = -y; z = -z; w = -w; }
+                lines.Add(string.Join("|", piece.name ?? string.Empty,
+                    Cm(piece.posX - minX), Cm(piece.posY - minY), Cm(piece.posZ - minZ),
+                    Milli(x), Milli(y), Milli(z), Milli(w)));
+            }
+            lines.Sort(StringComparer.Ordinal);
+            ulong hash = 14695981039346656037UL;
+            foreach (string line in lines)
+            {
+                foreach (char c in line + "\n")
+                {
+                    hash ^= c;
+                    hash *= 1099511628211UL;
+                }
+            }
+            return hash == 0 ? 1 : hash;
         }
 
         // Works the unavailable count out again, for example once the game's piece list has loaded.

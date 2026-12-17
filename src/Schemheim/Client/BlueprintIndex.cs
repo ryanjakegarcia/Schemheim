@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -36,6 +37,8 @@ namespace PlanBuild.Client
             public BlueprintThumbnail Thumbnail;
             // Changes whenever anything shown for this entry changes.
             public int Revision;
+            // Another read blueprint in the library has the same pieces (BlueprintDetails.Fingerprint).
+            public bool Duplicate;
             // The parse on the worker for this entry, if any. Bumping Job makes a running parse stale.
             internal int Job;
             internal bool InFlight;
@@ -75,6 +78,9 @@ namespace PlanBuild.Client
         // Bumped when user tags change, so rows can redraw their tag line.
         public int UserTagsRevision { get; private set; }
         public bool Complete => cursor >= order.Count && outstanding == 0;
+        // The automatic tag on blueprints that have a copy elsewhere in the library.
+        public const string DuplicateTag = "duplicate";
+        private bool duplicatesStale;
 
         // knownLookup gives the game's piece lookup, or null while there is none; it is only called on the
         // main thread. runWorker runs one parse job; it must run jobs one at a time (the default is a
@@ -117,6 +123,7 @@ namespace PlanBuild.Client
             foreach (var pair in kept) entries[pair.Key] = pair.Value;
             awaitingKnown.RemoveAll(entry => !entries.TryGetValue(entry.Path, out var current) || current != entry);
             cursor = 0;
+            duplicatesStale = true;
             userTags = BlueprintUserTags.Load(directory ?? string.Empty, out var error);
             UserTagsError = error;
             UserTagsRevision++;
@@ -129,7 +136,9 @@ namespace PlanBuild.Client
         public IReadOnlyList<string> Tags(string path)
         {
             var entry = Get(path);
-            return entry == null ? Array.Empty<string>() : BlueprintTags.Combine(entry.AutoTags, UserTags(entry.Name));
+            if (entry == null) return Array.Empty<string>();
+            var auto = entry.Duplicate ? entry.AutoTags.Concat(new[] { DuplicateTag }).ToList() : entry.AutoTags;
+            return BlueprintTags.Combine(auto, UserTags(entry.Name));
         }
 
         public bool TrySetUserTags(string name, string typed, out string error)
@@ -151,6 +160,28 @@ namespace PlanBuild.Client
             CheckSome(visible);
             // Picks up quick parses (and everything, with a synchronous runner) in the same frame.
             ApplyResults();
+            if (duplicatesStale) MarkDuplicates();
+        }
+
+        // Tags every read blueprint that shares its fingerprint with another; a row whose tag changes redraws.
+        // Linear in the library, and only after a read or a sync changed something.
+        private void MarkDuplicates()
+        {
+            duplicatesStale = false;
+            var counts = new Dictionary<ulong, int>();
+            foreach (var entry in order)
+            {
+                ulong print = entry.Details?.Fingerprint ?? 0;
+                if (print != 0) counts[print] = counts.TryGetValue(print, out int n) ? n + 1 : 1;
+            }
+            foreach (var entry in order)
+            {
+                ulong print = entry.Details?.Fingerprint ?? 0;
+                bool duplicate = print != 0 && counts[print] > 1;
+                if (duplicate == entry.Duplicate) continue;
+                entry.Duplicate = duplicate;
+                entry.Revision++;
+            }
         }
 
         private void CheckSome(IEnumerable<string> visible)
@@ -301,7 +332,7 @@ namespace PlanBuild.Client
             }
         }
 
-        private static void Set(Entry entry, State state, long ticks, long length)
+        private void Set(Entry entry, State state, long ticks, long length)
         {
             if (state != State.Ready) entry.AutoTags = BlueprintTags.Distinct(BlueprintTags.FolderTags(entry.Name));
             entry.State = state;
@@ -311,6 +342,7 @@ namespace PlanBuild.Client
             entry.Ticks = ticks;
             entry.Length = length;
             entry.Revision++;
+            duplicatesStale = true;
         }
 
         // Pending jobs see the flag and skip their parse; results that still arrive are never applied.
