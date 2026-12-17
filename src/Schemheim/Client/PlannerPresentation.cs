@@ -36,7 +36,7 @@ namespace PlanBuild.Client
             root.SetActive(visible || slide.Amount > 0);
             // Closing visuals must not keep eating mouse input or allow another button click.
             input.interactable = input.blocksRaycasts = visible;
-            float scale = Mathf.Max(0.3f, Mathf.Min(1, Mathf.Min((canvas.width - 32) / 700f, (canvas.height - 32) / 640f)));
+            float scale = Mathf.Max(0.3f, Mathf.Min(1, Mathf.Min((canvas.width - 32) / 700f, (canvas.height - 32) / 680f)));
             root.transform.localScale = Vector3.one * scale;
             float offscreen = -(canvas.width + 700 * scale) / 2 - 16;
             rect.anchoredPosition = new Vector2(offscreen * (1 - slide.Amount), 0);
