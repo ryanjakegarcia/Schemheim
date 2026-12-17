@@ -21,7 +21,12 @@ namespace PlanBuildTest
             { "wood_roof", new Vector3(0, 0, -1) },
             { "wood_roof_45", new Vector3(0, 0, -1) },
             { "wood_wall_roof", new Vector3(1, 0, 0) },
+            { "wood_wall_roof_45", new Vector3(1, 0, 0) },
         };
+
+        // Indoor floors. Stone floors are left out: the Watchtower stands on a wider stone plinth.
+        private static readonly string[] Floors = { "wood_floor" };
+        private static readonly string[] Roofs = { "wood_roof", "wood_roof_45", "wood_roof_top", "wood_roof_top_45" };
 
         // Pieces whose pivot is at their centre: half their height lies below the position.
         private static readonly Dictionary<string, float> HalfHeight = new Dictionary<string, float>
@@ -33,6 +38,7 @@ namespace PlanBuildTest
         [DataTestMethod]
         [DataRow("showcase/Longhouse.blueprint")]
         [DataRow("showcase/Watchtower.blueprint")]
+        [DataRow("showcase/Storehouse.blueprint")]
         public void SlopedPiecesRiseTowardTheMiddle(string path)
         {
             var problems = SlopeProblems(Load(path));
@@ -42,10 +48,26 @@ namespace PlanBuildTest
         [DataTestMethod]
         [DataRow("showcase/Longhouse.blueprint")]
         [DataRow("showcase/Watchtower.blueprint")]
+        [DataRow("showcase/Storehouse.blueprint")]
         public void NothingStandsBelowTheGround(string path)
         {
             var problems = GroundProblems(Load(path));
             Assert.AreEqual(0, problems.Count, string.Join("\n", problems));
+        }
+
+        // Every indoor floor tile has a roof piece above it, overlapping it by at least half a tile.
+        [DataTestMethod]
+        [DataRow("showcase/Longhouse.blueprint")]
+        [DataRow("showcase/Watchtower.blueprint")]
+        [DataRow("showcase/Storehouse.blueprint")]
+        public void EveryFloorIsUnderTheRoof(string path)
+        {
+            var pieces = Load(path);
+            var roofs = pieces.Where(p => Roofs.Contains(p.name)).ToList();
+            var open = pieces.Where(f => Floors.Contains(f.name) && !roofs.Any(r => r.posY > f.posY
+                && System.Math.Abs(r.posX - f.posX) <= 1f && System.Math.Abs(r.posZ - f.posZ) <= 1f))
+                .Select(f => $"{f.name} at ({f.posX}, {f.posY}, {f.posZ}) has no roof above it").ToList();
+            Assert.AreEqual(0, open.Count, string.Join("\n", open));
         }
 
         [TestMethod]

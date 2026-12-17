@@ -98,9 +98,42 @@ for c in (-1, 1):
 t.add("wood_floor", -1, 13, -1)
 t.add("piece_chest_wood", 1, 13, 1)
 t.write(OUT)
+# Storehouse: 8 by 8 m, one wall course, steep 45 degree roof over a ridge beam (PROPOSED design).
+s8 = BP("Storehouse", "Schemheim showcase", "An 8 by 8 m storehouse under a steep roof, generated for the showcase page.", "Storage",
+        [(0,0,0),(8,0,0),(0,0,8),(8,0,8)])
+for i in range(4):
+    for k in range(4): s8.add("wood_floor", 1 + 2 * i, 0, 1 + 2 * k)
+for x in (0, 4, 8):
+    for z in (0, 8): s8.add("wood_pole2", x, 0, z)
+for x in (0, 8): s8.add("wood_pole2", x, 0, 4)
+for i in range(4):
+    cx = 1 + 2 * i
+    for z in (0, 8):
+        if z == 0 and cx == 3: s8.add("wood_door", cx, 0, z)
+        else: s8.add("woodwall", cx, 0, z)
+        s8.add("wood_beam", cx, 2, z)
+    for x in (0, 8):
+        s8.add("woodwall", x, 0, cx, 90); s8.add("wood_beam", x, 2, cx, 90)
+for x in (0, 8):
+    # Gable: 45 degree triangles at the eaves, a full wall course plus a triangle beside the ridge.
+    s8.add("wood_wall_roof_45", x, 2, 1, -90); s8.add("wood_wall_roof_45", x, 2, 7, 90)
+    s8.add("woodwall", x, 2, 3, 90); s8.add("woodwall", x, 2, 5, 90)
+    s8.add("wood_wall_roof_45", x, 4, 3, -90); s8.add("wood_wall_roof_45", x, 4, 5, 90)
+s8.add("wood_pole_log_4", 4, 0, 4); s8.add("wood_pole2", 4, 4, 4)
+for i in range(4): s8.add("wood_beam", 1 + 2 * i, 6, 4)
+for i in range(-1, 5):
+    cx = 1 + 2 * i
+    for run in (1, 3):
+        s8.add("wood_roof_45", cx, 6.2 - run, 4 - run, 180)   # wood_roof_45 pivots on its surface's centre
+        s8.add("wood_roof_45", cx, 6.2 - run, 4 + run, 0)
+    s8.add("wood_roof_top_45", cx, 5.4, 4)
+for x in (1.5, 3.1, 4.9, 6.5): s8.add("piece_chest_wood", x, 0, 7.3)
+s8.add("piece_chest_wood", 7.3, 0, 2, 90); s8.add("piece_chest_wood", 7.3, 0, 3.6, 90)
+s8.write(OUT)
+
 if CHECK:
-    stale = [n for n in ("Longhouse.blueprint", "Watchtower.blueprint")
+    stale = [n for n in ("Longhouse.blueprint", "Watchtower.blueprint", "Storehouse.blueprint")
              if not os.path.exists(os.path.join(HERE, n)) or not filecmp.cmp(os.path.join(OUT, n), os.path.join(HERE, n), shallow=False)]
     if stale:
         sys.exit("out of date, run python3 tools/showcase/gen.py: " + ", ".join(stale))
-print(len(b.rows), len(t.rows))
+print(len(b.rows), len(t.rows), len(s8.rows))
