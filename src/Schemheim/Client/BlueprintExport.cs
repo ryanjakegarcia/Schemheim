@@ -178,7 +178,8 @@ namespace PlanBuild.Client
         {
             if (string.IsNullOrEmpty(info)) return string.Empty;
             info = info.Replace(";", "");
-            bool plain = info[0] != '"' && info != "null" && !info.Any(char.IsControl) && info.Trim() == info;
+            // Plain only when it reads back unchanged: not a whole JSON literal, not the bare word null.
+            bool plain = PlanBuild.Blueprints.JsonText.ReadInfo(info) == info && !info.Any(char.IsControl) && info.Trim() == info;
             return plain ? info : SimpleJson.SimpleJson.SerializeObject(info);
         }
 
@@ -188,22 +189,8 @@ namespace PlanBuild.Client
         // Shortest text that reads back to the same float, in invariant notation.
         internal static string Number(float value) => value.ToString("R", CultureInfo.InvariantCulture);
 
-        private static void WriteOrRemove(FileStream stream, string path, IEnumerable<string> lines)
-        {
-            try
-            {
-                // UTF-8 without a byte order mark and with "\n" line ends, as the other mods write them.
-                var writer = new StreamWriter(stream, new UTF8Encoding(false)) { NewLine = "\n" };
-                foreach (string line in lines) writer.WriteLine(line);
-                writer.Flush();
-            }
-            catch
-            {
-                stream.Dispose();
-                try { File.Delete(path); }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
-                throw;
-            }
-        }
+        // UTF-8 without a byte order mark and with "\n" line ends, as the other mods write them.
+        private static void WriteOrRemove(FileStream stream, string path, IEnumerable<string> lines) =>
+            NewFile.WriteLinesOrRemove(stream, path, lines, new UTF8Encoding(false), "\n");
     }
 }

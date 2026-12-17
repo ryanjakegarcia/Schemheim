@@ -21,6 +21,7 @@
     <Reference Include="$(BepInExDir)/core/BepInEx.dll" />
     <Reference Include="$(BepInExDir)/core/Mono.Cecil.dll" />
     <Compile Include="../../src/Schemheim/Blueprints/PieceEntry.cs" Link="PieceEntry.cs" />
+    <Compile Include="../../src/Schemheim/Blueprints/JsonText.cs" Link="JsonText.cs" />
     <Compile Include="../../src/Schemheim/Blueprints/SnapPointEntry.cs" Link="SnapPointEntry.cs" />
     <Compile Include="../../src/Schemheim/Client/BlueprintDocument.cs" Link="BlueprintDocument.cs" />
     <Compile Include="../../src/Schemheim/Client/BuildMaterials.cs" Link="BuildMaterials.cs" />
@@ -45,6 +46,7 @@
     <Compile Include="../../src/Schemheim/Client/BlueprintDrop.cs" Link="BlueprintDrop.cs" />
     <Compile Include="../../src/Schemheim/Client/PlacementSnapshot.cs" Link="PlacementSnapshot.cs" />
     <Compile Include="../../src/Schemheim/Client/MaterialExport.cs" Link="MaterialExport.cs" />
+    <Compile Include="../../src/Schemheim/Client/NewFile.cs" Link="NewFile.cs" />
     <Compile Include="../../src/Schemheim/Client/BlueprintExport.cs" Link="BlueprintExport.cs" />
     <Compile Include="../../src/Schemheim/Client/ShoppingList.cs" Link="ShoppingList.cs" />
     <Compile Include="../../src/Schemheim/Client/SupportEstimate.cs" Link="SupportEstimate.cs" />

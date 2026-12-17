@@ -15,10 +15,14 @@ namespace PlanBuild.Client
             try
             {
                 Directory.CreateDirectory(directory);
-                files = Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
-                    .Where(x => Path.GetExtension(x).Equals(".blueprint", StringComparison.OrdinalIgnoreCase) ||
-                                Path.GetExtension(x).Equals(".vbuild", StringComparison.OrdinalIgnoreCase))
+                var found = new List<string>();
+                int unreadable = 0;
+                Collect(directory, 0, found, ref unreadable);
+                files = found.Where(x => Path.GetExtension(x).Equals(".blueprint", StringComparison.OrdinalIgnoreCase) ||
+                                         Path.GetExtension(x).Equals(".vbuild", StringComparison.OrdinalIgnoreCase))
                     .OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray();
+                if (unreadable > 0)
+                    error = $"{unreadable} {(unreadable == 1 ? "folder" : "folders")} in {directory} could not be read and {(unreadable == 1 ? "was" : "were")} skipped. Check their permissions.";
                 return true;
             }
             catch (Exception ex) when (IsFileError(ex))
@@ -26,6 +30,29 @@ namespace PlanBuild.Client
                 error = $"Cannot list blueprints in {directory}: {ex.Message} Check the directory setting and permissions.";
                 return false;
             }
+        }
+
+        // Walks the folders itself: SearchOption.AllDirectories gives up on the first folder it cannot read,
+        // which emptied the whole list. Unreadable subfolders are counted and skipped; the top folder's
+        // own errors still fail the listing. The depth cap stops symlink loops.
+        private const int MaxDepth = 32;
+
+        private static void Collect(string folder, int depth, List<string> found, ref int unreadable)
+        {
+            string[] files, folders;
+            try
+            {
+                files = Directory.GetFiles(folder);
+                folders = Directory.GetDirectories(folder);
+            }
+            catch (Exception ex) when (depth > 0 && (IsFileError(ex) || ex is System.Security.SecurityException))
+            {
+                unreadable++;
+                return;
+            }
+            found.AddRange(files);
+            if (depth >= MaxDepth) return;
+            foreach (string sub in folders) Collect(sub, depth + 1, found, ref unreadable);
         }
 
         public static bool TryLoad(string path, out BlueprintDocument document, out string error)
@@ -153,24 +180,9 @@ namespace PlanBuild.Client
             }
         }
 
-        // Writes a file this call just created; if writing fails, removes it so no truncated blueprint
-        // is left behind to block the name.
-        private static void WriteOrRemove(FileStream stream, string path, IEnumerable<string> lines)
-        {
-            try
-            {
-                var writer = new StreamWriter(stream);
-                foreach (string line in lines) writer.WriteLine(line);
-                writer.Flush();
-            }
-            catch
-            {
-                stream.Dispose();
-                try { File.Delete(path); }
-                catch (Exception ex) when (IsFileError(ex)) { }
-                throw;
-            }
-        }
+        // StreamWriter's defaults (UTF-8 without a byte order mark, the platform's line end), as before.
+        private static void WriteOrRemove(FileStream stream, string path, IEnumerable<string> lines) =>
+            NewFile.WriteLinesOrRemove(stream, path, lines, new System.Text.UTF8Encoding(false), Environment.NewLine);
 
         private static bool IsFileError(Exception ex) => ex is IOException || ex is UnauthorizedAccessException ||
             ex is ArgumentException || ex is NotSupportedException;

@@ -41,5 +41,24 @@ namespace PlanBuild.Blueprints
             Assert.AreEqual("Welcome", PieceEntry.FromBlueprint("sign;Furniture;0;0;0;0;0;0;1;\"Welcome\"").additionalInfo);
             Assert.IsNull(PieceEntry.FromBlueprint("sign;Furniture;0;0;0;0;0;0;1;\"\"").additionalInfo);
         }
+
+        // SimpleJson read only the first value: these lost their text or were cut short.
+        [TestMethod]
+        public void AdditionalInfoStartingLikeJsonIsKeptWhole()
+        {
+            foreach (string info in new[] { "nullify the gate", "null sign", "true love", "\"Odin\" watches you", "\"a\" b \"c\"", "\"bad \\q\"" })
+            {
+                Assert.AreEqual(info, PieceEntry.FromBlueprint($"sign;Furniture;0;0;0;0;0;0;1;{info}").additionalInfo, info);
+            }
+            Assert.IsNull(PieceEntry.FromBlueprint("sign;Furniture;0;0;0;0;0;0;1;null").additionalInfo);
+            Assert.AreEqual("say \"hi\"\tthen é", PieceEntry.FromBlueprint("sign;Furniture;0;0;0;0;0;0;1;\"say \\\"hi\\\"\\tthen \\u00e9\"").additionalInfo);
+        }
+
+        [TestMethod]
+        public void DescriptionStartingWithAQuoteIsKeptWhole()
+        {
+            Assert.AreEqual("\"Big\" hall \"v2\"", PlanBuild.Client.BlueprintDocument.DecodeDescription("\"Big\" hall \"v2\""));
+            Assert.AreEqual("Big hall", PlanBuild.Client.BlueprintDocument.DecodeDescription("\"Big hall\""));
+        }
     }
 }

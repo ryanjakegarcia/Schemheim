@@ -45,6 +45,29 @@ namespace PlanBuildTest
         }
 
         [TestMethod]
+        public void AnUnreadableSubfolderIsSkippedNotTheWholeList()
+        {
+            if (OperatingSystem.IsWindows()) { Assert.Inconclusive("needs Unix permissions"); return; }
+            Write("a.blueprint", Floor);
+            Write("locked/b.blueprint", Floor);
+            Write("open/c.blueprint", Floor);
+            string locked = Path.Combine(directory, "locked");
+            File.SetUnixFileMode(locked, UnixFileMode.None);
+            try
+            {
+                if (Directory.EnumerateFileSystemEntries(locked).Any()) Assert.Inconclusive("running with permission to read anything");
+            }
+            catch (UnauthorizedAccessException) { }
+            try
+            {
+                Assert.IsTrue(BlueprintLibrary.TryList(directory, out var files, out var error), error);
+                CollectionAssert.AreEqual(new[] { "a.blueprint", "c.blueprint" }, files.Select(Path.GetFileName).ToArray());
+                StringAssert.Contains(error, "1 folder");
+            }
+            finally { File.SetUnixFileMode(locked, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute); }
+        }
+
+        [TestMethod]
         public void ListingAFileInsteadOfAFolderReportsTheProblem()
         {
             Directory.CreateDirectory(directory);

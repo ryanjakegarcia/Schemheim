@@ -36,24 +36,9 @@ namespace PlanBuild.Blueprints
             Vector3 pos = new Vector3(Number(parts, 2, 0f), Number(parts, 3, 0f), Number(parts, 4, 0f));
             Quaternion rot = new Quaternion(Number(parts, 5, 0f), Number(parts, 6, 0f), Number(parts, 7, 0f), Number(parts, 8, 0f)).normalized;
             // Free text: commas here are not decimal commas.
-            string additionalInfo = parts.Length > 9 ? parts[9] : null;
-            if (string.IsNullOrEmpty(additionalInfo) || additionalInfo.Equals("\"\""))
-            {
-                additionalInfo = null;
-            }
-            else
-            {
-                try
-                {
-                    additionalInfo = SimpleJson.SimpleJson.DeserializeObject<string>(additionalInfo);
-                }
-                // Older blueprints store plain text, numbers or objects here; keep those as written.
-                catch (Exception ex) when (ex is System.Runtime.Serialization.SerializationException || ex is InvalidCastException ||
-                    ex is MissingMethodException || ex is FormatException || ex is OverflowException || ex is ArgumentException)
-                {
-                    additionalInfo = parts[9];
-                }
-            }
+            // A whole JSON string literal is decoded; older blueprints store plain text, numbers or objects
+            // here, which are kept as written.
+            string additionalInfo = JsonText.ReadInfo(parts.Length > 9 ? parts[9] : null);
             Vector3 scale = new Vector3(Number(parts, 10, 1f), Number(parts, 11, 1f), Number(parts, 12, 1f));
             return new PieceEntry(name, category, pos, rot, additionalInfo, scale);
         }
@@ -137,9 +122,10 @@ namespace PlanBuild.Blueprints
             return new Vector3(scaleX, scaleY, scaleZ);
         }
 
+        // "R" round-trips on the game's Mono runtime too, where a bare ToString() keeps only 7 digits.
         internal static string InvariantString(float f)
         {
-            return f.ToString(NumberFormatInfo.InvariantInfo);
+            return f.ToString("R", NumberFormatInfo.InvariantInfo);
         }
     }
 }
