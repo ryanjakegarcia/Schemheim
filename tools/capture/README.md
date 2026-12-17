@@ -6,8 +6,10 @@ Films a blueprint being loaded and autobuilt in real Valheim, off-screen and sil
 
 Only run it without `--dry` once the user has OK'd an in-game run: `run.sh` turns the Schemheim
 plugin on in the real Valheim install, plays a throwaway world (`DIRECTOR_WORLD`) in headless
-gamescope with no audio, then restores prefs and config, turns the plugin off again and diffs the
-config and save folders.
+gamescope with no audio, then restores prefs and config, puts the Schemheim and Jotunn plugins and
+any blueprints named Longhouse, Watchtower or Storehouse back exactly as they were, and diffs the
+config and save folders. It stops the game if the encoder dies, and the director quits itself once
+over 1,800 frames wait unencoded. `HEAVY_LOCK` overrides the heavy-work lock file.
 
 - `director/` is a BepInEx helper plugin that does the clicking and flies the camera (throwaway
   character, god mode, materials, tools kept repaired, monsters removed).

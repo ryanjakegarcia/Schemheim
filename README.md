@@ -53,7 +53,7 @@ While selecting, mouse clicks pick corners without attacking, placing or removin
 
 ## Positioning controls
 
-Use these with a hologram loaded and the planner closed. Movement follows your camera's horizontal facing direction.
+Use these with a hologram loaded and the planner closed. The wheel shortcuts also need a build tool (hammer, hoe or cultivator) in your hands; without one, Ctrl crouches and the wheel zooms the camera as usual. Movement follows your camera's horizontal facing direction.
 
 | Control | Action |
 | --- | --- |

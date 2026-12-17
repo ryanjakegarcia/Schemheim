@@ -411,6 +411,9 @@ public class Director : BaseUnityPlugin
 
     void Orbit(float degPerSec) => camAngle += degPerSec / 30f;
 
+    // About a minute of frames (roughly 400 MB of JPGs at 1280x720) before the director gives up.
+    const int MaxBacklog = 1800;
+
     IEnumerator Capture()
     {
         var wait = new WaitForEndOfFrame();
@@ -424,6 +427,9 @@ public class Director : BaseUnityPlugin
             tex.Apply(false);
             File.WriteAllBytes(Path.Combine(outDir, "frames", $"f{frame:D6}.jpg"), tex.EncodeToJPG(88));
             frame++;
+            // vantis-capture deletes frames as it encodes them; a backlog means it fell behind or died.
+            if (frame % 30 == 0 && Directory.EnumerateFiles(Path.Combine(outDir, "frames")).Count() > MaxBacklog)
+            { Log($"over {MaxBacklog} frames waiting to be encoded: the encoder is gone or stuck; quitting"); Quit(); }
         }
     }
 
