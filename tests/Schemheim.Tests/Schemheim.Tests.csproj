@@ -28,6 +28,7 @@
     <Compile Include="../../src/Schemheim/Client/PlacementSave.cs" Link="PlacementSave.cs" />
     <Compile Include="../../src/Schemheim/Client/ClientPaths.cs" Link="ClientPaths.cs" />
     <Compile Include="../../src/Schemheim/Client/AutoBuildQueue.cs" Link="AutoBuildQueue.cs" />
+    <Compile Include="../../src/Schemheim/Client/AutoBuildOrder.cs" Link="AutoBuildOrder.cs" />
     <Compile Include="../../src/Schemheim/Client/BlueprintLayers.cs" Link="BlueprintLayers.cs" />
     <Compile Include="../../src/Schemheim/Client/CaptureBounds.cs" Link="CaptureBounds.cs" />
     <Compile Include="../../src/Schemheim/Client/MenuSlide.cs" Link="MenuSlide.cs" />

@@ -57,6 +57,7 @@
 ### Building
 
 - Autobuild prefers pieces that would hold if built now, so it builds supports before what they carry. It never stalls: when only unsupported pieces are left it takes them anyway.
+- Autobuild works from the bottom layer up and, within a layer, from the middle of the footprint out to its edge, so walls no longer close off floors that are still missing. After each piece it starts again from the best remaining one, and a piece it could not place waits 3 seconds before it is tried again. Found in the first in-game run: the showcase Longhouse stalled at 65 of 217 pieces with "No reachable surface touches this piece".
 - Add `Restrict placement`, off by default: inside the blueprint the hammer only places a piece where the blueprint wants that piece, and says what it wants instead.
 - Hammer assistance skips spots occupied by a wrong piece or rotation and explains why.
 - **Restrict placement** checks the world as it is at the click, not as of the last half-second refresh.
