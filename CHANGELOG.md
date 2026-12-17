@@ -76,6 +76,7 @@
 - Restrict placement refuses a second piece on a planned spot that already holds one (built in another rotation, or marked wrong), instead of letting copies stack, and no longer says "wants Wood wall here, not Wood wall".
 - The support estimate follows placements within about 2 seconds (it lagged up to 5), so autobuild prefers pieces that just became supported.
 - A saved hologram that cannot be restored (unreadable, or its pieces' mod is off) is kept as `<world>-<player>-unrestored.json` instead of being overwritten by the next blueprint you load.
+- When the hammer wears out mid-build, the status says so (repair it at a workbench) instead of still saying "Autobuilding" the last piece with nothing happening.
 
 ### Materials
 

@@ -24,7 +24,20 @@ namespace PlanBuild.Client
         public BlueprintProjection.ProjectedPiece PreviewPiece => target != null && target.RecipeKnown &&
             target.Player.m_placementGhost &&
             target.Player.GetSelectedPiece() == target.Piece ? target.Planned : null;
-        public string Status { get; private set; } = "Equip a hammer and aim at a missing piece.";
+        private string status = HammerTool.Equip;
+        // The hammer's own state comes first: see HammerTool.
+        public string Status { get => (Ready ? ToolNote(Player.m_localPlayer) : null) ?? status; private set => status = value; }
+
+        private static string ToolNote(Player player)
+        {
+            if (!player || player != Player.m_localPlayer) return null;
+            var held = player.GetRightItem();
+            bool holding = held?.m_dropPrefab?.name == "Hammer";
+            bool wornHammer(ItemDrop.ItemData item) => item?.m_dropPrefab?.name == "Hammer" &&
+                item.m_shared.m_useDurability && item.m_durability <= 0f;
+            return HammerTool.Note(holding, holding && wornHammer(held),
+                !holding && player.GetInventory() != null && player.GetInventory().GetAllItems().Any(wornHammer));
+        }
         public bool Ready { get; private set; }
 
         // A press time long past, so Valheim sees no recent place or remove click.
