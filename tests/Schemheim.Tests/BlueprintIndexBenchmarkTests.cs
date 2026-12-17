@@ -236,7 +236,8 @@ namespace PlanBuildTest
                             i => index.Tags(files[i]), query), Favourite).ToList();
                         string signature = string.Join("\n", shown.Select(i => files[i] + (Favourite(i) ? "*" : "")));
                         costs.Add(Ms(watch.ElapsedTicks));
-                        Assert.IsTrue(signature.Length >= 0);
+                        // One line per row shown, as RefreshLibrary builds it.
+                        Assert.AreEqual(Math.Max(0, shown.Count - 1), signature.Count(c => c == '\n'));
                     }
                     int favourites = shown.Count(i => library.Favourites.Contains(names[i]));
                     // Favourites come first.
@@ -249,10 +250,10 @@ namespace PlanBuildTest
             }
         }
 
-        [TestMethod]
+        [TestMethod, TestCategory("Benchmark")]
         public void IndexesAThousandBlueprints() => Measure(1000, 1);
 
-        [TestMethod]
+        [TestMethod, TestCategory("Benchmark")]
         public void IndexesFiveThousandBlueprints() => Measure(BlueprintIndex.MaxIndexed, 5);
 
         [TestMethod]

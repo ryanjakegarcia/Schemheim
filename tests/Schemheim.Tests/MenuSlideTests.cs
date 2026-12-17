@@ -34,5 +34,16 @@ namespace PlanBuildTest
             slide.Reset();
             Assert.AreEqual(0f, slide.Amount);
         }
+
+        [TestMethod]
+        public void NegativeElapsedTimeNeverMovesTheSlide()
+        {
+            var slide = new MenuSlide();
+            slide.Advance(true, 0.1f, 0.2f);
+            slide.Advance(true, -0.05f, 0.2f);
+            Assert.AreEqual(0.5f, slide.Amount, 0.0001f);
+            slide.Advance(false, -0.05f, 0.2f);
+            Assert.AreEqual(0.5f, slide.Amount, 0.0001f);
+        }
     }
 }
