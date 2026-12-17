@@ -3,7 +3,7 @@
 From a read-only crawl on 2026-12-13, after PRs #10–#34. Ranked worst first. Status: **fixed** (PR number), or
 **PROPOSED** (not done; needs a decision, a playtest, or a bigger change).
 
-Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14): 10 found, 9 fixed (#47, #50, #51), 1 proposed. Third pass (2026-12-16, three parallel read-only reviews after #63): 19 found, 16 fixed (#64 UI, #65 files, #66 build), 3 proposed (below).
+Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14): 10 found, 9 fixed (#47, #50, #51), 1 proposed. Third pass (2026-12-16, three parallel read-only reviews after #63): 19 found, 17 fixed (#64 UI, #65 files, #66 build, #67), 2 proposed (below).
 
 ## Open (PROPOSED)
 
@@ -49,7 +49,7 @@ Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14):
    1° as wrong. A hand-placed piece 3° off is allowed and then shows orange. Stacking on such a spot is now refused
    (#66, `Occupied`). Options: verification accepts the restriction's tolerance, or the restriction snaps the ghost
    to the planned pose. Decide after a Guide-mode playtest.
-7. **PROPOSED (third pass): Automatic mode does not say why it is idle.** `AutoBuilder.Find` drops candidates for
+7. **Fixed (#67).** ~~Automatic mode does not say why it is idle.~~ `AutoBuilder.Find` drops candidates for
    free build, a locked recipe, a missing station or requirements before any specific status is written, so only
    "Waiting for a nearby buildable piece..." shows (Assisted explains each). Fix: keep the first rejection reason
    from a scan and show it when nothing qualifies.
