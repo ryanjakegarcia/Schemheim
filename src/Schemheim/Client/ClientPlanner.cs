@@ -290,6 +290,7 @@ namespace PlanBuild.Client
                 var names = Array.ConvertAll(found, file => BlueprintLibrary.DisplayName(folder, file));
                 Files = found;
                 FileNames = names;
+                if (error.Length > 0) Status = error;
             }
             else Status = error;
             RefreshParked();
@@ -461,11 +462,15 @@ namespace PlanBuild.Client
         }
 
         // Copies keep the terrain section as read, unless a mirror dropped it or it was too large to keep.
+        // Rows under unknown # headers were skipped on load and are never written, so the save says so too.
         private string TerrainNotCopied()
         {
-            if (document.TerrainKept) return string.Empty;
-            return mirrored ? " Its terrain section was dropped, since terrain is not mirrored."
-                : $" Its terrain section was left out: it is over {BlueprintDocument.MaxTerrainLines} lines or 1 MB, or a mirror dropped it.";
+            string skipped = document.SkippedRows > 0
+                ? $" {document.SkippedRows} {(document.SkippedRows == 1 ? "row" : "rows")} under unknown # headers {(document.SkippedRows == 1 ? "was" : "were")} not copied."
+                : string.Empty;
+            if (document.TerrainKept) return skipped;
+            return (mirrored ? " Its terrain section was dropped, since terrain is not mirrored."
+                : $" Its terrain section was left out: it is over {BlueprintDocument.MaxTerrainLines} lines or 1 MB, or a mirror dropped it.") + skipped;
         }
 
         // PROPOSED: Save as blueprint and Save remaining share one button, switched with the ">" beside it,

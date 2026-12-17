@@ -215,7 +215,9 @@ namespace PlanBuildTest
                 "sign;Furniture;1;0;0;0;0;0;1;\"\\\"quoted\\\"\";1;1;1",
                 "sign;Furniture;2;0;0;0;0;0;1;\"two\\nlines\";1;1;1",
                 "sign;Furniture;3;0;0;0;0;0;1;\" padded \";1;1;1",
-                "sign;Furniture;4;0;0;0;0;0;1;Plain, with {braces} and ünïcode;1;1;1");
+                "sign;Furniture;4;0;0;0;0;0;1;Plain, with {braces} and ünïcode;1;1;1",
+                "sign;Furniture;5;0;0;0;0;0;1;null sign;1;1;1",
+                "sign;Furniture;6;0;0;0;0;0;1;\"Odin\" watches you;1;1;1");
             var result = BlueprintExport.InfinityHammer(source);
             var back = ReadBack(result, ExportFormat.InfinityHammer);
             Assert.AreEqual(source.Name, back.Name);

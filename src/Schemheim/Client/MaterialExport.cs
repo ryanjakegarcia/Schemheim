@@ -82,11 +82,9 @@ namespace PlanBuild.Client
                     if (copy > 999) { error = "Too many exports with this name. Remove old files from the exports folder."; return false; }
                     candidate = Path.Combine(directory, $"{stem}-{copy}{extension}");
                 }
+                byte[] bytes = new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(content)).ToArray();
                 using (var stream = new FileStream(candidate, FileMode.CreateNew, FileAccess.Write))
-                {
-                    byte[] bytes = new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(content)).ToArray();
-                    stream.Write(bytes, 0, bytes.Length);
-                }
+                    NewFile.WriteOrRemove(stream, s => s.Write(bytes, 0, bytes.Length), () => File.Delete(candidate));
                 path = candidate;
                 return true;
             }
