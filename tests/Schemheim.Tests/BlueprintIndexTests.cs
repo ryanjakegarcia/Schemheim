@@ -109,7 +109,8 @@ namespace PlanBuildTest
         [TestMethod]
         public void ResyncSkipsUnchangedFilesAndRereadsChangedOnes()
         {
-            string a = Write("a.blueprint", Floor);
+            // Different contents, so neither is tagged a duplicate of the other (that would redraw a when b changes).
+            string a = Write("a.blueprint", Wall);
             string b = Write("b.blueprint", Floor);
             var index = Synchronous();
             Sync(index, a, b);
