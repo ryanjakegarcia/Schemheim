@@ -369,7 +369,7 @@ namespace PlanBuildTest
         public void SavedPlacementsFitTheLargestBlueprintWithMetadata()
         {
             Assert.AreEqual(BlueprintDocument.MaxPieces + BlueprintDocument.MaxSnapPoints + BlueprintDocument.MaxHeaderLines +
-                BlueprintDocument.MaxTerrainLines, BlueprintDocument.MaxSerializedLines);
+                BlueprintDocument.MaxTerrainLines + BlueprintDocument.MaxUnknownLines, BlueprintDocument.MaxSerializedLines);
             var document = new BlueprintDocument("n", Parse(Floor).Pieces, null, "c", "d", "k");
             Assert.AreEqual(BlueprintDocument.MaxHeaderLines - 1, document.Serialize().Count(line => line.StartsWith("#")),
                 "every header but #SnapPoints, which only appears with snap points");

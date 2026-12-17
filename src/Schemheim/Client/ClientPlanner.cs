@@ -373,7 +373,8 @@ namespace PlanBuild.Client
             if (!document.TerrainKept)
                 Status += $" It is also over {BlueprintDocument.MaxTerrainLines} lines or 1 MB, so copies and saved placements leave it out.";
             if (document.SkippedRows > 0)
-                Status += $" {document.SkippedRows} {(document.SkippedRows == 1 ? "row" : "rows")} under unknown # headers were skipped; check the file if pieces are missing.";
+                Status += $" {document.SkippedRows} {(document.SkippedRows == 1 ? "row" : "rows")} under unknown # headers were skipped; check the file if pieces are missing." +
+                    (document.UnknownKept ? " Copies keep them as read." : string.Empty);
             if (parked) { Status += " The previous placement is parked in Blueprints."; RefreshParked(); }
             RecordRecent(file);
             SaveSession();
@@ -469,6 +470,7 @@ namespace PlanBuild.Client
             UpdateAssistance();
             Status = "Blueprint mirrored left to right. Mirror again to undo it. Corner and other one-sided pieces may need a manual turn.";
             if (flipped.TerrainRows > 0) Status += " Its terrain section is not mirrored, so it is dropped from this placement and its copies.";
+            if (flipped.SkippedRows > 0) Status += " Its sections under unknown # headers cannot be mirrored either, so they are dropped too.";
             SaveSession();
         }
 
@@ -482,10 +484,10 @@ namespace PlanBuild.Client
         }
 
         // Copies keep the terrain section as read, unless a mirror dropped it or it was too large to keep.
-        // Rows under unknown # headers were skipped on load and are never written, so the save says so too.
+        // Rows under unknown # headers are kept the same way; when they could not be, the save says so too.
         private string TerrainNotCopied()
         {
-            string skipped = document.SkippedRows > 0
+            string skipped = !document.UnknownKept
                 ? $" {document.SkippedRows} {(document.SkippedRows == 1 ? "row" : "rows")} under unknown # headers {(document.SkippedRows == 1 ? "was" : "were")} not copied."
                 : string.Empty;
             if (document.TerrainKept) return skipped;

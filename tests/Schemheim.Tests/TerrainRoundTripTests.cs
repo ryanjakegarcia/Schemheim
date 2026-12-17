@@ -58,10 +58,11 @@ namespace PlanBuildTest
 
             Assert.IsTrue(BlueprintLibrary.TryWriteCopy(directory, document, "copy", out var name, out var error), error);
             var written = File.ReadAllLines(Path.Combine(directory, name + ".blueprint"));
-            var tail = written.Skip(written.Length - expected.Length).ToArray();
+            // Kept unknown sections (the Infinity Hammer fixture has one) come after the terrain.
+            var tail = written.Take(written.Length - document.UnknownLines.Count).Skip(written.Length - document.UnknownLines.Count - expected.Length).ToArray();
             CollectionAssert.AreEqual(expected.Select(Encoding.UTF8.GetBytes).SelectMany(b => b).ToArray(),
                 tail.Select(Encoding.UTF8.GetBytes).SelectMany(b => b).ToArray(), "terrain follows #Pieces unchanged");
-            Assert.AreEqual(document.Pieces.Count, written.SkipWhile(line => line != "#Pieces").Skip(1).Count() - expected.Length);
+            Assert.AreEqual(document.Pieces.Count, written.SkipWhile(line => line != "#Pieces").Skip(1).Count() - expected.Length - document.UnknownLines.Count);
 
             Assert.IsTrue(BlueprintLibrary.TryLoad(Path.Combine(directory, name + ".blueprint"), out var copy, out error), error);
             Assert.AreEqual(rows, copy.TerrainRows);
@@ -147,7 +148,9 @@ namespace PlanBuildTest
                 .Concat(new[] { "#Pieces" })
                 .Concat(Enumerable.Repeat(Floor, BlueprintDocument.MaxPieces))
                 // 10,000 lines of 100 characters: just under both terrain limits.
-                .Concat(Terrain(BlueprintDocument.MaxTerrainLines - 1, 100));
+                .Concat(Terrain(BlueprintDocument.MaxTerrainLines - 1, 100))
+                // And as many under an unknown header, kept the same way.
+                .Concat(new[] { "#Extra" }).Concat(Enumerable.Repeat(new string('2', 100), BlueprintDocument.MaxUnknownLines - 1));
             return Parse(lines.ToArray());
         }
 

@@ -15,10 +15,13 @@ namespace PlanBuild.Client
         // terrain is not kept, so copies and saved placements leave it out (TerrainKept is false).
         public const int MaxTerrainLines = 10000;
         public const int MaxTerrainChars = 1024 * 1024;
+        // Raw sections under unknown headers, kept for copies on the same terms as terrain.
+        public const int MaxUnknownLines = 10000;
+        public const int MaxUnknownChars = 1024 * 1024;
         // Serialize writes at most #Name, #Creator, #Description, #Category, #SnapPoints and #Pieces besides the rows
         // and the kept terrain lines.
         public const int MaxHeaderLines = 6;
-        public const int MaxSerializedLines = MaxPieces + MaxSnapPoints + MaxHeaderLines + MaxTerrainLines;
+        public const int MaxSerializedLines = MaxPieces + MaxSnapPoints + MaxHeaderLines + MaxTerrainLines + MaxUnknownLines;
         // PlanBuild's center marker. It marks the origin and is never built, so it is not loaded as a piece.
         public const string CenterMarker = "piece_bpcenterpoint";
 
@@ -38,10 +41,18 @@ namespace PlanBuild.Client
         public bool TerrainKept => TerrainRows == 0 || TerrainLines.Count > 0;
         // Rows under headers Schemheim does not know (for example "#Floor2"). Skipped, and reported on load.
         public int SkippedRows { get; }
+        // Those sections as read, each from its unknown header line, written back after the terrain so
+        // copies round-trip sections newer than Schemheim (Infinity Hammer adds them). Empty when the file has
+        // none, when they exceed the limits above, after a mirror, or when a skipped row has no header of its
+        // own to keep it under (rows after metadata that ended a terrain block).
+        public IReadOnlyList<string> UnknownLines { get; }
+        // False when the file has skipped rows that copies and saved placements leave out.
+        public bool UnknownKept => SkippedRows == 0 || UnknownLines.Count > 0;
 
         public BlueprintDocument(string name, IReadOnlyList<PieceEntry> pieces,
             IReadOnlyList<SnapPointEntry> snapPoints = null, string creator = null, string description = null,
-            string category = null, int terrainRows = 0, int skippedRows = 0, IReadOnlyList<string> terrainLines = null)
+            string category = null, int terrainRows = 0, int skippedRows = 0, IReadOnlyList<string> terrainLines = null,
+            IReadOnlyList<string> unknownLines = null)
         {
             Name = name;
             Pieces = pieces;
@@ -52,13 +63,16 @@ namespace PlanBuild.Client
             TerrainRows = Math.Max(0, terrainRows);
             TerrainLines = terrainLines ?? Array.Empty<string>();
             SkippedRows = Math.Max(0, skippedRows);
+            UnknownLines = unknownLines ?? Array.Empty<string>();
         }
 
         // The same blueprint under another name or with changed pieces, keeping its metadata.
         public BlueprintDocument With(string name, IReadOnlyList<PieceEntry> pieces, IReadOnlyList<SnapPointEntry> snapPoints) =>
-            new BlueprintDocument(name, pieces, snapPoints, Creator, Description, Category, TerrainRows, 0, TerrainLines);
+            new BlueprintDocument(name, pieces, snapPoints, Creator, Description, Category, TerrainRows, SkippedRows, TerrainLines,
+                UnknownLines);
 
-        // The same blueprint without its terrain lines. TerrainRows still counts them, so TerrainKept is false.
+        // The same blueprint without its terrain lines or unknown sections. TerrainRows and SkippedRows still count
+        // them, so TerrainKept and UnknownKept are false.
         public BlueprintDocument WithoutTerrain() =>
             new BlueprintDocument(Name, Pieces, SnapPoints, Creator, Description, Category, TerrainRows, SkippedRows);
 
@@ -74,6 +88,9 @@ namespace PlanBuild.Client
             int terrainRows = 0, skippedRows = 0, terrainChars = 0;
             var terrain = new List<string>();
             bool terrainFits = true;
+            var unknown = new List<string>();
+            int unknownChars = 0;
+            bool unknownFits = true, inUnknown = false;
             Section section = Section.Pieces;
             int lineNumber = 0;
             try
@@ -95,12 +112,21 @@ namespace PlanBuild.Client
                         { description.Add(line); continue; }
                         section = ReadHeader(header, colon >= 0, value, section, ref name, ref creator, ref category, description);
                         if (section == Section.Terrain) KeepTerrain(raw ?? string.Empty, terrain, ref terrainChars, ref terrainFits);
+                        // An unknown header opens a block kept from its header line; metadata inside it leaves it open.
+                        if (section == Section.Skip && !KnownHeaders.Contains(header))
+                        {
+                            inUnknown = true;
+                            Keep(raw ?? string.Empty, unknown, MaxUnknownLines, MaxUnknownChars, ref unknownChars, ref unknownFits);
+                        }
+                        else if (section != Section.Skip) inUnknown = false;
                         continue;
                     }
                     switch (section)
                     {
                         case Section.Skip:
                             skippedRows++;
+                            if (inUnknown) Keep(raw ?? string.Empty, unknown, MaxUnknownLines, MaxUnknownChars, ref unknownChars, ref unknownFits);
+                            else unknownFits = false;
                             continue;
                         case Section.Terrain:
                             terrainRows++;
@@ -152,24 +178,28 @@ namespace PlanBuild.Client
                 return false;
             }
             document = new BlueprintDocument(name, pieces, snapPoints, creator, string.Join("\n", description),
-                category, terrainRows, skippedRows, terrainFits ? terrain : null);
+                category, terrainRows, skippedRows, terrainFits ? terrain : null, unknownFits ? unknown : null);
             return true;
         }
 
         // Terrain lines are kept exactly as read. Past either limit none are kept, since part of a
         // terrain section would change the ground differently from the whole.
-        private static void KeepTerrain(string raw, List<string> terrain, ref int chars, ref bool fits)
+        private static void KeepTerrain(string raw, List<string> terrain, ref int chars, ref bool fits) =>
+            Keep(raw, terrain, MaxTerrainLines, MaxTerrainChars, ref chars, ref fits);
+
+        // Unknown sections follow the same rule: all of them or none.
+        private static void Keep(string raw, List<string> kept, int maxLines, int maxChars, ref int chars, ref bool fits)
         {
             if (!fits) return;
             chars += raw.Length + 1;
-            if (terrain.Count >= MaxTerrainLines || chars > MaxTerrainChars)
+            if (kept.Count >= maxLines || chars > maxChars)
             {
                 fits = false;
-                terrain.Clear();
-                terrain.TrimExcess();
+                kept.Clear();
+                kept.TrimExcess();
                 return;
             }
-            terrain.Add(raw);
+            kept.Add(raw);
         }
 
         private enum Section { Pieces, SnapPoints, Terrain, Description, Skip }
@@ -249,7 +279,7 @@ namespace PlanBuild.Client
         }
 
         // PlanBuild format. Metadata lines are written only when set, so files without them stay as they were.
-        // Kept terrain sections follow the pieces, as read.
+        // Kept terrain sections follow the pieces, then the kept unknown sections, as read.
         public IEnumerable<string> Serialize()
         {
             yield return "#Name:" + Name;
@@ -264,6 +294,7 @@ namespace PlanBuild.Client
             yield return "#Pieces";
             foreach (var piece in Pieces) yield return piece.line;
             foreach (string line in TerrainLines) yield return line;
+            foreach (string line in UnknownLines) yield return line;
         }
     }
 }

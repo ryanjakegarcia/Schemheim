@@ -216,7 +216,7 @@ Switching from Buildheim or PlanBuild preserves your setup: Schemheim copies `au
 Schemheim reads `.blueprint` and `.vbuild` files, up to **10,000 pieces** and **8 MB** per file:
 
 - PlanBuild `.blueprint`, both piece line versions (with and without scale). The `#Name`, `#Creator`, `#Description` and `#Category` headers are kept, and **Save as blueprint** writes them back.
-- `.blueprint` files from Infinity Hammer and the Expand World mods. Their metadata headers, object data and spawn chance columns are ignored, so every piece is shown; rows under headers Schemheim does not know are skipped and counted in the load message; and the PlanBuild center marker (`piece_bpcenterpoint`) is not loaded.
+- `.blueprint` files from Infinity Hammer and the Expand World mods. Their metadata headers, object data and spawn chance columns are ignored, so every piece is shown; rows under headers Schemheim does not know are skipped, counted in the load message and written back as read in copies and saved placements (a mirror drops them, as it does terrain); and the PlanBuild center marker (`piece_bpcenterpoint`) is not loaded.
 - BuildShare `.vbuild`.
 
 Files saved on any system language load the same way, including old files written with decimal commas. If a line can't be read, the message names its line number.
