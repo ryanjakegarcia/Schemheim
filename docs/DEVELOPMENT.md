@@ -156,6 +156,7 @@ For Undo move:
 
 For the support estimate:
 
+- `dotnet test tests/Schemheim.Tests --filter "TestCategory!=Benchmark"` skips the two library-indexing benchmarks (about three quarters of the run); CI runs everything.
 - `SupportBenchmarkTests` solves synthetic 10,000-piece floors and towers and prints the timings with `dotnet test --logger "console;verbosity=detailed"`. On a desktop, finding neighbours takes about 20 to 60 ms and solving 5 to 40 ms. In game, compare the stutter on a big blueprint with those numbers.
 - Load a wooden tower 10 levels high on flat ground. The Build title must report about 3 unsupported (levels 8 and up), and hovering an upper piece must say `would lack support`. Build it and compare: the real tower must start breaking at about the same level.
 - A long wooden beam sticking out from a post: about four 2 m beams must hold. Stone must barely cantilever at all.
