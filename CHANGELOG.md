@@ -71,6 +71,7 @@
 - Hammer assistance skips spots occupied by a wrong piece or rotation and explains why.
 - **Restrict placement** checks the world as it is at the click, not as of the last half-second refresh.
 - Assistance lets go of the hammer once everything it can build stands: scaled imports and captured pieces the hammer cannot place (saplings, tools) no longer keep it on Repair.
+- Automatic mode says why it is idle, for the first nearby piece it turned down: a locked recipe, missing materials, free build on, or a missing crafting station.
 - Autobuild waits longer each time a placed piece falls again, and leaves it alone after 3 placements, saying so in the status, instead of re-placing it once a second.
 - Restrict placement refuses a second piece on a planned spot that already holds one (built in another rotation, or marked wrong), instead of letting copies stack, and no longer says "wants Wood wall here, not Wood wall".
 - The support estimate follows placements within about 2 seconds (it lagged up to 5), so autobuild prefers pieces that just became supported.

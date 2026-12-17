@@ -23,16 +23,25 @@ namespace PlanBuild.Client
                 else queue.Missed(Time.time);
             }
             HammerTarget selected = null;
+            string scanReason = null;
+            bool scanned = false;
             queue.Next(projection.Pieces.Count, Time.time, index =>
             {
+                scanned = true;
                 var candidate = HammerTarget.FromPiece(projection, projection.Pieces[index], player);
-                if (candidate == null || !candidate.RecipeKnown ||
-                    !player.IsPieceAvailable(candidate.Piece) || !candidate.HasInventoryResources() ||
-                    HammerAssistance.FreeBuild(candidate.Piece) ||
-                    !candidate.RequirementsMet) return false;
+                if (candidate == null) return false;
+                string reason = !candidate.RecipeKnown || !player.IsPieceAvailable(candidate.Piece) ? candidate.RecipeError() ?? "recipe unavailable."
+                    : !candidate.HasInventoryResources() ? Name(candidate) + ": missing materials in your inventory."
+                    : HammerAssistance.FreeBuild(candidate.Piece) ? Name(candidate) + ": disable the world's free-build setting to use hammer assistance."
+                    : !candidate.RequirementsMet ? Name(candidate) + ": check the required crafting station and recipe requirements."
+                    : null;
+                if (reason != null) { scanReason = scanReason ?? reason; return false; }
                 selected = candidate;
                 return true;
             }, index => projection.Pieces[index].ReadyNow);
+            // Only a scan that found nothing says why; between scans the last reason stays.
+            if (selected != null) IdleReason = null;
+            else if (scanned) IdleReason = scanReason;
             return selected;
         }
 
@@ -46,6 +55,12 @@ namespace PlanBuild.Client
 
         public int GaveUp => queue.GaveUp;
 
-        public void Reset() { queue.Reset(); orderedFor = null; }
+        // Why the last scan found nothing to build, for the first nearby piece it turned down; null when
+        // nothing was in reach at all.
+        public string IdleReason { get; private set; }
+
+        private static string Name(HammerTarget target) => Localization.instance.Localize(target.Piece.m_name);
+
+        public void Reset() { queue.Reset(); orderedFor = null; IdleReason = null; }
     }
 }

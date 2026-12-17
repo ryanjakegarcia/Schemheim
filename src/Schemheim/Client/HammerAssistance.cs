@@ -127,7 +127,7 @@ namespace PlanBuild.Client
             if (selected == null)
             {
                 instance.Status = instance.mode == BuildMode.Automatic
-                    ? "Waiting for a nearby buildable piece, materials or stamina." + (instance.autoBuilder.GaveUp > 0
+                    ? (instance.autoBuilder.IdleReason ?? "Waiting for a nearby buildable piece, materials or stamina.") + (instance.autoBuilder.GaveUp > 0
                         ? $" Left {instance.autoBuilder.GaveUp} {(instance.autoBuilder.GaveUp == 1 ? "piece" : "pieces")} alone that fell after {AutoBuildQueue.MaxPlacements} placements; build what holds {(instance.autoBuilder.GaveUp == 1 ? "it" : "them")} first."
                         : "")
                     : "Aim at a missing piece within hammer reach.";
