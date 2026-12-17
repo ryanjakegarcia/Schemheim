@@ -19,7 +19,7 @@ echo "ready: main $REV, blueprints $(md5sum "$REPO/tools/showcase/blueprints/Lon
 avail=$(df --output=avail -BG "$CAP" | tail -1 | tr -dc 0-9); [ "$avail" -ge 8 ] || { echo "only ${avail}G free on disk; abort"; exit 1; }
 [ $DRY = 1 ] && { echo "dry run: stopping before the game starts"; exit 0; }
 export DIRECTOR_BLUEPRINT=${DIRECTOR_BLUEPRINT:-Longhouse} DIRECTOR_WORLD=${DIRECTOR_WORLD:-SchemheimShowcase3} DIRECTOR_BUILD_MAX=${DIRECTOR_BUILD_MAX:-600}
-flock /home/fenari/help/tmp/showcase-heavy.lock nice -n 10 bash "$TOOLS/run.sh" "$RUN" "${MIN:-25}"
+flock "${HEAVY_LOCK:-$HOME/help/tmp/showcase-heavy.lock}" nice -n 10 bash "$TOOLS/run.sh" "$RUN" "${MIN:-25}"
 grep -o "built [0-9]*/[0-9]*[^d]*" "$CAP/$RUN/status.log" | tail -1 || true
 BP=${DIRECTOR_BLUEPRINT:-Longhouse} REV=$REV python3 "$TOOLS/encode.py" "$RUN" "$CAP/$RUN/ingame.mp4"
 echo "clip: $CAP/$RUN/ingame.mp4   (send with: vantis-preview $CAP/$RUN/ingame.mp4)"

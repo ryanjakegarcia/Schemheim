@@ -17,7 +17,9 @@ namespace PlanBuild.Blueprints
             for (int i = 1; i < text.Length - 1; i++)
             {
                 char c = text[i];
-                if (c == '"' || c < ' ') return false;
+                // SimpleJson writes control characters other than \b \f \n \r \t as they are, so a raw one
+                // inside the literal is accepted; refusing it made such text gain quotes on every save.
+                if (c == '"') return false;
                 if (c != '\\') { result.Append(c); continue; }
                 if (++i >= text.Length - 1) return false;
                 switch (text[i])
