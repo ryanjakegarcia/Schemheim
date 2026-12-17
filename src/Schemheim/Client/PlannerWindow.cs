@@ -33,7 +33,8 @@ namespace PlanBuild.Client
         private Text favouriteFilter;
         private Text recentToggle;
         // PROPOSED: the Recent order is a toggle for this game session, not a saved setting.
-        private bool recentFirst;
+        private LibraryOrder order;
+        private bool recentFirst => order == LibraryOrder.Recent;
         // Recent entries still in the library, as of the last list refresh; read by the detail line.
         private IReadOnlyList<RecentBlueprints.Entry> recentShown = Array.Empty<RecentBlueprints.Entry>();
         private readonly BlueprintBrowser browser = new BlueprintBrowser();
@@ -378,13 +379,14 @@ namespace PlanBuild.Client
             PlannerWidgets.Button(parent, "Open folder", 0, 48, 162, planner.OpenBlueprintFolder);
             // PROPOSED: "Favourites only" types the search token tag:favourite (and removes it again) rather than
             // being a separate filter, so it combines with other words and the search box shows what is applied.
-            // PROPOSED: "Recent first" sits between the search box (narrowed from 338 to 254 px) and
+            // PROPOSED: the order button (was "Recent first") sits between the search box (narrowed from 338 to 254 px) and
             // "Favourites only": 174-428, 436-516 and 524-644, so the row still ends at 644.
             filter = PlannerWidgets.Input(parent, "Search name, folder or tag:wood", 174, 48, 254);
             filter.onValueChanged.AddListener(_ => { listedFiles = null; ShowFavouriteFilter(); });
-            var recent = PlannerWidgets.Button(parent, "Recent first", 436, 48, 80, () =>
+            // The order button steps through LibraryOrder and names the order in use.
+            var recent = PlannerWidgets.Button(parent, LibraryOrders.Name(order), 436, 48, 80, () =>
             {
-                recentFirst = !recentFirst;
+                order = LibraryOrders.Next(order);
                 ShowRecentToggle();
                 if (tagTarget == null) ShowTagEditor(null);
                 listedFiles = null;
@@ -476,7 +478,7 @@ namespace PlanBuild.Client
 
         private void ShowRecentToggle()
         {
-            if (recentToggle) recentToggle.text = recentFirst ? "Usual order" : "Recent first";
+            if (recentToggle) recentToggle.text = LibraryOrders.Name(order);
         }
 
         // The star on a row: adds or removes the user tag "favourite" through the tag sidecar.
@@ -584,8 +586,11 @@ namespace PlanBuild.Client
             browser.Sync(planner.Config.Directory.Value, planner.Files, planner.FileNames);
             ShowFavouriteFilter();
             bool Favourite(int i) => BlueprintFavourites.IsFavourite(browser.UserTags(planner.FileNames[i]));
-            var files = BlueprintFavourites.SortFirst(BlueprintFilter.Apply(Enumerable.Range(0, planner.Files.Length), i => planner.FileNames[i],
-                i => browser.Tags(planner.Files[i]), i => browser.Get(planner.Files[i])?.Details, query), Favourite).ToList();
+            BlueprintDetails Details(int i) => browser.Get(planner.Files[i])?.Details;
+            long? Ticks(int i) => browser.Get(planner.Files[i])?.Ticks;
+            var matched = BlueprintFilter.Apply(Enumerable.Range(0, planner.Files.Length), i => planner.FileNames[i],
+                i => browser.Tags(planner.Files[i]), Details, query);
+            var files = BlueprintFavourites.SortFirst(LibraryOrders.Sort(matched, order, Details, Ticks), Favourite).ToList();
             var now = DateTime.UtcNow;
             // Recent blueprints, newest first, above the favourites; names gone from this library are left out here only.
             recentShown = recentFirst ? RecentBlueprints.Present(planner.Recent.Entries, planner.FileNames) : Array.Empty<RecentBlueprints.Entry>();
