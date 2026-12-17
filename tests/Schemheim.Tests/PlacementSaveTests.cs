@@ -13,6 +13,24 @@ namespace PlanBuildTest
         [TestInitialize] public void Setup() { directory = Path.Combine(Path.GetTempPath(), "planbuild-save-test-" + Guid.NewGuid()); Directory.CreateDirectory(directory); }
         [TestCleanup] public void Cleanup() => Directory.Delete(directory, true);
 
+        // A save that cannot be restored is kept under another name, so the next load does not write over it.
+        [TestMethod]
+        public void AnUnrestorableSaveIsSetAsideNotOverwritten()
+        {
+            string path = PlacementStore.PathFor(directory, 1, 2);
+            File.WriteAllText(path, "not json");
+            Assert.IsTrue(PlacementStore.TrySetAside(path, out var moved, out var error), error);
+            Assert.IsFalse(File.Exists(path));
+            Assert.AreEqual("1-2-unrestored.json", Path.GetFileName(moved));
+            Assert.AreEqual("not json", File.ReadAllText(moved));
+            File.WriteAllText(path, "again");
+            Assert.IsTrue(PlacementStore.TrySetAside(path, out moved, out error), error);
+            Assert.AreEqual("1-2-unrestored-2.json", Path.GetFileName(moved));
+            Assert.AreEqual(0, PlacementStore.ParkedPaths(directory, 1, 2).Length, "not listed as parked");
+            Assert.IsTrue(PlacementStore.TrySetAside(path, out moved, out error), "nothing to move is fine");
+            Assert.IsNull(moved);
+        }
+
         private static PlacementSave Sample() => new PlacementSave
         {
             Version = 1,

@@ -10,9 +10,9 @@ namespace PlanBuild.Client
         {
             string directory = Path.Combine(Config.DataDirectory, "placements");
             if (!session.Open(directory, ZNet.instance.GetWorldUID(), Player.m_localPlayer.GetPlayerID(), out var save, out var error))
-            { if (error.Length > 0) Status = error; return; }
+            { if (error.Length > 0) Status = error + session.SetAside(); return; }
             if (!TryPrepare(save, out var document, out var restored, out error))
-            { Status = "Saved hologram could not be restored. " + error; return; }
+            { Status = "Saved hologram could not be restored. " + error + session.SetAside(); return; }
             Apply(save, document, restored, out bool restoredLayer);
             session.SetDocument(document);
             RefreshParked();

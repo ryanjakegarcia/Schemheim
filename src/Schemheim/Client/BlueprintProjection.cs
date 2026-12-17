@@ -37,10 +37,16 @@ namespace PlanBuild.Client
             public bool ReadyNow { get; set; } = true;
             // The prefab's structural component, looked up once; null for pieces that need no support.
             public WearNTear Wear { get; }
+            // Whether the hammer could ever place this piece: HammerTarget turns down pieces without a
+            // Piece, repair and remove tools, and scaled imports, so they must not count as work left.
+            public bool HammerBuildable { get; }
             public ProjectedPiece(Blueprints.PieceEntry entry, GameObject prefab, IReadOnlyList<Part> parts)
             {
                 Entry = entry; Prefab = prefab; Parts = parts;
                 Wear = prefab.GetComponent<WearNTear>();
+                var piece = prefab.GetComponent<Piece>();
+                HammerBuildable = piece && !piece.m_repairPiece && !piece.m_removePiece &&
+                    Vector3.Distance(entry.GetScale(), prefab.transform.localScale) <= 0.01f;
                 PrefabHash = prefab.name.GetStableHashCode();
                 LocalBounds = PartLibrary.Bounds(parts);
             }
@@ -124,7 +130,7 @@ namespace PlanBuild.Client
         // True while any piece in an active layer is still unbuilt. The delegate is held rather than
         // rebuilt, because this is read every frame.
         public bool HasWork => AssistanceWork.HasWork(Pieces.Count, pieceState, Layers);
-        private readonly Func<int, (bool Completed, float Height)> pieceState;
+        private readonly Func<int, (bool Completed, bool Buildable, float Height)> pieceState;
         public Vector3 Position { get; set; }
         public float Yaw { get; set; }
         public bool Enabled { get; set; } = true;
@@ -179,7 +185,7 @@ namespace PlanBuild.Client
             foreach (var piece in pieces)
                 Radius = Mathf.Max(Radius, AssistanceRange.PieceRadius(
                     piece.Entry.GetPosition(), piece.LocalBounds, piece.Entry.GetScale()));
-            pieceState = index => (Pieces[index].Completed, Pieces[index].Entry.posY);
+            pieceState = index => (Pieces[index].Completed, Pieces[index].HammerBuildable, Pieces[index].Entry.posY);
             this.material = material;
             aimedMaterial = new Material(material) { color = new Color(1f, 0.85f, 0.2f, 0.3f) };
             wrongPieceMaterial = new Material(material) { color = new Color(1f, 0.15f, 0.15f, 0.4f) };

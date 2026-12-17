@@ -61,6 +61,27 @@ namespace PlanBuildTest
             Assert.AreEqual(1, match, "Name the wall the player is holding, not the beam.");
         }
 
+        // A hand-placed piece a few degrees off verifies as WrongRotation; the same piece again must not
+        // stack on top of it.
+        [TestMethod]
+        public void ASpotHoldingAConflictingPieceRefusesAnotherCopy()
+        {
+            var planned = new[] { Plan(Wall, 0, 0, PieceState.WrongRotation) };
+            Assert.AreEqual(Verdict.Occupied, Evaluate(Wall, Vector3.zero, Yaw(0), planned, true, out int match));
+            Assert.AreEqual(0, match);
+            planned = new[] { Plan(Wall, 0, 0, PieceState.WrongPiece) };
+            Assert.AreEqual(Verdict.Occupied, Evaluate(Wall, Vector3.zero, Yaw(0), planned, true, out _));
+        }
+
+        // Crossing a built wall with the same wall turned 90 degrees said "wants Wood wall here, not Wood wall".
+        [TestMethod]
+        public void TheSamePieceInAnotherRotationOnABuiltSpotIsOccupiedNotWrongPiece()
+        {
+            var planned = new[] { Plan(Wall, 0, 0, PieceState.Built) };
+            Assert.AreEqual(Verdict.Occupied, Evaluate(Wall, Vector3.zero, Yaw(90), planned, true, out _));
+            Assert.AreEqual(Verdict.WrongPiece, Evaluate(Beam, Vector3.zero, Yaw(0), planned, true, out _));
+        }
+
         [TestMethod]
         public void ABuiltSpotRefusesADuplicateButStillAllowsAnotherPlannedPieceThere()
         {

@@ -21,6 +21,15 @@ namespace PlanBuild.Client
             return PlacementStore.TryRead(path, out save, out error);
         }
 
+        // The save exists but cannot be used now (unreadable, or its pieces' mod is off): keep the file under
+        // another name, since the next placement would write over it.
+        public string SetAside()
+        {
+            if (path == null) return string.Empty;
+            if (!PlacementStore.TrySetAside(path, out var movedTo, out var error)) return " " + error;
+            return movedTo == null ? string.Empty : $" It was kept as {System.IO.Path.GetFileName(movedTo)} in the placements folder.";
+        }
+
         public void SetDocument(BlueprintDocument document)
         {
             name = document.Name;

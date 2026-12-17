@@ -13,12 +13,21 @@ namespace PlanBuild.Client
     internal static class AssistanceWork
     {
         public static bool HasWork(int count, Func<int, (bool Completed, float Height)> pieceState,
+            BlueprintLayers layers) => HasWork(count, index =>
+            {
+                var piece = pieceState(index);
+                return (piece.Completed, true, piece.Height);
+            }, layers);
+
+        // A piece the hammer can never place (scaled imports, captured saplings, no Piece component) is not
+        // work either: counting it held the hammer on Repair once everything buildable was done.
+        public static bool HasWork(int count, Func<int, (bool Completed, bool Buildable, float Height)> pieceState,
             BlueprintLayers layers)
         {
             for (int index = 0; index < count; index++)
             {
                 var piece = pieceState(index);
-                if (!piece.Completed && layers.Contains(piece.Height)) return true;
+                if (!piece.Completed && piece.Buildable && layers.Contains(piece.Height)) return true;
             }
             return false;
         }

@@ -3,7 +3,7 @@
 From a read-only crawl on 2026-12-13, after PRs #10–#34. Ranked worst first. Status: **fixed** (PR number), or
 **PROPOSED** (not done; needs a decision, a playtest, or a bigger change).
 
-Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14): 10 found, 9 fixed (#47, #50, #51), 1 proposed.
+Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14): 10 found, 9 fixed (#47, #50, #51), 1 proposed. Third pass (2026-12-16, three parallel read-only reviews after #63): 19 found, 16 fixed (#64 UI, #65 files, #66 build), 3 proposed (below).
 
 ## Open (PROPOSED)
 
@@ -44,6 +44,19 @@ Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14):
 5. **Fixed (#51).** ~~Copies and placement saves drop terrain rows.~~ The terrain sections are kept as read (up
    to 10,000 lines and 1 MB) and written back after `#Pieces`, so copies, material swaps and saved placements keep
    them and a restored placement warns again. PROPOSED: a mirror drops them, since terrain is not mirrored.
+6. **PROPOSED (third pass): Restrict placement is looser than verification.** `PlacementRestriction` allows 0.1 m
+   and 5° so hand-placed pieces on vanilla's grid still count, but `PieceVerification` marks anything past 0.05 m or
+   1° as wrong. A hand-placed piece 3° off is allowed and then shows orange. Stacking on such a spot is now refused
+   (#66, `Occupied`). Options: verification accepts the restriction's tolerance, or the restriction snaps the ghost
+   to the planned pose. Decide after a Guide-mode playtest.
+7. **PROPOSED (third pass): Automatic mode does not say why it is idle.** `AutoBuilder.Find` drops candidates for
+   free build, a locked recipe, a missing station or requirements before any specific status is written, so only
+   "Waiting for a nearby buildable piece..." shows (Assisted explains each). Fix: keep the first rejection reason
+   from a scan and show it when nothing qualifies.
+8. **PROPOSED (third pass): skipped rows are reported, not kept.** Rows under unknown `#` headers are counted and
+   named on load and on save (#65), but copies still drop them. Keeping them raw like the terrain section would
+   round-trip future Infinity Hammer sections.
+
 Closed by tests (PR #39): the `PlacementStore` 8 MB read and write limits (a refused write keeps the previous
 save and leaves no `.tmp`), `TryWriteCopy` at 99 copies, and `MaterialExport` at 999 copies. `SupportEstimate.Solve`
 running out of budget stays untested: support only grows, so the queue settles long before 200 evaluations per

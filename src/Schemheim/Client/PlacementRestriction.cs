@@ -12,7 +12,9 @@ namespace PlanBuild.Client
         public const float PositionTolerance = 0.1f;
         public const float RotationTolerance = 5f;
 
-        public enum Verdict { Allowed, WrongRotation, WrongPiece, AlreadyBuilt, NotInBlueprint }
+        // Occupied: a real piece already stands on this planned spot (built in another rotation, or a
+        // conflicting piece the verifier marked), so another would only stack on top of it.
+        public enum Verdict { Allowed, WrongRotation, WrongPiece, AlreadyBuilt, Occupied, NotInBlueprint }
 
         public readonly struct Planned
         {
@@ -37,7 +39,10 @@ namespace PlanBuild.Client
                 bool samePiece = entry.PrefabHash == prefabHash;
                 bool sameRotation = Quaternion.Angle(entry.Rotation, rotation) <= RotationTolerance;
                 Verdict candidate;
-                if (entry.State == PieceState.Built) candidate = samePiece && sameRotation ? Verdict.AlreadyBuilt : Verdict.WrongPiece;
+                if (entry.State == PieceState.Built)
+                    candidate = !samePiece ? Verdict.WrongPiece : sameRotation ? Verdict.AlreadyBuilt : Verdict.Occupied;
+                else if (entry.State == PieceState.WrongRotation || entry.State == PieceState.WrongPiece)
+                    candidate = samePiece ? Verdict.Occupied : Verdict.WrongPiece;
                 else if (samePiece && sameRotation) { match = i; return Verdict.Allowed; }
                 else if (samePiece) candidate = Verdict.WrongRotation;
                 else candidate = Verdict.WrongPiece;
@@ -51,6 +56,7 @@ namespace PlanBuild.Client
         {
             Verdict.WrongRotation => 0,
             Verdict.AlreadyBuilt => 1,
+            Verdict.Occupied => 1,
             Verdict.WrongPiece => 2,
             Verdict.NotInBlueprint => 3,
             _ => 4
