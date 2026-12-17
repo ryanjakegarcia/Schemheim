@@ -57,6 +57,7 @@ namespace PlanBuild.Client
                 PlacementRestriction.Verdict.WrongRotation => $"Restricted: rotate {name} to match the blueprint here.",
                 PlacementRestriction.Verdict.WrongPiece => $"Restricted: the blueprint wants {expected ?? "another piece"} here, not {name}.",
                 PlacementRestriction.Verdict.AlreadyBuilt => $"Restricted: {name} is already built here.",
+                PlacementRestriction.Verdict.Occupied => $"Restricted: a piece already stands on this spot. Remove it before placing {name} here.",
                 _ => $"Restricted: {name} is not in the blueprint here. Disable Restrict placement to build freely."
             };
         }

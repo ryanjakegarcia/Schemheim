@@ -153,6 +153,26 @@ namespace PlanBuild.Client
             { error = $"Cannot remove the saved hologram: {ex.Message} It may return when you reconnect. Check permissions for {path}."; return false; }
         }
 
+        // A save that could not be restored is renamed out of the way, so the next placement does not
+        // write over it: <world>-<player>-unrestored-<n>.json, which nothing reads back.
+        public static bool TrySetAside(string path, out string movedTo, out string error)
+        {
+            movedTo = null;
+            error = string.Empty;
+            try
+            {
+                if (!File.Exists(path)) return true;
+                string stem = Path.Combine(Path.GetDirectoryName(path), Path.GetFileNameWithoutExtension(path) + "-unrestored");
+                string candidate = stem + ".json";
+                for (int n = 2; File.Exists(candidate); n++) candidate = $"{stem}-{n}.json";
+                File.Move(path, candidate);
+                movedTo = candidate;
+                return true;
+            }
+            catch (Exception ex) when (Expected(ex))
+            { error = $"Cannot set the unrestored hologram aside: {ex.Message} Loading another blueprint will replace it."; return false; }
+        }
+
         private static bool Expected(Exception ex) => ex is IOException || ex is UnauthorizedAccessException ||
             ex is ArgumentException || ex is SerializationException || ex is InvalidCastException || ex is FormatException ||
             ex is OverflowException || ex is NotSupportedException;

@@ -135,17 +135,25 @@ namespace PlanBuild.Client
             view.Update();
         }
 
+        // PROPOSED: at most one support estimate every 2 s; it costs about 50 to 100 ms on a 10,000-piece build.
+        private const float SupportInterval = 2f;
+        private float nextSupport;
+
         // Raycasts the bottom layer only when the hologram moves, and every few seconds for terrain edits.
         private void UpdateGround()
         {
-            if (groundFor == Projection && groundPosition == Projection.Position && groundYaw == Projection.Yaw &&
-                Time.time < nextGroundCheck) return;
-            groundFor = Projection;
-            groundPosition = Projection.Position;
-            groundYaw = Projection.Yaw;
-            nextGroundCheck = Time.time + TerrainRecheck;
-            Projection.GroundSummary = GroundCheck.Describe(ProjectionProgress.Ground(Projection));
+            if (groundFor != Projection || groundPosition != Projection.Position || groundYaw != Projection.Yaw ||
+                Time.time >= nextGroundCheck)
+            {
+                groundFor = Projection;
+                groundPosition = Projection.Position;
+                groundYaw = Projection.Yaw;
+                nextGroundCheck = Time.time + TerrainRecheck;
+                Projection.GroundSummary = GroundCheck.Describe(ProjectionProgress.Ground(Projection));
+            }
             // The estimate costs far more than the ground probe, so rerun it only when something it reads changed.
+            // The signature is checked on every tick, not only with the terrain probe, so a placement updates
+            // what autobuild prefers within seconds (it lagged up to 5 s, 5 to 10 placements in Automatic).
             string signature = $"{Projection.GetHashCode()}|{Projection.Position.x:R}|{Projection.Position.y:R}|{Projection.Position.z:R}|{Projection.Yaw:R}|{Projection.Count(PieceState.Built)}|" +
                 $"{Projection.Extras.Count}|{Projection.GroundSummary}|{Piece.s_allPieces.Count}|{Config.EstimateSupport.Value}";
             if (signature == supportSignature) return;
@@ -156,8 +164,9 @@ namespace PlanBuild.Client
         // The support estimate walks every piece, so it waits until the player stops positioning.
         private void UpdateSupport()
         {
-            if (!supportPending || controls.Held) return;
+            if (!supportPending || controls.Held || Time.time < nextSupport) return;
             supportPending = false;
+            nextSupport = Time.time + SupportInterval;
             if (Config.EstimateSupport.Value) ProjectionProgress.EstimateSupport(Projection);
             else ProjectionProgress.ClearSupport(Projection);
         }

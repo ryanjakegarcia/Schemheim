@@ -18,6 +18,16 @@ namespace PlanBuildTest
         }
 
         [TestMethod]
+        public void PiecesTheHammerCannotPlaceAreNotWork()
+        {
+            // A captured garden or a scaled import: once everything buildable stands, the rest must
+            // not keep the hammer on Repair.
+            var layers = new BlueprintLayers(new[] { 0f });
+            Assert.IsFalse(AssistanceWork.HasWork(4, index => (index < 2, false, 0f), layers));
+            Assert.IsTrue(AssistanceWork.HasWork(4, index => (index < 2, index == 3, 0f), layers));
+        }
+
+        [TestMethod]
         public void OneUnbuiltPieceIsEnoughToKeepAssisting()
         {
             var layers = new BlueprintLayers(new[] { 0f });

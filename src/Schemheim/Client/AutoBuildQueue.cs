@@ -7,6 +7,9 @@ namespace PlanBuild.Client
     {
         // How long a piece whose attempt did not place it is skipped before it is tried again.
         public const float RetryDelay = 3f;
+        // A piece that keeps coming back unbuilt after it was placed (it collapses: not enough support)
+        // waits longer after each placement, and is left alone after this many.
+        public const int MaxPlacements = 3;
 
         private int nextPosition;
         private int? selectedIndex;
@@ -15,6 +18,10 @@ namespace PlanBuild.Client
         private float nextScan;
         private int[] order;
         private readonly Dictionary<int, float> deferredUntil = new Dictionary<int, float>();
+        private readonly Dictionary<int, int> placements = new Dictionary<int, int>();
+
+        // Pieces left alone because they kept collapsing, for the status line.
+        public int GaveUp { get; private set; }
 
         // The scan order (piece indices, best first; see AutoBuildOrder). Without one, pieces are
         // tried in file order.
@@ -29,8 +36,17 @@ namespace PlanBuild.Client
 
         // The attempt built its piece: start again from the best piece, so one that only became
         // reachable now is not left for the next lap, after the walls that would hide it.
-        public void Placed()
+        public void Placed(float now = 0f)
         {
+            if (attemptedIndex is int index)
+            {
+                placements.TryGetValue(index, out int times);
+                placements[index] = ++times;
+                // Normally it stays built and is never eligible again; if it falls, it waits before
+                // the next try, longer each time, instead of eating materials once a second.
+                if (times >= MaxPlacements) GaveUp++;
+                deferredUntil[index] = times >= MaxPlacements ? float.PositiveInfinity : now + RetryDelay * times;
+            }
             attemptedIndex = null;
             nextPosition = 0;
         }
@@ -101,6 +117,8 @@ namespace PlanBuild.Client
         {
             nextPosition = 0; selectedIndex = null; attemptedIndex = null; nextAttempt = 0; nextScan = 0;
             deferredUntil.Clear();
+            placements.Clear();
+            GaveUp = 0;
         }
     }
 }

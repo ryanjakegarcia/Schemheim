@@ -68,12 +68,34 @@ namespace PlanBuildTest
             queue.Missed(0.5f);
             Assert.AreEqual(0, queue.Next(2, 0.6f, _ => true));
             Assert.IsTrue(queue.TryAttempt(1.1f));
-            queue.Placed();
-            Assert.AreEqual(0, queue.Next(2, 1.2f, _ => true), "piece 1 is still waiting, so the other piece is offered again");
-            Assert.IsTrue(queue.TryAttempt(1.7f));
-            queue.Missed(1.7f);
-            Assert.IsNull(queue.Next(2, 2f, _ => true), "both pieces are waiting");
+            queue.Placed(1.1f);
+            // Piece 1 waits after its miss; piece 0 was just placed (it would only be eligible again if it fell).
+            Assert.IsNull(queue.Next(2, 1.2f, _ => true), "both pieces are waiting");
             Assert.AreEqual(1, queue.Next(2, 0.5f + AutoBuildQueue.RetryDelay + 0.1f, _ => true));
+        }
+
+        // A placed piece that collapses comes back Missing; it must not be re-placed once a second.
+        [TestMethod]
+        public void APieceThatKeepsFallingWaitsLongerAndIsThenLeftAlone()
+        {
+            var queue = new AutoBuildQueue();
+            float now = 0;
+            for (int placed = 1; placed <= AutoBuildQueue.MaxPlacements; placed++)
+            {
+                Assert.AreEqual(0, queue.Next(1, now, _ => true), $"placement {placed}");
+                Assert.IsTrue(queue.TryAttempt(now + 1));
+                now += 1;
+                queue.Placed(now);
+                if (placed < AutoBuildQueue.MaxPlacements)
+                {
+                    Assert.IsNull(queue.Next(1, now + 0.6f, _ => true), "waits after falling");
+                    now += AutoBuildQueue.RetryDelay * placed + 0.1f;
+                }
+            }
+            Assert.AreEqual(1, queue.GaveUp);
+            Assert.IsNull(queue.Next(1, now + 1000, _ => true), "left alone");
+            queue.Reset();
+            Assert.AreEqual(0, queue.Next(1, now + 1000, _ => true), "a reset tries again");
         }
 
         [TestMethod]
