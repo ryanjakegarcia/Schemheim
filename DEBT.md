@@ -3,7 +3,7 @@
 From a read-only crawl on 2026-12-13, after PRs #10–#34. Ranked worst first. Status: **fixed** (PR number), or
 **PROPOSED** (not done; needs a decision, a playtest, or a bigger change).
 
-Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14): 10 found, 9 fixed (#47, #50, #51), 1 proposed. Third pass (2026-12-16, three parallel read-only reviews after #63): 19 found, 17 fixed (#64 UI, #65 files, #66 build, #67), 2 proposed (below).
+Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14): 10 found, 9 fixed (#47, #50, #51), 1 proposed. Third pass (2026-12-16, three parallel read-only reviews after #63): 19 found, 18 fixed (#64 UI, #65 files, #66 build, #67, #72), 1 proposed (below).
 
 ## Open (PROPOSED)
 
@@ -53,7 +53,10 @@ Counts: 34 found, 33 fixed, 1 proposed. Second pass (PRs #40–#43, 2026-12-14):
    free build, a locked recipe, a missing station or requirements before any specific status is written, so only
    "Waiting for a nearby buildable piece..." shows (Assisted explains each). Fix: keep the first rejection reason
    from a scan and show it when nothing qualifies.
-8. **PROPOSED (third pass): skipped rows are reported, not kept.** Rows under unknown `#` headers are counted and
+8. **Fixed (#72).** ~~Skipped rows are reported, not kept.~~ Each unknown section is now kept from its header
+   line, all or none within 10,000 lines and 1 MB, and written after the terrain, so copies, material swaps and saved
+   placements round-trip it; rows with no unknown header of their own (after metadata that ended a terrain block)
+   still cannot be kept and the save says so. PROPOSED: a mirror drops them, like terrain. Was: Rows under unknown `#` headers are counted and
    named on load and on save (#65), but copies still drop them. Keeping them raw like the terrain section would
    round-trip future Infinity Hammer sections.
 
