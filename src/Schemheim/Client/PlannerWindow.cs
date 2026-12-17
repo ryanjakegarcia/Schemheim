@@ -57,6 +57,7 @@ namespace PlanBuild.Client
         private MaterialsPanel materials;
         private CapturePanel capture;
         private string listedFiles;
+        private string shownAges;
         // Labels of the parked rows on screen, updated in place as distances and ages change.
         private sealed class ParkedRow { public ClientPlanner.ParkedPlacement Parked; public Text Label; }
         private readonly List<ParkedRow> parkedRows = new List<ParkedRow>();
@@ -192,6 +193,11 @@ namespace PlanBuild.Client
 
         private void Create()
         {
+            // Jotunn rebuilds CustomGUIFront on every scene change, destroying the old window and every
+            // row in it: forget them so the new window builds its own (a stale pool threw every frame).
+            ForgetPool();
+            rows.Clear();
+            parkedRows.Clear();
             var gui = GUIManager.Instance;
             root = gui.CreateWoodpanel(GUIManager.CustomGUIFront.transform, new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f), Vector2.zero, 700, 680, false);
@@ -598,7 +604,16 @@ namespace PlanBuild.Client
             }
             // Parked distances and ages change as the player walks, so they update their labels in place
             // instead of being in the signature, which would rebuild every row twice a second.
-            string signature = string.Join("\n", files.Select(i => planner.Files[i] + (Favourite(i) ? "*" : "") + Loaded(i))) + "\n|" +
+            // Recent ages change every minute, so they redraw the detail lines in place; only which rows
+            // are recent (and so their order) goes in the signature.
+            string ages = string.Join("\n", files.Select(Loaded));
+            if (ages != shownAges)
+            {
+                shownAges = ages;
+                foreach (var listed in rows) listed.Revision = -1;
+                foreach (var pooled in pooledRows) pooled.Revision = -1;
+            }
+            string signature = string.Join("\n", files.Select(i => planner.Files[i] + (Favourite(i) ? "*" : "") + (Loaded(i).Length > 0 ? "@" : ""))) + "\n|" +
                 string.Join("\n", parkedShown.Select(parked => parked.Path + (parked.Position.HasValue ? "@" : ""))) + "\n|" + armedDelete;
             bool pooling = planner.Config.PoolRows.Value;
             // Switching the setting rebuilds the list the other way within half a second.

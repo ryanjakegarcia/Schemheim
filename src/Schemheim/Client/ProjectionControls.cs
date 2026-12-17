@@ -62,8 +62,10 @@ namespace PlanBuild.Client
         private static bool PreventModifierActions(string name, ref bool __result)
         {
             // Vanilla binds crouch to Ctrl and sit to X, the default move and sideways keys.
-            if (instance == null || !instance.Held || !instance.Control) return true;
-            if (name != "Crouch" && !(name == "Sit" && Pressed(instance.keys().Sideways))) return true;
+            // Runs for every button vanilla asks about, several times a frame: the name test goes first.
+            if (name != "Crouch" && name != "Sit") return true;
+            if (instance == null || !instance.Control || !instance.Held) return true;
+            if (name == "Sit" && !Pressed(instance.keys().Sideways)) return true;
             __result = false;
             return false;
         }
