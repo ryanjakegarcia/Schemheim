@@ -11,6 +11,9 @@ GAME="$HOME/.local/share/Steam/steamapps/common/Valheim"
 BEP="$GAME/BepInEx"
 PREFS="$HOME/.config/unity3d/IronGate/Valheim/prefs"
 BK=$OUT/backup
+# restore() puts back whatever the backup holds, so a backup left by an earlier run of this name
+# would reinstall that run's Schemheim.dll or blueprints. Each run needs a fresh name.
+[ -e "$BK" ] && { echo "$BK already exists (run name used before); pick another name" >&2; exit 1; }
 mkdir -p "$OUT/frames" "$BK"
 
 if ps -eo comm | grep -qx 'valheim.x86_64'; then echo "Valheim already running; abort" >&2; exit 1; fi

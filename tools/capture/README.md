@@ -27,5 +27,5 @@ over 1,800 frames wait unencoded. `HEAVY_LOCK` overrides the heavy-work lock fil
   (`ingame.mp4`) from `raw.mp4`.
 - Knobs: `DIRECTOR_BLUEPRINT` (Longhouse, Watchtower, Storehouse), `DIRECTOR_BUILD_MAX` (seconds of
   autobuild, default 600), `MIN` (wall-clock cap in minutes, default 25).
-- Heavy: runs under `flock /home/fenari/help/tmp/showcase-heavy.lock` and `nice`, needs 6 GB of
+- Heavy: runs under `flock "${HEAVY_LOCK:-$HOME/help/tmp/showcase-heavy.lock}"` and `nice`, needs 6 GB of
   free RAM and 8 GB of free disk.
