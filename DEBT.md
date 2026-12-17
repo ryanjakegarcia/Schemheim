@@ -78,8 +78,9 @@ Fixed in #50 (second-pass items, untested in game):
   one file at a time on a background worker (`SerialWorker`); the main thread only checks file stamps and applies
   results within its 3 ms budget, and counts unavailable pieces there because `ZNetScene` is a Unity object. A
   result is dropped when its entry was removed or its file changed and was sent again; a parse that throws reads
-  as an unreadable file. PROPOSED: a re-sync of an unchanged file keeps the parse already under way rather than
-  starting over, so a refresh every half second cannot starve a large file.
+  as an unreadable file. A re-sync of an unchanged file keeps the parse already under way rather than starting
+  over, so a refresh every half second cannot starve a large file. **Fixed (#71).** The code was already in
+  #50 (`Check` keeps an in-flight parse whose stamp matches); this PR tests repeated re-syncs and a change after them.
 - `BlueprintBrowser` had no tests. Its indexing moved to `BlueprintIndex` (no Texture2D, an injected piece lookup
   and worker), tested in `BlueprintIndexTests` with a temporary folder; `BlueprintBrowser` keeps the texture cache.
 

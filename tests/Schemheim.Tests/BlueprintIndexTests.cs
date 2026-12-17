@@ -278,6 +278,10 @@ namespace PlanBuildTest
             Sync(index, a);
             index.Work(null);
             Assert.AreEqual(1, deferred.Count);
+            // Unchanged re-syncs keep the first parse, so the change below is what makes it stale.
+            Sync(index, a);
+            index.Work(null);
+            Assert.AreEqual(1, deferred.Count);
 
             var time = File.GetLastWriteTimeUtc(a);
             File.WriteAllLines(a, new[] { Floor, Wall });
@@ -307,14 +311,19 @@ namespace PlanBuildTest
         {
             string a = Write("a.blueprint", Floor);
             var index = Deferred();
-            Sync(index, a);
-            index.Work(null);
-            Sync(index, a);
-            index.Work(null);
+            // The planner refreshes every 0.5 s with a new array; a parse slower than that must still finish.
+            for (int i = 0; i < 5; i++)
+            {
+                Sync(index, a);
+                index.Work(null);
+            }
             Assert.AreEqual(1, deferred.Count);
+            Assert.AreEqual(1, parses);
+            Assert.IsFalse(index.Complete);
             deferred[0]();
             index.Work(null);
             Assert.AreEqual(State.Ready, index.Get(a).State);
+            Assert.AreEqual(1, index.Get(a).Pieces);
             Assert.IsTrue(index.Complete);
         }
 
