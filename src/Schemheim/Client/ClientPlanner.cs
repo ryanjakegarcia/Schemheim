@@ -61,9 +61,11 @@ namespace PlanBuild.Client
             Selection = new CaptureSelection(() => !Visible && Player.m_localPlayer &&
                 !Player.m_localPlayer.IsDead() && Player.m_localPlayer.TakeInput() && !Hud.IsPieceSelectionVisible(),
                 () => Config.Positioning);
+            // PROPOSED: positioning keys work only with a build tool out, so a restored placement does not
+            // take Ctrl (crouch) and Ctrl/Alt + wheel (camera zoom) away everywhere else.
             controls = new ProjectionControls(() => !Visible && Player.m_localPlayer &&
-                !Player.m_localPlayer.IsDead() && Player.m_localPlayer.TakeInput() && !Hud.IsPieceSelectionVisible()
-                ? ActiveProjection : null, () => Config.Positioning);
+                !Player.m_localPlayer.IsDead() && Player.m_localPlayer.InPlaceMode() && Player.m_localPlayer.TakeInput() &&
+                !Hud.IsPieceSelectionVisible() ? ActiveProjection : null, () => Config.Positioning);
             chests = new ChestObservation(Materials);
             guard = new PlacementGuard(() => Config.RestrictPlacement.Value ? ActiveProjection : null);
             Recent = RecentBlueprints.Load(Config.DataDirectory);
@@ -108,7 +110,7 @@ namespace PlanBuild.Client
                 }
             }
             bool otherInput = (Settings.instance && Settings.instance.isActiveAndEnabled) ||
-                Console.IsVisible() || (Chat.instance && Chat.instance.HasFocus());
+                Console.IsVisible() || (Chat.instance && Chat.instance.HasFocus()) || Typing();
             if (!otherInput)
             {
                 if (!Visible && Player.m_localPlayer.TakeInput())
@@ -272,6 +274,15 @@ namespace PlanBuild.Client
             UpdateAssistance();
         }
         public void ToggleHud() => Config.ShowHud.Value = !Config.ShowHud.Value;
+        // A focused text box (search, tags, capture name) owns the keyboard: End moves its cursor, a letter
+        // bound as the planner key is typed, and neither closes the planner.
+        private static bool Typing()
+        {
+            var selected = UnityEngine.EventSystems.EventSystem.current ? UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject : null;
+            var field = selected ? selected.GetComponent<UnityEngine.UI.InputField>() : null;
+            return field && field.isFocused;
+        }
+
         private void UpdateAssistance() => assistance.SetProjection(!Visible && !controls.Held && Mode != BuildMode.Guide ? ActiveProjection : null, Mode);
         public void DrawProjection()
         {

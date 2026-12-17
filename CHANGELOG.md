@@ -16,11 +16,14 @@
 - Preserve blueprint snap points and add a Build-tab action to align a blueprint with an aimed building snap point. (Unreleased Buildheim change carried over.)
 - Add **Mirror left/right** to the Build tab: flips the blueprint across its own left-right axis in place, keeping position, rotation and layers. The mirrored copy is what gets saved with the placement; mirror again to undo.
 - Add `Hologram opacity` (0.05 to 0.9, default 0.3) for unbuilt hologram pieces.
+- The positioning keys act only with a build tool out (hammer, hoe or cultivator). A restored placement no longer takes Ctrl (crouch) and Ctrl or Alt + wheel (camera zoom) away everywhere else.
+- Typing in the planner's search, tag or capture-name box no longer closes the planner when the key is End (move to end of text), Escape, or a letter bound to the planner.
 
 ### Blueprints and placements
 
 - Loading another blueprint parks the current placement instead of discarding it. The Blueprints tab lists parked placements (up to 20 per character and world) with Resume and two-click Delete. Each row says how far away it is and how long ago it was parked; these update in place, so walking with the tab open no longer rebuilds the whole list.
 - List blueprints in subfolders as `folder/name`, so files with the same name stay apart.
+- The Blueprints tab works again after changing worlds with `Pool blueprint rows` on (it threw every frame until a restart), and with recent blueprints first the "loaded N min ago" text updates in place instead of rebuilding the whole list every minute.
 - Add a **Filter by name or folder** box to the Blueprints tab. Every typed word must appear in the name or its folder path, in any order, ignoring case. It filters parked placements too.
 - Turn the Blueprints tab into a browser. Each row shows a top-down footprint thumbnail (shaded by height, computed from piece positions), the piece count and tags. Automatic tags: size (`small`, `medium`, `large`), main material (`wood`, `stone`, `iron`, `darkwood` and others), `snap` when the blueprint has snap points, its PlanBuild `#Category`, and its folder names. **Tags** on a row adds your own tags, saved in `.schemheim-tags.json` in the blueprint folder; an unreadable tag file is reported and never overwritten. The search box now matches tags as well, and `tag:wood` matches tags only. Files are read a few per frame, files over 8 MB get no thumbnail, and thumbnails are made only for rows on screen.
 - Experimental: add `Pool blueprint rows` (Client section, off by default). When on, the Blueprints tab builds about 20 rows and rebinds them to the blueprints scrolled into view, instead of building every row, so large libraries rebuild and scroll without a hitch. Changing it rebuilds the list within half a second. Kept off until a playtest compares the two.
