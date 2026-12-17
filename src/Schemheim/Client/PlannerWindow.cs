@@ -466,7 +466,7 @@ namespace PlanBuild.Client
             tagLabel.text = editing ? "Tags for " + name
                 : browser.UserTagsError.Length > 0 ? browser.UserTagsError
                 : recentFirst && planner.Recent.Error.Length > 0 ? planner.Recent.Error
-                : "Tags on a row adds your own tags; the star marks a favourite. Search tag:wood to match tags only.";
+                : "Tags on a row adds your own tags; the star marks a favourite. Search tag:wood, piece:stone, pieces>100, by:name; -word hides.";
         }
 
         private void ShowFavouriteFilter()
@@ -585,7 +585,7 @@ namespace PlanBuild.Client
             ShowFavouriteFilter();
             bool Favourite(int i) => BlueprintFavourites.IsFavourite(browser.UserTags(planner.FileNames[i]));
             var files = BlueprintFavourites.SortFirst(BlueprintFilter.Apply(Enumerable.Range(0, planner.Files.Length), i => planner.FileNames[i],
-                i => browser.Tags(planner.Files[i]), query), Favourite).ToList();
+                i => browser.Tags(planner.Files[i]), i => browser.Get(planner.Files[i])?.Details, query), Favourite).ToList();
             var now = DateTime.UtcNow;
             // Recent blueprints, newest first, above the favourites; names gone from this library are left out here only.
             recentShown = recentFirst ? RecentBlueprints.Present(planner.Recent.Entries, planner.FileNames) : Array.Empty<RecentBlueprints.Entry>();
