@@ -88,11 +88,13 @@ namespace PlanBuildTest
         // outside it. A piece is reachable unless a built wall or post stands between it and the
         // nearest side of the footprint, which is what hammer assistance's first-collider rays see.
         // In file order the walls close the house while floors are still missing; inside-out, every
-        // ground-layer piece gets built.
+        // ground-layer piece gets built. The fixture is the Longhouse exactly as filmed: its generator
+        // stood walls and posts on y = 0 although they pivot at their centre (since corrected, along
+        // with its flipped roof slabs), which is what put them in the floor's layer.
         [TestMethod]
         public void TheLonghouseGroundLayerIsNoLongerClosedOffByItsWalls()
         {
-            Assert.IsTrue(BlueprintDocument.TryParse("Longhouse", File.ReadLines("resources/Longhouse.blueprint"), false,
+            Assert.IsTrue(BlueprintDocument.TryParse("Longhouse", File.ReadLines("resources/Longhouse-as-filmed.blueprint"), false,
                 out var document, out var error), error);
             var layers = new BlueprintLayers(document.Pieces.Select(p => p.posY));
             var ground = document.Pieces.Where(p => layers.OrdinalOf(p.posY) == 1).ToList();
