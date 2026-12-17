@@ -1,0 +1,21 @@
+# In-game capture
+
+Films a blueprint being loaded and autobuilt in real Valheim, off-screen and silent, for the showcase.
+
+    tools/capture/recapture.sh RUN [--dry]
+
+Only run it without `--dry` once the user has OK'd an in-game run: `run.sh` turns the Schemheim
+plugin on in the real Valheim install, plays a throwaway world (`DIRECTOR_WORLD`) in headless
+gamescope with no audio, then restores prefs and config, turns the plugin off again and diffs the
+config and save folders.
+
+- `director/` is a BepInEx helper plugin that does the clicking and flies the camera (throwaway
+  character, god mode, materials, tools kept repaired, monsters removed).
+- Output goes to `$CAP_OUT/RUN` (default `~/Projects/Schemheim-testbuild/capture/RUN`), outside the repo.
+- No frame dumps: the director writes JPGs, and `vantis-capture dir` encodes them into `raw.mp4` in
+  300-frame chunks, deleting each chunk once encoded. `encode.py` cuts the captioned clip
+  (`ingame.mp4`) from `raw.mp4`.
+- Knobs: `DIRECTOR_BLUEPRINT` (Longhouse, Watchtower, Storehouse), `DIRECTOR_BUILD_MAX` (seconds of
+  autobuild, default 600), `MIN` (wall-clock cap in minutes, default 25).
+- Heavy: runs under `flock /home/fenari/help/tmp/showcase-heavy.lock` and `nice`, needs 6 GB of
+  free RAM and 8 GB of free disk.
