@@ -68,5 +68,6 @@
     <Compile Include="../../src/Schemheim/Client/RowPool.cs" Link="RowPool.cs" />
     <None Update="resources/*.blueprint" CopyToOutputDirectory="PreserveNewest" />
     <None Update="resources/*.vbuild" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../tools/showcase/blueprints/*.blueprint" LinkBase="showcase" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

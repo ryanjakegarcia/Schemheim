@@ -6,3 +6,6 @@ cd "$(dirname "$0")/.."
 
 dotnet test tests/Schemheim.Tests/Schemheim.Tests.csproj -c Release \
   -p:ManagedDir="$MANAGED_DIR" -p:BepInExDir="$BEPINEX_DIR"
+
+# The showcase sample blueprints must match their generator.
+python3 tools/showcase/gen.py --check
